@@ -1,0 +1,278 @@
+# MelodyHub — Stage 1 Spec (frontend + mocks)
+
+> This is what we build now. For the whole product see [`product.md`](product.md).
+> **Stage 1 is frontend only.** There's no backend, database or auth. All data comes from mock files, read through a service layer that Stage 2 will reimplement against a real API, without changing any screen or component.
+
+## 1. Tech stack
+
+| Concern | Choice | Notes |
+|---|---|---|
+| Build | **Vite** | `npm create vite@latest` with the `react-ts` template |
+| UI | **React** | Function components and hooks only |
+| Language | **TypeScript** | `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: true`. **No `any`**, explicit or implicit |
+| Routing | **React Router** | `createBrowserRouter` + `RouterProvider`, with nested routes under one `AppLayout` |
+| Styling | **CSS Modules** | One `*.module.css` per component, plus global tokens in `src/styles/tokens.css` (colors, spacing, radii, font sizes, breakpoints) |
+| Lint | **ESLint** | `typescript-eslint` (strict), `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**` |
+| Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `typecheck` = `tsc -b --noEmit` (or `tsc --noEmit -p tsconfig.app.json`) |
+
+No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1.
+
+## 2. Single-page app behavior
+
+- The app loads once. Moving between screens happens on the client, with no full page reload.
+- **Every screen has its own URL.** Internal links use `<Link>` or `<NavLink>`, never `<a href>`.
+- **Deep links work**: opening `/posts/p3` directly in a new tab renders that post.
+- **Refresh works** on any route. The Vite dev and preview servers fall back to `index.html` by default. *When deploying (later): configure an SPA rewrite of all routes to `/index.html`.*
+- **Back and forward work.** The scroll position resets to the top on navigation (`<ScrollRestoration />`).
+- The document title changes per screen: `Feed · MelodyHub`, `<Author>'s post · MelodyHub`, `<User name> · MelodyHub`, `Not found · MelodyHub`.
+
+## 3. Routes (Stage 1)
+
+| Route | Screen | Content |
+|---|---|---|
+| `/` | → redirect to `/feed` | `<Navigate to="/feed" replace />` |
+| `/feed` | **Feed** | A list of posts, newest first. Each shows the author (avatar and name, linking to their profile), text, media, timestamp, a few comments (the first 2), and like and share counts. Clicking a post opens it (the card links to `/posts/:postId`). Media controls, the author link and buttons don't trigger that navigation. |
+| `/posts/:postId` | **Post** | The full post: all media, all comments, and like and share counts. A Share button that respects `canShare`. A back link to the feed. |
+| `/users/:userId` | **Profile** | Name, avatar, cover image, bio, instruments, genres and location. A **media gallery** of all media from the user's posts, and the user's posts (newest first). |
+| `*` | **Not Found** | A friendly message and a link back to `/feed`. |
+
+**Not-found by ID**: `/posts/9999` and `/users/9999` render the Not Found content inside the layout (with the nav still visible). They don't crash and don't show a blank screen.
+
+## 4. Navigation
+
+- **Mobile (below 768px)**: a **bottom tab bar**, fixed, with safe-area padding (`env(safe-area-inset-bottom)`). It has icon and label tabs: **Feed** and **Profile** (the mock current user, `u1`). Each tab is at least 44×44px.
+- **Tablet and desktop (768px and up)**: a **top nav bar**, sticky, with the MelodyHub logo or wordmark (linking to `/feed`) and the same links.
+- Both are one `NavBar` component that changes layout with CSS. There's no JS breakpoint detection.
+- The active tab is highlighted (`NavLink`) and has `aria-current="page"`.
+- Stage 2+ tabs (Search, Create, Notifications) aren't shown in Stage 1.
+
+## 5. Entities (`src/types/`)
+
+One file per entity, re-exported from `src/types/index.ts`.
+
+```ts
+// src/types/user.ts
+export interface User {
+  id: string;
+  name: string;
+  handle: string;          // "@lena.keys"
+  avatarUrl: string;
+  coverUrl: string;
+  bio: string;
+  instruments: string[];
+  genres: string[];
+  location?: string;
+  allowSharing: boolean;   // privacy setting: sharing is opt-in
+  createdAt: string;       // ISO-8601
+}
+
+// src/types/media.ts
+interface MediaBase {
+  id: string;
+  postId: string;
+  url: string;
+  alt: string;             // required: image alt text / media description
+  title?: string;
+}
+export interface AudioAttachment extends MediaBase { type: 'audio'; durationSeconds: number; posterUrl?: string; }
+export interface VideoAttachment extends MediaBase { type: 'video'; durationSeconds: number; posterUrl?: string; width: number; height: number; }
+export interface ImageAttachment extends MediaBase { type: 'image'; width: number; height: number; }
+export type MediaAttachment = AudioAttachment | VideoAttachment | ImageAttachment;
+export type MediaType = MediaAttachment['type'];
+
+// src/types/post.ts
+export type SharingOverride = 'inherit' | 'allow' | 'deny';
+export interface Post {
+  id: string;
+  authorId: string;
+  text: string;
+  media: MediaAttachment[];
+  sharingOverride: SharingOverride;
+  likeCount: number;
+  commentCount: number;
+  shareCount: number;
+  createdAt: string;
+}
+
+// src/types/comment.ts
+export interface Comment { id: string; postId: string; authorId: string; text: string; atSeconds?: number; createdAt: string; }
+
+// src/types/like.ts
+export interface Like { id: string; postId: string; userId: string; createdAt: string; }
+
+// src/types/share.ts
+export interface Share { id: string; postId: string; userId: string; caption?: string; createdAt: string; }
+```
+
+**View models** that services return (also in `src/types/`). These keep screens free of join logic.
+
+```ts
+export interface CommentWithAuthor extends Comment { author: User; }
+export interface PostWithDetails extends Post {
+  author: User;
+  comments: CommentWithAuthor[];  // feed: first 2; post page: all
+  canShare: boolean;              // computed by the service from sharingOverride + author.allowSharing
+}
+```
+
+## 6. Mock data (`src/mocks/`)
+
+One file per entity: `users.ts`, `posts.ts`, `media.ts`, `comments.ts`, `likes.ts` and `shares.ts`. Each exports a typed, read-only array (e.g. `export const users: readonly User[] = [...]`).
+
+**Requirements**
+- **At least 6 users** with realistic, music-themed profiles: e.g. a jazz pianist, an indie singer-songwriter, a beatmaker or producer, a metal drummer, a classical violinist, a folk guitar teacher, and a band account. Different instruments, genres and cities.
+- **At least 2 users with `allowSharing: false`**, and at least 1 post with a `sharingOverride` of `'allow'` or `'deny'` that differs from its author's setting.
+- **At least 15 posts**, mixing:
+  - text only (at least 2)
+  - audio (at least 4)
+  - video (at least 3)
+  - image (at least 4)
+  - several media items on one post (at least 2)
+- Realistic comments (at least 30 in total, some with `atSeconds`, e.g. "The bridge at 1:42 is gorgeous"). Some posts have 0 comments, to test the empty state.
+- Counts are consistent: `commentCount` equals the number of comments in the mocks, and so on for likes and shares.
+- Timestamps are spread over the last ~3 weeks.
+
+**Placeholder media (all checked to load)**
+| Type | Source | Example |
+|---|---|---|
+| Avatars | pravatar | `https://i.pravatar.cc/150?img=12` |
+| Covers & images | Lorem Picsum (seeded, so they're stable) | `https://picsum.photos/seed/<slug>/1200/400` |
+| Audio | SoundHelix | `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3` (Songs 1–16) |
+| Video | MDN CC0 samples | `https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4` |
+
+## 7. Data access layer (`src/services/`)
+
+Screens get data **only** through services. **Only `src/services/` may import from `src/mocks/`.** ESLint enforces this, and so does the reviewer.
+
+| Function | Returns | Notes |
+|---|---|---|
+| `getFeed()` | `Promise<PostWithDetails[]>` | Newest first. Each post has its first 2 comments |
+| `getPostById(postId)` | `Promise<PostWithDetails \| null>` | All comments, oldest first. `null` if not found |
+| `getUserById(userId)` | `Promise<User \| null>` | `null` if not found |
+| `getPostsByUser(userId)` | `Promise<PostWithDetails[]>` | Newest first |
+| `getUserMedia(userId)` | `Promise<MediaAttachment[]>` | For the profile gallery |
+| `getCurrentUser()` | `Promise<User>` | A fixed mock user (`u1`) until auth arrives in Stage 2 |
+| `canShare(post, author)` | `boolean` | The sharing rule from [product spec §8](product.md#8-sharing-is-opt-in). Pure and synchronous |
+
+- Every async function simulates network latency with `delay(300–700ms)` from `src/services/delay.ts`.
+- Functions return **copies** (not references to the mock arrays), so the UI can't change the mocks.
+- **Stage 2 contract**: only the *internals* of these functions change (mocks become `fetch` calls). The signatures stay the same.
+
+**Hook**: `src/hooks/useAsync.ts` returns `{ status: 'loading' | 'success' | 'error', data, error }` and ignores results after unmount or when the dependencies change.
+
+## 8. Reusable components (`src/components/`)
+
+One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.module.css` and `index.ts`. Components receive data **through props only**. They never import services or mocks. Screens (in `src/routes/`) call services and pass the data down.
+
+| Component | Props | Used by |
+|---|---|---|
+| `AppLayout` | none (renders `NavBar` + `<Outlet />`) | Router (all screens) |
+| `NavBar` | `currentUserId: string` | `AppLayout` |
+| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'` | Feed (compact), Profile (compact), Post (full) |
+| `PostHeader` | `author: User`, `createdAt: string`, `postId?: string` | `PostCard` |
+| `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard`, `Gallery` |
+| `AudioPlayer` | `src: string`, `title?: string`, `posterUrl?: string`, `durationSeconds: number`, `alt: string` | `MediaAttachment` |
+| `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string` | `MediaAttachment` |
+| `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number` | `MediaAttachment`, `Gallery` |
+| `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated) | `PostCard` |
+| `CommentItem` | `comment: CommentWithAuthor` | `CommentList` |
+| `LikeButton` | `count: number`, `initiallyLiked?: boolean` (toggles locally only) | `PostCard` |
+| `ShareButton` | `count: number`, `canShare: boolean` | `PostCard` |
+| `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string` | `PostHeader`, `CommentItem`, Profile, `NavBar` |
+| `Gallery` | `items: MediaAttachment[]` | Profile |
+| `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
+| `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'` | All screens (loading) |
+| `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }` | Feed, Profile, Not Found, `CommentList` |
+
+Media rules:
+- Players use native `<audio controls>` and `<video controls playsInline>` with `preload="metadata"`.
+- Images use `loading="lazy"` with `width` and `height` set, so the layout doesn't shift.
+- Media never overflows its container (`max-width: 100%`).
+
+`ShareButton` behavior follows [product spec §8](product.md#8-sharing-is-opt-in):
+- When `canShare` is false, the button is `aria-disabled="true"` but still focusable, with the tooltip "The author has disabled sharing".
+- When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note.
+
+## 9. Responsive design
+
+- **Mobile-first**: base styles target 375px. Larger layouts are added with `@media (min-width: 768px)` and `@media (min-width: 1440px)`.
+- Checked at **375px**, **768px** and **1440px**:
+  - **375px**: one column, bottom tab bar, full-width media, no horizontal scrolling.
+  - **768px**: top nav, content column at most ~640px wide and centered.
+  - **1440px**: top nav, content column at most ~680px wide and centered. The profile header uses the extra width (cover image plus side-by-side info), and the gallery grid goes to 4 columns.
+- Gallery grid: 2 columns, then 3 at 768px, then 4 at 1440px.
+- Touch targets are at least 44×44px. Text is at least 16px for body copy.
+
+## 10. Loading, empty, error and not-found states
+
+| Screen | Loading | Empty | Not found | Error |
+|---|---|---|---|---|
+| Feed | Post skeletons (×3) | "No posts yet" `EmptyState` | n/a | `errorElement` with a retry link |
+| Post | Post skeleton | "No comments yet" in `CommentList` | `/posts/9999` → Not Found content plus a link to the feed | `errorElement` |
+| Profile | Profile skeleton | "No posts yet" / "No media yet" | `/users/9999` → Not Found content | `errorElement` |
+| `*` | n/a | n/a | Not Found screen | n/a |
+
+Loading states have an accessible label (`role="status"`, `aria-live="polite"`).
+
+## 11. Accessibility basics
+
+- Semantic landmarks: `<header>`, `<nav aria-label="Main">`, `<main>`, `<article>` for each post, and headings in order (one `<h1>` per screen).
+- All images have meaningful `alt` text. Decorative images use `alt=""`.
+- Everything works by keyboard, with a visible focus ring (`:focus-visible`). The clickable `PostCard` uses a real link (the "stretched link" pattern), not an `onClick` on a `div`.
+- Color contrast meets WCAG AA. `prefers-reduced-motion` is respected.
+
+## 12. Branch plan & acceptance criteria
+
+Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch must also pass `npm run lint`, `npm run typecheck` and `npm run build` with no errors, and get a `code-reviewer` report with no **Must fix** items.
+
+### 1. `feature/scaffold`
+- Vite + React + TS project at the repo root, with `strict` and the extra compiler flags from §1.
+- ESLint configured with the rules from §1, including `no-restricted-imports` for mocks.
+- `package.json` scripts: `dev`, `build`, `preview`, `lint`, `typecheck`.
+- `src/styles/tokens.css` and `global.css` (reset, base typography, focus ring).
+- Folder skeleton from the README. The Vite demo content is removed.
+- ✅ `npm run dev` shows a placeholder "MelodyHub" page, and all three checks pass.
+
+### 2. `feature/types-and-mocks`
+- All interfaces from §5 in `src/types/`, with no `any`.
+- Mock files from §6 that meet **every** quantity requirement (6+ users, 15+ posts, media mix, 2+ users with sharing disabled, consistent counts).
+- ✅ Typecheck passes, the mocks are fully typed, and every media URL loads in the browser.
+
+### 3. `feature/services`
+- All functions from §7, with simulated latency and copies returned.
+- `canShare` implements the rule exactly.
+- `useAsync` hook.
+- ✅ Not-found IDs return `null`. Nothing outside `src/services/` imports mocks (ESLint enforces this).
+
+### 4. `feature/layout-and-nav`
+- Router with all Stage 1 routes, `AppLayout`, responsive `NavBar`, `NotFoundPage`, and placeholder Feed, Post and Profile screens. Document titles and `ScrollRestoration`.
+- ✅ `/` redirects to `/feed`. Unknown URLs show Not Found. Deep links, refresh, and back/forward work. There's a bottom tab bar at 375px and a top nav at 768px and 1440px.
+
+### 5. `feature/shared-components`
+- `Avatar`, `Timestamp`, `MediaAttachment`, `AudioPlayer`, `VideoPlayer`, `ImageViewer`, `LikeButton`, `ShareButton`, `CommentItem`, `CommentList`, `PostHeader`, `PostCard`, `Gallery`, `Spinner`/`Skeleton` and `EmptyState`. Each in its own folder with a CSS module.
+- ✅ Components are props-only (no service or mock imports). `ShareButton` disabled state has a keyboard-reachable tooltip. Media is responsive.
+
+### 6. `feature/feed`
+- `/feed` loads `getFeed()` and renders `PostCard`s with loading, empty and error states.
+- ✅ Each card shows the author (linking to their profile), text, media, timestamp, up to 2 comments, and like and share counts. Clicking the card opens `/posts/:postId`. Media controls don't navigate.
+
+### 7. `feature/post-page`
+- `/posts/:postId` with the full post, all media and all comments.
+- ✅ `/posts/9999` shows not-found inside the layout. The share button is disabled with a tooltip on posts whose author has sharing disabled (unless the post overrides it with `allow`).
+
+### 8. `feature/profile`
+- `/users/:userId` with the cover image, avatar, name, handle, bio, instruments, genres, location, media gallery and the user's posts.
+- ✅ `/users/9999` shows not-found. The gallery grid has 2, 3 or 4 columns across the breakpoints. A user with no media shows the empty state.
+
+### 9. `feature/polish-a11y`
+- A pass over all screens at 375, 768 and 1440px. Keyboard-only navigation. Contrast. `prefers-reduced-motion`. README and spec updates.
+- ✅ Every acceptance criterion above is re-checked, nothing scrolls horizontally at any breakpoint, and there's no `console.*` and no dead code.
+
+## 13. Out of scope (Stage 1)
+
+- Backend, API, database, auth, sessions and real users.
+- Real uploads, creating or editing posts, editing profiles, and writing comments.
+- Likes and shares that persist (`LikeButton` may toggle locally; `ShareButton` doesn't share).
+- Search, notifications, settings, connections, channels, events, feedback requests, direct messages, and anything else marked Stage 2+ in [`product.md`](product.md).
+- PWA manifest and service worker, Capacitor, deployment and CI.
+- Automated tests (unit and E2E). These are planned for Stage 2. Stage 1 is verified with the acceptance criteria above and the reviewer.
