@@ -1,0 +1,64 @@
+.emptyState,
+.compact {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.emptyState {
+  padding: var(--space-7) var(--space-4);
+}
+
+.compact {
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  text-align: start;
+}
+
+.ornament {
+  width: 2.5rem;
+  height: 1px;
+  margin-bottom: var(--space-2);
+  background-color: var(--color-accent);
+}
+
+.compact .ornament {
+  display: none;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: var(--font-size-xl);
+}
+
+.compact .title {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.message {
+  max-width: 28rem;
+  color: var(--color-text-muted);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-2);
+  padding-inline: var(--space-5);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-brand);
+  text-decoration: none;
+  background-color: var(--color-brand);
+  border-radius: var(--radius-full);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    background-color: var(--color-brand-hover);
+  }
+}

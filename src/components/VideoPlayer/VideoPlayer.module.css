@@ -1,0 +1,18 @@
+.player {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.video {
+  width: 100%;
+  height: auto;
+  /* Portrait videos stay a sensible height (the browser letterboxes them). */
+  max-height: 36rem;
+  background-color: var(--color-text);
+  border-radius: var(--radius-md);
+}
+
+.caption {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

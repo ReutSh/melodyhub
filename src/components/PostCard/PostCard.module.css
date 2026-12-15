@@ -1,0 +1,112 @@
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.text {
+  white-space: pre-line;
+}
+
+.media {
+  display: grid;
+  /* minmax(0, 1fr): let wide native controls (e.g. <audio>) shrink instead of overflowing. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.imageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline: calc(var(--space-3) * -1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.commentCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-full);
+}
+
+.comments {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.commentsTitle {
+  font-size: var(--font-size-xl);
+}
+
+/* Compact card: a stretched link makes the whole card open the post. */
+.stretchedLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--radius-lg);
+}
+
+.stretchedLink:focus-visible {
+  outline: none;
+}
+
+.stretchedLink:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Everything interactive sits above the stretched link. */
+.compact a:not(.stretchedLink),
+.compact button,
+.compact audio,
+.compact video,
+.compact time,
+.compact .text {
+  position: relative;
+  z-index: 1;
+}
+
+.compact {
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--easing-standard);
+}
+
+@media (hover: hover) {
+  .compact:hover {
+    border-color: var(--color-accent);
+  }
+
+  a.commentCount:hover {
+    color: var(--color-brand);
+    background-color: var(--color-bg);
+  }
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: var(--space-5);
+  }
+}

@@ -1,0 +1,35 @@
+import { Link } from 'react-router';
+import type { CommentWithAuthor } from '../../types';
+import { pluralize } from '../../utils/format';
+import { CommentItem } from '../CommentItem';
+import { EmptyState } from '../EmptyState';
+import styles from './CommentList.module.css';
+
+export interface CommentListProps {
+  comments: CommentWithAuthor[];
+  /** All comments on the post, including any not passed in. */
+  totalCount: number;
+  /** When given and the list is truncated, shows a "View all N comments" link to the post. */
+  postId?: string;
+}
+
+export function CommentList({ comments, totalCount, postId }: CommentListProps) {
+  if (totalCount === 0) {
+    return <EmptyState title="No comments yet" size="compact" />;
+  }
+  const hiddenCount = totalCount - comments.length;
+  return (
+    <div className={styles.wrapper}>
+      <ul className={styles.list}>
+        {comments.map((comment) => (
+          <CommentItem key={comment.id} comment={comment} />
+        ))}
+      </ul>
+      {postId && hiddenCount > 0 && (
+        <Link to={`/posts/${postId}`} className={styles.viewAll}>
+          View all {pluralize(totalCount, 'comment')}
+        </Link>
+      )}
+    </div>
+  );
+}
