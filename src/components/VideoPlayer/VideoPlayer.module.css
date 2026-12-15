@@ -6,6 +6,8 @@
 .video {
   width: 100%;
   height: auto;
+  /* Portrait videos stay a sensible height (the browser letterboxes them). */
+  max-height: 36rem;
   background-color: var(--color-text);
   border-radius: var(--radius-md);
 }

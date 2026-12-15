@@ -1,3 +1,4 @@
+import { cx } from '../../utils/cx';
 import styles from './Icon.module.css';
 
 const PATHS = {
@@ -24,7 +25,7 @@ export interface IconProps {
 export function Icon({ name, filled = false, className }: IconProps) {
   return (
     <svg
-      className={className ?? styles.icon}
+      className={cx(styles.icon, className)}
       viewBox="0 0 24 24"
       width="24"
       height="24"

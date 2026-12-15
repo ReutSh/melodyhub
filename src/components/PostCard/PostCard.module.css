@@ -82,7 +82,9 @@
 .compact a:not(.stretchedLink),
 .compact button,
 .compact audio,
-.compact video {
+.compact video,
+.compact time,
+.compact .text {
   position: relative;
   z-index: 1;
 }

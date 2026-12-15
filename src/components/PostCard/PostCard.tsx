@@ -79,7 +79,7 @@ export function PostCard({ post, variant }: PostCardProps) {
           <CommentList comments={post.comments} totalCount={post.commentCount} postId={post.id} />
         )
       ) : (
-        <section className={styles.comments} id="comments" aria-labelledby={`${nameId}-comments`}>
+        <section className={styles.comments} aria-labelledby={`${nameId}-comments`}>
           <h2 id={`${nameId}-comments`} className={styles.commentsTitle}>
             Comments
           </h2>

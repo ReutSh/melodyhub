@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { CommentWithAuthor } from '../../types';
+import { pluralize } from '../../utils/format';
 import { CommentItem } from '../CommentItem';
 import { EmptyState } from '../EmptyState';
 import styles from './CommentList.module.css';
@@ -26,7 +27,7 @@ export function CommentList({ comments, totalCount, postId }: CommentListProps) 
       </ul>
       {postId && hiddenCount > 0 && (
         <Link to={`/posts/${postId}`} className={styles.viewAll}>
-          View all {totalCount} comments
+          View all {pluralize(totalCount, 'comment')}
         </Link>
       )}
     </div>
