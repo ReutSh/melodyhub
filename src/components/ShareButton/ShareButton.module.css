@@ -1,0 +1,75 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+@media (hover: hover) {
+  .button:not(.disabled):hover {
+    color: var(--color-brand);
+    background-color: var(--color-bg);
+  }
+}
+
+.disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 14rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-tight);
+  color: var(--color-on-brand);
+  text-align: center;
+  background-color: var(--color-text);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+
+/* Shown on hover (the tooltip itself stays hoverable) and on keyboard focus; Escape dismisses it. */
+.wrapper:hover .tooltip,
+.button:focus-visible + .tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.wrapper .dismissed.tooltip {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.note {
+  font-size: var(--font-size-xs);
+  color: var(--color-accent-text);
+}
+
+.note:empty {
+  display: none;
+}

@@ -1,0 +1,27 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  transition: color var(--duration-fast) var(--easing-standard);
+}
+
+.liked {
+  color: var(--color-like);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    color: var(--color-like);
+    background-color: var(--color-bg);
+  }
+}
