@@ -1,0 +1,30 @@
+.avatar {
+  flex: none;
+  object-fit: cover;
+  background-color: var(--color-brand-soft);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px var(--color-accent);
+}
+
+.sm {
+  width: 2rem;
+  height: 2rem;
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.md {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.lg {
+  width: 7rem;
+  height: 7rem;
+  box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 5px var(--color-accent);
+}
+
+.link {
+  flex: none;
+  display: inline-flex;
+  border-radius: var(--radius-full);
+}

@@ -1,0 +1,76 @@
+.skeleton,
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card,
+.profile {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.profile {
+  padding: 0 0 var(--space-4);
+  overflow: hidden;
+  justify-items: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lines {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.block {
+  display: block;
+  height: 0.875rem;
+  background: linear-gradient(90deg, var(--color-bg) 0%, var(--color-accent-soft) 50%, var(--color-bg) 100%);
+  background-size: 200% 100%;
+  border-radius: var(--radius-sm);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.circle {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+}
+
+.media {
+  height: 10rem;
+  border-radius: var(--radius-md);
+}
+
+.cover {
+  width: 100%;
+  height: 8rem;
+  border-radius: 0;
+}
+
+.bigCircle {
+  width: 7rem;
+  height: 7rem;
+  margin-top: -3.5rem;
+  border-radius: var(--radius-full);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
