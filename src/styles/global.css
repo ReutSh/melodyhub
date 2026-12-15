@@ -67,7 +67,10 @@ h1,
 h2,
 h3,
 h4 {
+  font-family: var(--font-serif);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-tight);
+  letter-spacing: 0.01em;
   overflow-wrap: break-word;
 }
 
@@ -77,6 +80,12 @@ p {
 
 a {
   color: var(--color-brand);
+  text-underline-offset: 0.15em;
+}
+
+::selection {
+  color: var(--color-text);
+  background-color: var(--color-accent-soft);
 }
 
 /* Focus: visible for keyboard users only */

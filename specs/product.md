@@ -441,3 +441,31 @@ This function lives in `src/services/` (Stage 1) and is also enforced on the ser
 - Should a share keep showing if the author later sets `allowSharing` to `false`? (Stage 2)
 - Should comments also be opt-in per author? (Stage 2)
 - Should channels support paid or private membership? (Stage 3+)
+
+## 11. Visual design
+
+**Mood: fine and inviting.** The palette is smoky green, mixed with warm ivory and champagne gold. It aims to feel calm and warm, like a good acoustic room, never loud. The same look applies to the web app and, later, the native apps.
+
+| Role | Color | Token | Use |
+|---|---|---|---|
+| Smoky green | `#46614F` | `--color-brand` | Primary actions, links, the active nav state, the logo tile, the focus ring |
+| Smoky green, deep | `#38503F` | `--color-brand-hover` | Hover and pressed states |
+| Sage mist | `#E4EBE1` | `--color-brand-soft` | Active nav pill, soft highlights |
+| Warm ivory | `#F8F4EA` | `--color-bg` | Page background |
+| Ivory white | `#FFFDF7` | `--color-surface`, `--color-on-brand` | Cards, the header, text on green |
+| Champagne gold | `#C9AE74` | `--color-accent` | **Decorative only**: the logo note, the active-tab marker, hairlines, highlights |
+| Pale champagne | `#F3EAD3` | `--color-accent-soft` | Text selection, soft gold backgrounds |
+| Antique gold | `#7D5F28` | `--color-accent-text` | Gold *text* (e.g. the 404 number), dark enough for AA |
+| Forest ink | `#25302A` | `--color-text` | Body text |
+| Moss gray | `#5F665C` | `--color-text-muted` | Secondary text |
+| Linen | `#E6DDCB` | `--color-border` | Borders and dividers |
+| Faded sage | `#9A9C8F` | `--color-text-disabled` | Disabled controls only. Exempt from WCAG contrast, never for readable text |
+| Garnet | `#A8473F` | `--color-like` | Like state |
+| Brick | `#A33A2F` | `--color-danger` | Errors and destructive actions |
+| Smoky green | `#46614F` | `--color-focus` | Focus ring (the same green as `--color-brand`) |
+
+**Rules**
+- **Accessibility first.** Every text color meets WCAG AA (at least 4.5:1) on both ivory backgrounds, except `--color-text-disabled`, which marks disabled controls only. The focus ring and state indicators (such as the active-tab marker, in antique gold) meet at least 3:1. Champagne gold `#C9AE74` is too light for text or indicators on ivory, so those use `--color-accent-text`. Selected text uses the dark text color on pale champagne.
+- **Typography.** Headings and the wordmark use a refined serif at regular weight (`--font-serif`: `'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif`). Body text and UI use the system sans-serif. Both are system fonts, so there's nothing to download.
+- **Restraint.** Gold is an accent, not a fill. Use thin lines, small marks and highlights. Green carries the actions.
+- All colors live in `src/styles/tokens.css`. Components use the tokens and never hard-code hex values. The one exception is `theme-color` in `index.html` (and the favicon), which can't read CSS variables, so keep it in sync with `--color-brand`.
