@@ -441,3 +441,26 @@ This function lives in `src/services/` (Stage 1) and is also enforced on the ser
 - Should a share keep showing if the author later sets `allowSharing` to `false`? (Stage 2)
 - Should comments also be opt-in per author? (Stage 2)
 - Should channels support paid or private membership? (Stage 3+)
+
+## 11. Visual design
+
+**Mood: fine and inviting.** The palette is smoky green, mixed with warm ivory and champagne gold. It aims to feel calm and warm, like a good acoustic room, never loud. The same look applies to the web app and, later, the native apps.
+
+| Role | Color | Token | Use |
+|---|---|---|---|
+| Smoky green | `#46614F` | `--color-brand` | Primary actions, links, the active nav state, the logo tile, the focus ring |
+| Smoky green, deep | `#38503F` | `--color-brand-hover` | Hover and pressed states |
+| Sage mist | `#E4EBE1` | `--color-brand-soft` | Active nav pill, soft highlights |
+| Warm ivory | `#F8F4EA` | `--color-bg` | Page background |
+| Ivory white | `#FFFDF7` | `--color-surface`, `--color-on-brand` | Cards, the header, text on green |
+| Champagne gold | `#C9AE74` | `--color-accent` | **Decorative only**: the logo note, the active-tab marker, hairlines, highlights |
+| Pale champagne | `#F3EAD3` | `--color-accent-soft` | Text selection, soft gold backgrounds |
+| Antique gold | `#7D5F28` | `--color-accent-text` | Gold *text* (e.g. the 404 number), dark enough for AA |
+| Forest ink | `#25302A` | `--color-text` | Body text |
+| Moss gray | `#5F665C` | `--color-text-muted` | Secondary text |
+
+**Rules**
+- **Accessibility first.** Every text color meets WCAG AA (at least 4.5:1) on both ivory backgrounds, and the focus ring meets at least 3:1. Champagne gold `#C9AE74` is too light for text on ivory, so text uses `--color-accent-text`.
+- **Typography.** Headings and the wordmark use a refined serif (`--font-serif`: Iowan Old Style, Palatino, Georgia). Body text and UI use the system sans-serif. Both are system fonts, so there's nothing to download.
+- **Restraint.** Gold is an accent, not a fill. Use thin lines, small marks and highlights. Green carries the actions.
+- All colors live in `src/styles/tokens.css`. Components use the tokens and never hard-code hex values.

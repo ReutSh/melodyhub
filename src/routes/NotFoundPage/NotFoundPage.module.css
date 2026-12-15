@@ -7,10 +7,12 @@
 }
 
 .code {
+  font-family: var(--font-serif);
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.08em;
   line-height: 1;
-  color: var(--color-brand);
+  color: var(--color-accent-text);
 }
 
 .message {

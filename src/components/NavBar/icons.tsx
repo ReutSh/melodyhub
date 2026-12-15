@@ -30,7 +30,7 @@ export function LogoMark({ className }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
       <rect width="32" height="32" rx="8" fill="currentColor" />
-      <path d="M13 8v11.3A3.5 3.5 0 1 0 15 22.5V12.6l8-1.8v6.5A3.5 3.5 0 1 0 25 20.5V6.5z" fill="var(--color-on-brand)" />
+      <path d="M13 8v11.3A3.5 3.5 0 1 0 15 22.5V12.6l8-1.8v6.5A3.5 3.5 0 1 0 25 20.5V6.5z" fill="var(--color-accent)" />
     </svg>
   );
 }

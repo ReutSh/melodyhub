@@ -8,27 +8,40 @@
  */
 
 :root {
-  /* Color: brand */
-  --color-brand: #5b3cc4;
-  --color-brand-hover: #4a2fa8;
-  --color-brand-soft: #ede8fb;
-  --color-on-brand: #ffffff;
+  /*
+   * Palette: smoky green, warm ivory and champagne gold (specs/product.md §11).
+   * Contrast-checked for WCAG AA: every text token is ≥ 4.5:1 on --color-bg and --color-surface.
+   * --color-accent (champagne gold) is decorative only: lines, highlights and icons, never body text.
+   */
 
-  /* Color: neutrals */
-  --color-bg: #f7f7fa;
-  --color-surface: #ffffff;
-  --color-border: #e2e2ea;
-  --color-text: #1b1b24;
-  --color-text-muted: #5c5c6e;
-  --color-text-disabled: #9a9aab;
+  /* Color: brand (smoky green) */
+  --color-brand: #46614f;
+  --color-brand-hover: #38503f;
+  --color-brand-soft: #e4ebe1;
+  --color-on-brand: #fffdf7;
+
+  /* Color: accent (champagne gold) */
+  --color-accent: #c9ae74;
+  --color-accent-soft: #f3ead3;
+  --color-accent-text: #7d5f28; /* gold that is dark enough for text */
+
+  /* Color: neutrals (warm ivory) */
+  --color-bg: #f8f4ea;
+  --color-surface: #fffdf7;
+  --color-border: #e6ddcb;
+  --color-text: #25302a;
+  --color-text-muted: #5f665c;
+  --color-text-disabled: #9a9c8f;
 
   /* Color: feedback */
-  --color-like: #d6336c;
-  --color-danger: #c92a2a;
-  --color-focus: #2f6fed;
+  --color-like: #a8473f;
+  --color-danger: #a33a2f;
+  --color-focus: #46614f;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Refined serif for headings; system fonts only, so nothing extra to download. */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
@@ -58,7 +71,7 @@
   --radius-full: 9999px;
 
   /* Elevation */
-  --shadow-sm: 0 1px 2px rgb(27 27 36 / 0.06), 0 1px 3px rgb(27 27 36 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(37 48 42 / 0.05), 0 2px 6px rgb(37 48 42 / 0.06);
 
   /* Layout */
   --touch-target: 2.75rem; /* 44px minimum */
