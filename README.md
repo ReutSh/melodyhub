@@ -64,6 +64,7 @@ melodyhub/
     ├── mocks/                 # mock data, one file per entity
     ├── types/                 # TypeScript interfaces for the entities
     ├── hooks/                 # shared React hooks
+    ├── utils/                 # small pure helpers (formatting, class names)
     └── styles/                # global CSS and design tokens
 ```
 

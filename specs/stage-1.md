@@ -184,30 +184,34 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 |---|---|---|
 | `AppLayout` | none (renders a skip link, `NavBar`, `<main>` + `<Outlet />`, and `ScrollRestoration`). **Lives in `src/app/AppLayout/`**, not `src/components/`, because it's app-specific and reads `CURRENT_USER_ID` from services | Router (all screens) |
 | `NavBar` | `currentUserId: string` | `AppLayout` |
-| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'` | Feed (compact), Profile (compact), Post (full) |
-| `PostHeader` | `author: User`, `createdAt: string`, `postId?: string` | `PostCard` |
+| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`. Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
+| `PostHeader` | `author: User`, `createdAt: string`, `nameId?: string` (the id of the author's name, which labels the post's `<article>`) | `PostCard` |
 | `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard`, `Gallery` |
 | `AudioPlayer` | `src: string`, `title?: string`, `posterUrl?: string`, `durationSeconds: number`, `alt: string` | `MediaAttachment` |
 | `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string` | `MediaAttachment` |
-| `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number` | `MediaAttachment`, `Gallery` |
+| `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number`, `fit?: 'contain' \| 'cover'` | `MediaAttachment`, `Gallery`, `PostCard` (photo grid) |
 | `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated) | `PostCard` |
 | `CommentItem` | `comment: CommentWithAuthor` | `CommentList` |
 | `LikeButton` | `count: number`, `initiallyLiked?: boolean` (toggles locally only) | `PostCard` |
-| `ShareButton` | `count: number`, `canShare: boolean` | `PostCard` |
-| `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string` | `PostHeader`, `CommentItem`, Profile, `NavBar` |
-| `Gallery` | `items: MediaAttachment[]` | Profile |
+| `ShareButton` | `count: number`, `canShare: boolean`. Also exports `SHARING_DISABLED_MESSAGE` | `PostCard` |
+| `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string`. With `alt=""` and `to`, the link is hidden from assistive tech and the Tab order, because the name link next to it does the same job | `PostHeader`, `CommentItem`, Profile |
+| `Gallery` | `items: MediaAttachment[]`. A grid of square **thumbnail tiles** (a photo, or the poster for audio and video, with a duration badge). Each tile **links to its post**, where the media plays | Profile |
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
-| `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'` | All screens (loading) |
-| `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }` | Feed, Profile, Not Found, `CommentList` |
+| `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading) |
+| `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }`, `size?: 'default' \| 'compact'` | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
+| `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
+
+Helpers: `src/utils/format.ts` (`formatDuration`, `formatRelativeTime`, `formatFullDate`, `pluralize`) and `src/utils/cx.ts` (joins class names). These are pure functions with no data access.
 
 Media rules:
 - Players use native `<audio controls>` and `<video controls playsInline>` with `preload="metadata"`.
 - Images use `loading="lazy"` with `width` and `height` set, so the layout doesn't shift.
-- Media never overflows its container (`max-width: 100%`).
+- Media never overflows its container (`max-width: 100%`). Grids that hold native media use `minmax(0, 1fr)` columns, because Chrome's `<audio>` control has a minimum width of about 300px.
 
 `ShareButton` behavior follows [product spec §8](product.md#8-sharing-is-opt-in):
 - When `canShare` is false, the button is `aria-disabled="true"` but still focusable, with the tooltip "The author has disabled sharing".
-- When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note.
+- The tooltip shows on hover (and stays while the pointer is over it) and on keyboard focus. Escape dismisses it, and it shows again on the next hover or focus.
+- When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note (`role="status"`).
 
 ## 9. Responsive design
 

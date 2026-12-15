@@ -105,6 +105,7 @@ src/
 ├── mocks/        # mock data, one file per entity
 ├── types/        # entity interfaces and view models
 ├── hooks/        # useAsync and other shared hooks
+├── utils/        # pure helpers: format.ts, cx.ts (no data access)
 └── styles/       # tokens.css, global.css
 ```
 
