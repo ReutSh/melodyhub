@@ -275,6 +275,8 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 6. `feature/feed`
 - `/feed` loads `getFeed()` and renders `PostCard`s with loading, empty and error states.
+- The page has one `<h1>` "Feed" and a short subtitle. Posts are an ordered list (`<ol>`, newest first), and the section is `aria-busy` while loading.
+- A failed load is thrown during render, so the route's `errorElement` (`RouteErrorPage`) shows it inside the layout, with the nav still usable.
 - ✅ Each card shows the author (linking to their profile), text, media, timestamp, up to 2 comments, and like and share counts. Clicking the card opens `/posts/:postId`. Media controls don't navigate.
 
 ### 7. `feature/post-page`
