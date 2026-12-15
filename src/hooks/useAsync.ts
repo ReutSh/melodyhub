@@ -23,13 +23,15 @@ interface Settled<T> {
  *
  * Results that arrive after unmount, or after the loader changed, are ignored,
  * and a changed loader reports 'loading' immediately (never stale data).
+ * An inline (non-memoized) loader is a new function every render, so it refetches forever.
  */
 export function useAsync<T>(loader: () => Promise<T>): AsyncState<T> {
   const [settled, setSettled] = useState<Settled<T> | null>(null);
 
   useEffect(() => {
     let ignore = false;
-    loader().then(
+    // Promise.resolve().then(...) also turns a synchronous throw from the loader into an error state.
+    Promise.resolve().then(loader).then(
       (data) => {
         if (!ignore) {
           setSettled({ loader, state: { status: 'success', data, error: undefined } });

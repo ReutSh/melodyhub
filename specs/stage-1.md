@@ -164,9 +164,11 @@ Screens get data **only** through services. **Only `src/services/` may import fr
 - Files: `delay.ts`, `sharing.ts` (`canShare`), `users.ts`, `posts.ts`, and `index.ts`, which re-exports the public API. Screens import from `src/services`. The services also export the constants `FEED_COMMENT_PREVIEW = 2` and `CURRENT_USER_ID = 'u1'`.
 - **Stage 2 contract**: only the *internals* of these functions change (mocks become `fetch` calls). The signatures stay the same.
 
-**Hook**: `src/hooks/useAsync.ts` takes a **memoized loader** and returns a discriminated union: `{ status: 'loading' }`, `{ status: 'success', data }` or `{ status: 'error', error }`.
+**Hook**: `src/hooks/useAsync.ts` takes a **memoized loader** and returns a discriminated union: `{ status: 'loading' }`, `{ status: 'success', data }` or `{ status: 'error', error }`. In each variant, the fields that don't apply are `undefined`.
 - It ignores results that arrive after unmount or after the loader changed.
 - A changed loader reports `'loading'` immediately and never shows stale data.
+- A loader that rejects or throws gives `status: 'error'`.
+- **Always memoize the loader** with `useCallback`. An inline loader is a new function every render, so it refetches forever.
 
 ```ts
 const loadPost = useCallback(() => getPostById(postId), [postId]);
