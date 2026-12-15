@@ -1,0 +1,86 @@
+# MelodyHub
+
+**A social network for musicians.** Share your work (audio, video, photos), run music channels, ask for feedback, connect with other musicians, and comment, like, and share.
+
+MelodyHub runs on **phones and computers**: a responsive web app today, with native iOS and Android apps later. All of them come from one React codebase.
+
+> **Status: Stage 1** (frontend only). There's no backend, database, or auth yet. All data comes from mock files in `src/mocks/`, read through `src/services/`. The backend arrives in Stage 2. See the [roadmap](specs/product.md#stage-roadmap).
+
+## Specs
+
+The specs are the source of truth for what gets built.
+
+| Document | What it covers |
+|---|---|
+| [`specs/product.md`](specs/product.md) | The whole product, all stages: vision, mobile strategy, screen map, routes, data model, sharing rules, roadmap |
+| [`specs/stage-1.md`](specs/stage-1.md) | What we build now: stack, routes, entities, mocks, services, components, branch plan, acceptance criteria |
+| [`CLAUDE.md`](CLAUDE.md) | Standing instructions and the work cycle for the coding agent |
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Build tool | [Vite](https://vite.dev) |
+| UI | [React](https://react.dev) |
+| Language | TypeScript, `strict` mode |
+| Routing | [React Router](https://reactrouter.com), as a single-page app with a URL per screen |
+| Styling | CSS Modules, mobile-first, with global design tokens |
+| Linting | ESLint (typescript-eslint, react-hooks) |
+| Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
+| Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#mobile--desktop-strategy)) |
+
+## Getting started
+
+> These commands work once the `feature/scaffold` branch is merged. That's the first branch in the [Stage 1 branch plan](specs/stage-1.md#branch-plan).
+
+You need Node.js 20 or newer.
+
+```bash
+npm install          # install dependencies
+npm run dev          # start the dev server at http://localhost:5173
+npm run lint         # ESLint
+npm run typecheck    # tsc --noEmit
+npm run build        # production build into dist/
+npm run preview      # serve the production build locally
+```
+
+## Folder structure
+
+```text
+melodyhub/
+├── README.md
+├── CLAUDE.md                  # agent instructions & work cycle
+├── specs/
+│   ├── product.md             # full product spec (all stages)
+│   └── stage-1.md             # current stage spec
+├── .claude/
+│   └── agents/
+│       └── code-reviewer.md   # read-only review subagent
+├── public/                    # static assets
+└── src/
+    ├── main.tsx               # entry point
+    ├── app/                   # router, AppLayout, providers
+    ├── routes/                # one folder per screen (FeedPage, PostPage, ProfilePage, NotFoundPage)
+    ├── components/            # one folder per reusable component (tsx + module.css + index.ts)
+    ├── services/              # data access layer: the only code that touches mocks
+    ├── mocks/                 # mock data, one file per entity
+    ├── types/                 # TypeScript interfaces for the entities
+    ├── hooks/                 # shared React hooks
+    └── styles/                # global CSS and design tokens
+```
+
+## Branching workflow
+
+- `main` always builds. Nobody commits to it directly.
+- Every task gets its own branch from an up-to-date `main`:
+  - `feature/<name>` for app work
+  - `docs/<name>` for specs and documentation
+  - `fix/<name>` for bug fixes
+- Commit in small steps using [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `style:`, `test:`.
+- Before opening a PR:
+  1. Run `npm run lint`, `npm run typecheck`, and `npm run build`. All three must pass.
+  2. Run the `code-reviewer` subagent and fix what it finds.
+- Open a PR with `gh pr create`. The description says what changed and how it maps to the spec.
+- A PR is merged only after the project owner approves it.
+
+The full cycle is in [`CLAUDE.md`](CLAUDE.md).
