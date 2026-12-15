@@ -140,6 +140,11 @@ One file per entity: `users.ts`, `posts.ts`, `media.ts`, `comments.ts`, `likes.t
 | Audio | SoundHelix | `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3` (Songs 1–16) |
 | Video | MDN CC0 samples | `https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4` |
 
+Placeholder notes:
+- MDN has a single CC0 sample video, so every mock video uses `flower.mp4` (960×540, 5 s), each with its own poster image.
+- Picsum images are random photos. Mock `alt` text describes the *intended* content, not the actual placeholder pixels. This is expected for mocks and isn't an accessibility finding.
+- Mock timestamps are fixed dates (late Nov to mid Dec 2026), so relative labels like "2h ago" will age.
+
 ## 7. Data access layer (`src/services/`)
 
 Screens get data **only** through services. **Only `src/services/` may import from `src/mocks/`.** ESLint enforces this, and so does the reviewer.
