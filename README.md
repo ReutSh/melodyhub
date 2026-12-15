@@ -21,25 +21,23 @@ The specs are the source of truth for what gets built.
 | Layer | Choice |
 |---|---|
 | Build tool | [Vite](https://vite.dev) |
-| UI | [React](https://react.dev) |
-| Language | TypeScript, `strict` mode |
+| UI | [React](https://react.dev) 19 |
+| Language | TypeScript ~6.0, `strict` mode (pinned until typescript-eslint supports TS 7) |
 | Routing | [React Router](https://reactrouter.com), as a single-page app with a URL per screen |
 | Styling | CSS Modules, mobile-first, with global design tokens |
-| Linting | ESLint (typescript-eslint, react-hooks) |
+| Linting | ESLint (typescript-eslint strict type-checked, react-hooks, react-refresh) |
 | Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
 | Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#4-mobile--desktop-strategy)) |
 
 ## Getting started
 
-> These commands work once the `feature/scaffold` branch is merged. That's the first branch in the [Stage 1 branch plan](specs/stage-1.md#12-branch-plan--acceptance-criteria).
-
-You need Node.js 20 or newer.
+You need Node.js 20.19+ or 22.12+ (Vite's requirement).
 
 ```bash
 npm install          # install dependencies
 npm run dev          # start the dev server at http://localhost:5173
 npm run lint         # ESLint
-npm run typecheck    # tsc --noEmit
+npm run typecheck    # tsc -b (type-check only, no output)
 npm run build        # production build into dist/
 npm run preview      # serve the production build locally
 ```

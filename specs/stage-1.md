@@ -8,12 +8,12 @@
 | Concern | Choice | Notes |
 |---|---|---|
 | Build | **Vite** | `npm create vite@latest` with the `react-ts` template |
-| UI | **React** | Function components and hooks only |
-| Language | **TypeScript** | `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: true`. **No `any`**, explicit or implicit |
+| UI | **React 19** | Function components and hooks only |
+| Language | **TypeScript ~6.0** | Pinned to 6.0 because `typescript-eslint` doesn't support TypeScript 7 yet (its peer range is `<6.1`). Upgrade once it does. `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: true`. **No `any`**, explicit or implicit |
 | Routing | **React Router** | `createBrowserRouter` + `RouterProvider`, with nested routes under one `AppLayout` |
 | Styling | **CSS Modules** | One `*.module.css` per component, plus global tokens in `src/styles/tokens.css` (colors, spacing, radii, font sizes, breakpoints) |
-| Lint | **ESLint** | `typescript-eslint` (strict), `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**` |
-| Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `typecheck` = `tsc -b --noEmit` (or `tsc --noEmit -p tsconfig.app.json`) |
+| Lint | **ESLint** (flat config, `eslint.config.js`) | `typescript-eslint` `strictTypeChecked` + `stylisticTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. `@typescript-eslint/no-non-null-assertion: error`. `consistent-type-imports`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**`, and also blocks `**/services/**` inside `src/components/**` |
+| Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `lint` = `eslint .`. `typecheck` = `tsc -b` (both tsconfigs have `noEmit`). `build` = `tsc -b && vite build` |
 
 No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1.
 
