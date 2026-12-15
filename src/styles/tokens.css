@@ -65,6 +65,8 @@
   --content-max-width: 40rem; /* 640px, tablet */
   --content-max-width-wide: 42.5rem; /* 680px, desktop */
   --nav-height: 3.5rem;
+  --tabbar-height: 3.5rem; /* mobile bottom tab bar, excluding the safe-area inset */
+  --page-max-width: 72rem; /* 1152px, header inner width on wide screens */
 
   /* Motion */
   --duration-fast: 120ms;
