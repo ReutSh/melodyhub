@@ -1,0 +1,91 @@
+import { useId } from 'react';
+import { Link } from 'react-router';
+import type { PostWithDetails } from '../../types';
+import { cx } from '../../utils/cx';
+import { pluralize } from '../../utils/format';
+import { CommentList } from '../CommentList';
+import { ImageViewer } from '../ImageViewer';
+import { Icon } from '../Icon';
+import { LikeButton } from '../LikeButton';
+import { MediaAttachment } from '../MediaAttachment';
+import { PostHeader } from '../PostHeader';
+import { ShareButton } from '../ShareButton';
+import styles from './PostCard.module.css';
+
+export interface PostCardProps {
+  post: PostWithDetails;
+  /** 'compact' (feed, profile): the whole card opens the post. 'full' (post page): all comments. */
+  variant: 'compact' | 'full';
+}
+
+export function PostCard({ post, variant }: PostCardProps) {
+  const nameId = useId();
+  const compact = variant === 'compact';
+  const postPath = `/posts/${post.id}`;
+  const commentsLabel = pluralize(post.commentCount, 'comment');
+  // Compact cards show several photos as a grid of square tiles; the post page shows them full size.
+  const images = post.media.filter((media) => media.type === 'image');
+  const useImageGrid = compact && images.length > 1;
+
+  return (
+    <article className={cx(styles.card, compact && styles.compact)} aria-labelledby={nameId}>
+      <PostHeader author={post.author} createdAt={post.createdAt} nameId={nameId} />
+
+      {compact && (
+        // "Stretched link": covers the card, so clicking anywhere opens the post.
+        // Links, buttons and media sit above it and keep their own behavior.
+        <Link to={postPath} className={styles.stretchedLink}>
+          <span className="visually-hidden">Open post by {post.author.name}</span>
+        </Link>
+      )}
+
+      {post.text && <p className={styles.text}>{post.text}</p>}
+
+      {post.media.length > 0 && (
+        <div className={styles.media}>
+          {post.media
+            .filter((media) => !(useImageGrid && media.type === 'image'))
+            .map((media) => (
+              <MediaAttachment key={media.id} media={media} />
+            ))}
+          {useImageGrid && (
+            <div className={styles.imageGrid}>
+              {images.map((image) => (
+                <ImageViewer key={image.id} src={image.url} alt={image.alt} width={image.width} height={image.height} fit="cover" />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className={styles.actions}>
+        <LikeButton count={post.likeCount} />
+        <ShareButton count={post.shareCount} canShare={post.canShare} />
+        {compact ? (
+          <Link to={postPath} className={styles.commentCount}>
+            <Icon name="comment" />
+            <span>{commentsLabel}</span>
+          </Link>
+        ) : (
+          <span className={styles.commentCount}>
+            <Icon name="comment" />
+            <span>{commentsLabel}</span>
+          </span>
+        )}
+      </div>
+
+      {compact ? (
+        post.commentCount > 0 && (
+          <CommentList comments={post.comments} totalCount={post.commentCount} postId={post.id} />
+        )
+      ) : (
+        <section className={styles.comments} id="comments" aria-labelledby={`${nameId}-comments`}>
+          <h2 id={`${nameId}-comments`} className={styles.commentsTitle}>
+            Comments
+          </h2>
+          <CommentList comments={post.comments} totalCount={post.commentCount} />
+        </section>
+      )}
+    </article>
+  );
+}
