@@ -23,7 +23,7 @@
   min-height: var(--touch-target);
   font-family: var(--font-serif);
   font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-regular);
   letter-spacing: 0.02em;
   color: var(--color-brand);
   text-decoration: none;
@@ -69,15 +69,15 @@
   transition: color var(--duration-fast) var(--easing-standard);
 }
 
-/* Mobile: a fine champagne-gold marker above the active tab. */
+/* Mobile: a fine antique-gold marker above the active tab (≥ 3:1, WCAG 1.4.11). */
 .link[aria-current='page']::before {
   content: '';
   position: absolute;
   top: 0;
   left: 50%;
   width: 2rem;
-  height: 2px;
-  background-color: var(--color-accent);
+  height: 3px;
+  background-color: var(--color-accent-text);
   border-radius: var(--radius-full);
   transform: translateX(-50%);
 }

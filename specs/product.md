@@ -458,9 +458,14 @@ This function lives in `src/services/` (Stage 1) and is also enforced on the ser
 | Antique gold | `#7D5F28` | `--color-accent-text` | Gold *text* (e.g. the 404 number), dark enough for AA |
 | Forest ink | `#25302A` | `--color-text` | Body text |
 | Moss gray | `#5F665C` | `--color-text-muted` | Secondary text |
+| Linen | `#E6DDCB` | `--color-border` | Borders and dividers |
+| Faded sage | `#9A9C8F` | `--color-text-disabled` | Disabled controls only. Exempt from WCAG contrast, never for readable text |
+| Garnet | `#A8473F` | `--color-like` | Like state |
+| Brick | `#A33A2F` | `--color-danger` | Errors and destructive actions |
+| Smoky green | `#46614F` | `--color-focus` | Focus ring (the same green as `--color-brand`) |
 
 **Rules**
-- **Accessibility first.** Every text color meets WCAG AA (at least 4.5:1) on both ivory backgrounds, and the focus ring meets at least 3:1. Champagne gold `#C9AE74` is too light for text on ivory, so text uses `--color-accent-text`.
-- **Typography.** Headings and the wordmark use a refined serif (`--font-serif`: Iowan Old Style, Palatino, Georgia). Body text and UI use the system sans-serif. Both are system fonts, so there's nothing to download.
+- **Accessibility first.** Every text color meets WCAG AA (at least 4.5:1) on both ivory backgrounds, except `--color-text-disabled`, which marks disabled controls only. The focus ring and state indicators (such as the active-tab marker, in antique gold) meet at least 3:1. Champagne gold `#C9AE74` is too light for text or indicators on ivory, so those use `--color-accent-text`. Selected text uses the dark text color on pale champagne.
+- **Typography.** Headings and the wordmark use a refined serif at regular weight (`--font-serif`: `'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif`). Body text and UI use the system sans-serif. Both are system fonts, so there's nothing to download.
 - **Restraint.** Gold is an accent, not a fill. Use thin lines, small marks and highlights. Green carries the actions.
-- All colors live in `src/styles/tokens.css`. Components use the tokens and never hard-code hex values.
+- All colors live in `src/styles/tokens.css`. Components use the tokens and never hard-code hex values. The one exception is `theme-color` in `index.html` (and the favicon), which can't read CSS variables, so keep it in sync with `--color-brand`.

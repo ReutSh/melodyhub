@@ -10,7 +10,9 @@
 :root {
   /*
    * Palette: smoky green, warm ivory and champagne gold (specs/product.md §11).
-   * Contrast-checked for WCAG AA: every text token is ≥ 4.5:1 on --color-bg and --color-surface.
+   * Contrast-checked for WCAG AA: every text token is ≥ 4.5:1 on --color-bg and --color-surface,
+   * except --color-text-disabled, which is only for disabled controls (exempt from WCAG contrast).
+   * --color-brand is mirrored in index.html's theme-color meta tag: keep the two in sync.
    * --color-accent (champagne gold) is decorative only: lines, highlights and icons, never body text.
    */
 
