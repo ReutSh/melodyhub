@@ -1,0 +1,30 @@
+import { createBrowserRouter, Navigate } from 'react-router';
+import { FeedPage } from '../routes/FeedPage';
+import { NotFoundPage } from '../routes/NotFoundPage';
+import { PostPage } from '../routes/PostPage';
+import { ProfilePage } from '../routes/ProfilePage';
+import { RouteErrorPage } from '../routes/RouteErrorPage';
+import { AppLayout } from './AppLayout';
+
+/** Stage 1 routes (specs/stage-1.md §3). Every screen renders inside AppLayout. */
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <AppLayout />,
+    // Fallback if the layout itself fails.
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        // Screen errors render inside the layout, so the navigation stays usable.
+        errorElement: <RouteErrorPage />,
+        children: [
+          { index: true, element: <Navigate to="/feed" replace /> },
+          { path: 'feed', element: <FeedPage /> },
+          { path: 'posts/:postId', element: <PostPage /> },
+          { path: 'users/:userId', element: <ProfilePage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+]);

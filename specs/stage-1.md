@@ -10,7 +10,7 @@
 | Build | **Vite** | `npm create vite@latest` with the `react-ts` template |
 | UI | **React 19** | Function components and hooks only |
 | Language | **TypeScript ~6.0** | Pinned to 6.0 because `typescript-eslint` doesn't support TypeScript 7 yet (its peer range is `<6.1`). Upgrade once it does. `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`, `noUnusedLocals: true`, `noUnusedParameters: true`. **No `any`**, explicit or implicit |
-| Routing | **React Router** | `createBrowserRouter` + `RouterProvider`, with nested routes under one `AppLayout` |
+| Routing | **React Router 8** | `createBrowserRouter` (from `react-router`) + `RouterProvider` (from `react-router/dom`), with nested routes under one `AppLayout`. The route table lives in `src/app/router.tsx` |
 | Styling | **CSS Modules** | One `*.module.css` per component, plus global tokens in `src/styles/tokens.css` (colors, spacing, radii, font sizes, breakpoints) |
 | Lint | **ESLint** (flat config, `eslint.config.js`) | `typescript-eslint` `strictTypeChecked` + `stylisticTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. `@typescript-eslint/no-non-null-assertion: error`. `consistent-type-imports`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**`, and also blocks `**/services/**` inside `src/components/**` |
 | Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `lint` = `eslint .`. `typecheck` = `tsc -b` (both tsconfigs have `noEmit`). `build` = `tsc -b && vite build` |
@@ -24,7 +24,8 @@ No other runtime dependencies without the project owner's approval. In particula
 - **Deep links work**: opening `/posts/p3` directly in a new tab renders that post.
 - **Refresh works** on any route. The Vite dev and preview servers fall back to `index.html` by default. *When deploying (later): configure an SPA rewrite of all routes to `/index.html`.*
 - **Back and forward work.** The scroll position resets to the top on navigation (`<ScrollRestoration />`).
-- The document title changes per screen: `Feed · MelodyHub`, `<Author>'s post · MelodyHub`, `<User name> · MelodyHub`, `Not found · MelodyHub`.
+- The document title changes per screen, through the `useDocumentTitle` hook (`src/hooks/useDocumentTitle.ts`): `Feed · MelodyHub`, `<Author>'s post · MelodyHub`, `<User name> · MelodyHub`, `Not found · MelodyHub`. Until a screen's data loads, it uses a generic title (`Post`, `Profile`).
+- Errors: a pathless route with an `errorElement` (`RouteErrorPage`) wraps every screen, so errors render *inside* the layout and the navigation stays usable. The page offers "Try again" (`navigate(0)`) and a link back to the feed.
 
 ## 3. Routes (Stage 1)
 
@@ -181,7 +182,7 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 
 | Component | Props | Used by |
 |---|---|---|
-| `AppLayout` | none (renders `NavBar` + `<Outlet />`) | Router (all screens) |
+| `AppLayout` | none (renders a skip link, `NavBar`, `<main>` + `<Outlet />`, and `ScrollRestoration`). **Lives in `src/app/AppLayout/`**, not `src/components/`, because it's app-specific and reads `CURRENT_USER_ID` from services | Router (all screens) |
 | `NavBar` | `currentUserId: string` | `AppLayout` |
 | `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'` | Feed (compact), Profile (compact), Post (full) |
 | `PostHeader` | `author: User`, `createdAt: string`, `postId?: string` | `PostCard` |

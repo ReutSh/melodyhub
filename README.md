@@ -23,7 +23,7 @@ The specs are the source of truth for what gets built.
 | Build tool | [Vite](https://vite.dev) |
 | UI | [React](https://react.dev) 19 |
 | Language | TypeScript ~6.0, `strict` mode (pinned until typescript-eslint supports TS 7) |
-| Routing | [React Router](https://reactrouter.com), as a single-page app with a URL per screen |
+| Routing | [React Router](https://reactrouter.com) 8, as a single-page app with a URL per screen |
 | Styling | CSS Modules, mobile-first, with global design tokens |
 | Linting | ESLint (typescript-eslint strict type-checked, react-hooks, react-refresh) |
 | Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
@@ -58,7 +58,7 @@ melodyhub/
 └── src/
     ├── main.tsx               # entry point
     ├── app/                   # router, AppLayout, providers
-    ├── routes/                # one folder per screen (FeedPage, PostPage, ProfilePage, NotFoundPage)
+    ├── routes/                # one folder per screen (FeedPage, PostPage, ProfilePage, NotFoundPage, RouteErrorPage)
     ├── components/            # one folder per reusable component (tsx + module.css + index.ts)
     ├── services/              # data access layer: the only code that touches mocks
     ├── mocks/                 # mock data, one file per entity

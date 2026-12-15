@@ -1,0 +1,35 @@
+.notFound {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-7);
+  text-align: center;
+}
+
+.code {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-brand);
+}
+
+.message {
+  color: var(--color-text-muted);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-2);
+  padding-inline: var(--space-5);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-brand);
+  text-decoration: none;
+  background-color: var(--color-brand);
+  border-radius: var(--radius-full);
+}
+
+.action:hover {
+  background-color: var(--color-brand-hover);
+}
