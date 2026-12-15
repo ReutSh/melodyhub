@@ -55,9 +55,19 @@
 
 /* Shown on hover (the tooltip itself stays hoverable) and on keyboard focus; Escape dismisses it. */
 .wrapper:hover .tooltip,
-.button:focus-visible + .tooltip {
+.button:focus-visible + .tooltip,
+.tooltip.shown {
   visibility: visible;
   opacity: 1;
+}
+
+/* Bridges the gap to the button, so the pointer can move onto the tooltip without losing hover. */
+.tooltip::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  block-size: var(--space-1);
 }
 
 .wrapper .dismissed.tooltip {

@@ -1,5 +1,4 @@
-import { useId, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { cx } from '../../utils/cx';
 import { pluralize } from '../../utils/format';
 import { Icon } from '../Icon';
@@ -20,8 +19,25 @@ export const SHARING_DISABLED_MESSAGE = 'The author has disabled sharing';
  */
 export function ShareButton({ count, canShare }: ShareButtonProps) {
   const tooltipId = useId();
-  const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const [noteVisible, setNoteVisible] = useState(false);
+  // Tooltip state for the disabled button (WCAG 1.4.13: hoverable, dismissible, persistent).
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [tapped, setTapped] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const tooltipActive = !canShare && (hovered || focused || tapped);
+
+  // Escape dismisses the tooltip wherever keyboard focus is, while it can be showing.
+  useEffect(() => {
+    if (!tooltipActive) return;
+    const dismissOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      document.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, [tooltipActive]);
 
   const label = (
     <>
@@ -33,26 +49,46 @@ export function ShareButton({ count, canShare }: ShareButtonProps) {
   );
 
   if (!canShare) {
-    const dismissOnEscape = (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Escape') setTooltipDismissed(true);
-    };
-    const resetTooltip = () => {
-      setTooltipDismissed(false);
-    };
     return (
-      <span className={styles.wrapper} onMouseEnter={resetTooltip} onMouseLeave={resetTooltip}>
+      <span
+        className={styles.wrapper}
+        onMouseEnter={() => {
+          setHovered(true);
+          setDismissed(false);
+        }}
+        onMouseLeave={() => {
+          setHovered(false);
+          setTapped(false);
+          setDismissed(false);
+        }}
+      >
         <button
           type="button"
           className={cx(styles.button, styles.disabled)}
           aria-disabled="true"
           aria-describedby={tooltipId}
-          onKeyDown={dismissOnEscape}
-          onFocus={resetTooltip}
-          onBlur={resetTooltip}
+          onClick={() => {
+            // Touch screens have no hover: a tap shows the tooltip instead.
+            setTapped(true);
+            setDismissed(false);
+          }}
+          onFocus={() => {
+            setFocused(true);
+            setDismissed(false);
+          }}
+          onBlur={() => {
+            setFocused(false);
+            setTapped(false);
+            setDismissed(false);
+          }}
         >
           {label}
         </button>
-        <span id={tooltipId} role="tooltip" className={cx(styles.tooltip, tooltipDismissed && styles.dismissed)}>
+        <span
+          id={tooltipId}
+          role="tooltip"
+          className={cx(styles.tooltip, tapped && styles.shown, dismissed && styles.dismissed)}
+        >
           {SHARING_DISABLED_MESSAGE}
         </span>
       </span>
