@@ -154,16 +154,26 @@ Screens get data **only** through services. **Only `src/services/` may import fr
 | `getFeed()` | `Promise<PostWithDetails[]>` | Newest first. Each post has its first 2 comments |
 | `getPostById(postId)` | `Promise<PostWithDetails \| null>` | All comments, oldest first. `null` if not found |
 | `getUserById(userId)` | `Promise<User \| null>` | `null` if not found |
-| `getPostsByUser(userId)` | `Promise<PostWithDetails[]>` | Newest first |
-| `getUserMedia(userId)` | `Promise<MediaAttachment[]>` | For the profile gallery |
-| `getCurrentUser()` | `Promise<User>` | A fixed mock user (`u1`) until auth arrives in Stage 2 |
+| `getPostsByUser(userId)` | `Promise<PostWithDetails[]>` | Newest first, each with its first 2 comments (like the feed). `[]` for an unknown user |
+| `getUserMedia(userId)` | `Promise<MediaAttachment[]>` | For the profile gallery. All media from the user's posts, newest post first. `[]` for an unknown user |
+| `getCurrentUser()` | `Promise<User>` | A fixed mock user (`CURRENT_USER_ID = 'u1'`) until auth arrives in Stage 2 |
 | `canShare(post, author)` | `boolean` | The sharing rule from [product spec §8](product.md#8-sharing-is-opt-in). Pure and synchronous |
 
 - Every async function simulates network latency with `delay(300–700ms)` from `src/services/delay.ts`.
-- Functions return **copies** (not references to the mock arrays), so the UI can't change the mocks.
+- Functions return **deep copies** (`structuredClone`), so the UI can't change the mocks.
+- Files: `delay.ts`, `sharing.ts` (`canShare`), `users.ts`, `posts.ts`, and `index.ts`, which re-exports the public API. Screens import from `src/services`. The services also export the constants `FEED_COMMENT_PREVIEW = 2` and `CURRENT_USER_ID = 'u1'`.
 - **Stage 2 contract**: only the *internals* of these functions change (mocks become `fetch` calls). The signatures stay the same.
 
-**Hook**: `src/hooks/useAsync.ts` returns `{ status: 'loading' | 'success' | 'error', data, error }` and ignores results after unmount or when the dependencies change.
+**Hook**: `src/hooks/useAsync.ts` takes a **memoized loader** and returns a discriminated union: `{ status: 'loading' }`, `{ status: 'success', data }` or `{ status: 'error', error }`. In each variant, the fields that don't apply are `undefined`.
+- It ignores results that arrive after unmount or after the loader changed.
+- A changed loader reports `'loading'` immediately and never shows stale data.
+- A loader that rejects or throws gives `status: 'error'`.
+- **Always memoize the loader** with `useCallback`. An inline loader is a new function every render, so it refetches forever.
+
+```ts
+const loadPost = useCallback(() => getPostById(postId), [postId]);
+const post = useAsync(loadPost);
+```
 
 ## 8. Reusable components (`src/components/`)
 
