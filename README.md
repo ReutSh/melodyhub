@@ -4,7 +4,7 @@
 
 MelodyHub runs on **phones and computers**: a responsive web app today, with native iOS and Android apps later. All of them come from one React codebase.
 
-> **Status: Stage 1** (frontend only). There's no backend, database, or auth yet. All data comes from mock files in `src/mocks/`, read through `src/services/`. The backend arrives in Stage 2. See the [roadmap](specs/product.md#stage-roadmap).
+> **Status: Stage 1** (frontend only). There's no backend, database, or auth yet. All data comes from mock files in `src/mocks/`, read through `src/services/`. The backend arrives in Stage 2. See the [roadmap](specs/product.md#9-stage-roadmap).
 
 ## Specs
 
@@ -27,11 +27,11 @@ The specs are the source of truth for what gets built.
 | Styling | CSS Modules, mobile-first, with global design tokens |
 | Linting | ESLint (typescript-eslint, react-hooks) |
 | Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
-| Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#mobile--desktop-strategy)) |
+| Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#4-mobile--desktop-strategy)) |
 
 ## Getting started
 
-> These commands work once the `feature/scaffold` branch is merged. That's the first branch in the [Stage 1 branch plan](specs/stage-1.md#branch-plan).
+> These commands work once the `feature/scaffold` branch is merged. That's the first branch in the [Stage 1 branch plan](specs/stage-1.md#12-branch-plan--acceptance-criteria).
 
 You need Node.js 20 or newer.
 
