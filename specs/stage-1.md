@@ -184,11 +184,11 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 |---|---|---|
 | `AppLayout` | none (renders a skip link, `NavBar`, `<main>` + `<Outlet />`, and `ScrollRestoration`). **Lives in `src/app/AppLayout/`**, not `src/components/`, because it's app-specific and reads `CURRENT_USER_ID` from services | Router (all screens) |
 | `NavBar` | `currentUserId: string` | `AppLayout` |
-| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`. Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
+| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`. Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles placed after the post's other media, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
 | `PostHeader` | `author: User`, `createdAt: string`, `nameId?: string` (the id of the author's name, which labels the post's `<article>`) | `PostCard` |
 | `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard`, `Gallery` |
 | `AudioPlayer` | `src: string`, `title?: string`, `posterUrl?: string`, `durationSeconds: number`, `alt: string` | `MediaAttachment` |
-| `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string` | `MediaAttachment` |
+| `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string`, `title?: string` (shown as a caption) | `MediaAttachment` |
 | `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number`, `fit?: 'contain' \| 'cover'` | `MediaAttachment`, `Gallery`, `PostCard` (photo grid) |
 | `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated) | `PostCard` |
 | `CommentItem` | `comment: CommentWithAuthor` | `CommentList` |
@@ -210,7 +210,8 @@ Media rules:
 
 `ShareButton` behavior follows [product spec §8](product.md#8-sharing-is-opt-in):
 - When `canShare` is false, the button is `aria-disabled="true"` but still focusable, with the tooltip "The author has disabled sharing".
-- The tooltip shows on hover (and stays while the pointer is over it) and on keyboard focus. Escape dismisses it, and it shows again on the next hover or focus.
+- The tooltip shows on hover (and stays while the pointer moves onto it), on keyboard focus, and on tap (touch screens have no hover). Escape dismisses it wherever focus is, and it shows again on the next hover, focus or tap.
+- On compact cards, timestamps and post text sit above the stretched link, so the full-date tooltip shows and the text can be selected.
 - When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note (`role="status"`).
 
 ## 9. Responsive design
