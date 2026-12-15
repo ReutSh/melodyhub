@@ -40,6 +40,9 @@
   --color-danger: #a33a2f;
   --color-focus: #46614f;
 
+  /* Color: overlays (badges on top of photos) */
+  --color-overlay: rgb(37 48 42 / 0.8);
+
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   /* Refined serif for headings; system fonts only, so nothing extra to download. */

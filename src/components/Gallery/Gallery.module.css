@@ -1,0 +1,77 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  aspect-ratio: 1;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.tile img {
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+@media (hover: hover) {
+  .tile:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-soft);
+}
+
+.fallbackIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.badge {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-brand);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-overlay);
+  border-radius: var(--radius-full);
+}
+
+.badgeIcon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+@media (min-width: 1440px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

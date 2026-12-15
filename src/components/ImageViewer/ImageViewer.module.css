@@ -1,0 +1,16 @@
+.image {
+  width: 100%;
+  height: auto;
+  max-height: 36rem;
+  object-fit: contain;
+  background-color: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.cover {
+  height: 100%;
+  max-height: none;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0;
+}
