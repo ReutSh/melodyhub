@@ -228,7 +228,7 @@ Media rules:
 
 | Screen | Loading | Empty | Not found | Error |
 |---|---|---|---|---|
-| Feed | Post skeletons (×3) | "No posts yet" `EmptyState` | n/a | `errorElement` with a retry link |
+| Feed | Post skeletons (×3) | "No posts yet" `EmptyState` | n/a | `errorElement` with a "Try again" button and a link to the feed |
 | Post | Post skeleton | "No comments yet" in `CommentList` | `/posts/9999` → Not Found content plus a link to the feed | `errorElement` |
 | Profile | Profile skeleton | "No posts yet" / "No media yet" | `/users/9999` → Not Found content | `errorElement` |
 | `*` | n/a | n/a | Not Found screen | n/a |
@@ -275,7 +275,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 6. `feature/feed`
 - `/feed` loads `getFeed()` and renders `PostCard`s with loading, empty and error states.
-- The page has one `<h1>` "Feed" and a short subtitle. Posts are an ordered list (`<ol>`, newest first), and the section is `aria-busy` while loading.
+- The page has one `<h1>` "Feed" and a short subtitle. Posts are an ordered list (`<ol>`, newest first). Loading is announced by the skeleton's `role="status"` (no `aria-busy`, which could hold that announcement back).
 - A failed load is thrown during render, so the route's `errorElement` (`RouteErrorPage`) shows it inside the layout, with the nav still usable.
 - ✅ Each card shows the author (linking to their profile), text, media, timestamp, up to 2 comments, and like and share counts. Clicking the card opens `/posts/:postId`. Media controls don't navigate.
 
