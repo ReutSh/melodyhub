@@ -7,7 +7,8 @@ const picsum = (seed: string, width: number, height: number): string =>
 
 /**
  * Media attachments for all posts, in display order per post.
- * Durations and video dimensions match the real placeholder files.
+ * Durations and video dimensions match the real placeholder files
+ * (whole seconds, rounded down like the browser's own player).
  * Images are random Lorem Picsum photos, so alt text describes the intended content.
  */
 export const mediaAttachments: readonly MediaAttachment[] = [
@@ -19,7 +20,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-1.mp3`,
     title: 'Blue Hour (trio take 3)',
     alt: 'Piano trio recording of the original tune "Blue Hour".',
-    durationSeconds: 373,
+    durationSeconds: 372,
     posterUrl: picsum('blue-hour', 600, 600),
   },
   // p2: Sofia, demo + lyric sheet
@@ -30,7 +31,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-2.mp3`,
     title: 'Paper Lanterns (kitchen demo)',
     alt: 'Voice and acoustic guitar demo of "Paper Lanterns".',
-    durationSeconds: 426,
+    durationSeconds: 425,
     posterUrl: picsum('paper-lanterns', 600, 600),
   },
   {
@@ -138,7 +139,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-4.mp3`,
     title: 'EP drum tracking — rough mix',
     alt: 'Rough mix of drum tracking for an upcoming metal EP.',
-    durationSeconds: 303,
+    durationSeconds: 302,
     posterUrl: picsum('drum-tracking', 600, 600),
   },
   // p12: Sam, lesson (audio + video)
@@ -161,7 +162,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-5.mp3`,
     title: 'Lesson 12 — play-along track',
     alt: 'Play-along backing track for the Travis picking lesson.',
-    durationSeconds: 354,
+    durationSeconds: 353,
   },
   // p13: Velvet Static, tour poster
   {
@@ -181,7 +182,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-6.mp3`,
     title: 'Bach — Chaconne (practice run)',
     alt: 'Solo violin practice recording of the Chaconne from Bach’s Partita No. 2.',
-    durationSeconds: 280,
+    durationSeconds: 279,
     posterUrl: picsum('chaconne', 600, 600),
   },
   // p16: Velvet Static, new single + cover art
@@ -192,7 +193,7 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     url: `${SOUNDHELIX}/SoundHelix-Song-7.mp3`,
     title: 'Neon Rain',
     alt: 'The Velvet Static’s new single "Neon Rain".',
-    durationSeconds: 421,
+    durationSeconds: 420,
     posterUrl: picsum('neon-rain', 600, 600),
   },
   {
