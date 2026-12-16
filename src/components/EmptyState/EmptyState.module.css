@@ -43,22 +43,3 @@
   max-width: 28rem;
   color: var(--color-text-muted);
 }
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  margin-top: var(--space-2);
-  padding-inline: var(--space-5);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-on-brand);
-  text-decoration: none;
-  background-color: var(--color-brand);
-  border-radius: var(--radius-full);
-}
-
-@media (hover: hover) {
-  .action:hover {
-    background-color: var(--color-brand-hover);
-  }
-}

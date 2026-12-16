@@ -99,7 +99,7 @@ Types: `feat`, `fix`, `docs`, `style`, `refactor`, `chore`, `test`. Examples:
 src/
 ├── main.tsx
 ├── app/          # router, AppLayout
-├── routes/       # screens: FeedPage, PostPage, ProfilePage, NotFoundPage
+├── routes/       # screens: FeedPage, PostPage, ProfilePage, NotFoundPage, RouteErrorPage
 ├── components/   # reusable, props-only components
 ├── services/     # data access layer: the ONLY code that imports mocks
 ├── mocks/        # mock data, one file per entity

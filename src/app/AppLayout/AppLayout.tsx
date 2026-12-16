@@ -4,13 +4,13 @@ import { NavBar } from '../../components/NavBar';
 import { CURRENT_USER_ID } from '../../services';
 import styles from './AppLayout.module.css';
 
-/** The shell around every screen: skip link, NavBar and the routed content. */
 /** Moves focus to <main> without adding a "#main" history entry. */
 function skipToMain(event: MouseEvent<HTMLAnchorElement>): void {
   event.preventDefault();
   document.getElementById('main')?.focus();
 }
 
+/** The shell around every screen: skip link, NavBar and the routed content. */
 export function AppLayout() {
   return (
     <>

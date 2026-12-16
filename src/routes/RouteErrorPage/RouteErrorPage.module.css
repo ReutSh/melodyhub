@@ -6,6 +6,15 @@
   text-align: center;
 }
 
+/* A short brick-red rule above the heading marks this as an error. */
+.error::before {
+  content: '';
+  width: 2.5rem;
+  height: 3px;
+  background-color: var(--color-danger);
+  border-radius: var(--radius-full);
+}
+
 .message {
   color: var(--color-text-muted);
 }

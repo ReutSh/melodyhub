@@ -7,7 +7,7 @@ export interface NotFoundPageProps {
   thing?: string;
 }
 
-/** Shown for unknown URLs, and (from later branches) for unknown post or user IDs. */
+/** Shown for unknown URLs and for unknown post or user IDs. */
 export function NotFoundPage({ thing = 'page' }: NotFoundPageProps) {
   useDocumentTitle('Not found');
   return (
