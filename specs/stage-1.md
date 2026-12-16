@@ -186,7 +186,7 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `NavBar` | `currentUserId: string` | `AppLayout` |
 | `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`. Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles placed after the post's other media, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
 | `PostHeader` | `author: User`, `createdAt: string`, `nameId?: string` (the id of the author's name, which labels the post's `<article>`) | `PostCard` |
-| `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard`, `Gallery` |
+| `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard` |
 | `AudioPlayer` | `src: string`, `title?: string`, `posterUrl?: string`, `durationSeconds: number`, `alt: string` | `MediaAttachment` |
 | `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string`, `title?: string` (shown as a caption) | `MediaAttachment` |
 | `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number`, `fit?: 'contain' \| 'cover'` | `MediaAttachment`, `Gallery`, `PostCard` (photo grid) |
@@ -198,7 +198,7 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `Gallery` | `items: MediaAttachment[]`. A grid of square **thumbnail tiles** (a photo, or the poster for audio and video, with a duration badge). Each tile **links to its post**, where the media plays | Profile |
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
 | `Skeleton` | `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading). A `Spinner` was planned too, but every loading state uses skeletons, so it was removed as unused |
-| `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }`, `size?: 'default' \| 'compact'` | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
+| `EmptyState` | `title: string`, `message?: string`, `size?: 'default' \| 'compact'`. An `action` link was planned, but no screen needed one, so it was left out | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
 | `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock' \| 'back' \| 'pin' \| 'calendar'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
 
 Helpers: `src/utils/format.ts` (`formatDuration`, `formatRelativeTime`, `formatFullDate`, `formatMonthYear`, `pluralize`) and `src/utils/cx.ts` (joins class names). These are pure functions with no data access.

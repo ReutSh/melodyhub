@@ -13,7 +13,7 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 | Screen | URL | Try |
 |---|---|---|
 | Feed | `/feed` (`/` redirects here) | Click a card to open the post. Play audio or video, or like a post, without leaving the feed |
-| Post | `/posts/:postId` | `/posts/p1` for all comments with a timestamped one, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
+| Post | `/posts/:postId` | `/posts/p1` for all comments, two of them timestamped, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
 | Profile | `/users/:userId` | `/users/u1` for your own profile, `/users/u5` for a profile with sharing off and a 4-item gallery |
 | Not found | any other URL | `/posts/9999`, `/users/9999` or `/nope` |
 
@@ -72,7 +72,7 @@ melodyhub/
 ├── public/                    # static assets
 └── src/
     ├── main.tsx               # entry point
-    ├── app/                   # router, AppLayout, providers
+    ├── app/                   # App, router and AppLayout
     ├── routes/                # one folder per screen (FeedPage, PostPage, ProfilePage, NotFoundPage, RouteErrorPage)
     ├── components/            # one folder per reusable component (tsx + module.css + index.ts)
     ├── services/              # data access layer: the only code that touches mocks
