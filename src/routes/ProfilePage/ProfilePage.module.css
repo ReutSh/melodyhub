@@ -1,0 +1,184 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* Header */
+.header {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  background-color: var(--color-brand-soft);
+  border-radius: var(--radius-lg);
+}
+
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  /* Starts right under the cover (cancels the header's gap). */
+  margin-top: calc(var(--space-4) * -1);
+  padding-inline: var(--space-3);
+}
+
+/* Only the avatar overlaps the bottom of the cover; the name stays on the page background. */
+.avatar {
+  flex: none;
+  display: flex;
+  margin-top: -3.5rem;
+}
+
+.names {
+  display: grid;
+  min-width: 0;
+  padding-top: var(--space-3);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.you {
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.6;
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-full);
+}
+
+.handle {
+  color: var(--color-text-muted);
+}
+
+.about {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bio {
+  white-space: pre-line;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tagGroup {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tagLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.details dd {
+  margin: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+  border-radius: var(--radius-full);
+}
+
+/* Sections */
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.count {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.posts {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .identity {
+    padding-inline: var(--space-5);
+  }
+
+  .name {
+    font-size: var(--font-size-3xl);
+  }
+
+  .posts {
+    gap: var(--space-5);
+  }
+}
+
+/* Wide screens: bio and facts beside instruments and genres. */
+@media (min-width: 1440px) {
+  .about {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
+    padding-inline: var(--space-5);
+  }
+}
