@@ -104,10 +104,10 @@ function ProfileHeader({ user, isCurrentUser }: ProfileHeaderProps) {
           <Avatar src={user.avatarUrl} alt={`${user.name}’s profile photo`} size="lg" />
         </span>
         <div className={styles.names}>
-          <h1 className={styles.name}>
-            {user.name}
+          <div className={styles.nameRow}>
+            <h1 className={styles.name}>{user.name}</h1>
             {isCurrentUser && <span className={styles.you}>You</span>}
-          </h1>
+          </div>
           <p className={styles.handle}>{user.handle}</p>
         </div>
       </div>
@@ -130,22 +130,29 @@ function ProfileHeader({ user, isCurrentUser }: ProfileHeaderProps) {
             {!user.allowSharing && (
               <li>
                 <Icon name="lock" />
-                Sharing is off for {user.name}’s posts
+                Sharing is off by default for {user.name}’s posts
               </li>
             )}
           </ul>
         </div>
 
-        <dl className={styles.details}>
-          <TagGroup label="Instruments" tags={user.instruments} />
-          <TagGroup label="Genres" tags={user.genres} />
-        </dl>
+        {(user.instruments.length > 0 || user.genres.length > 0) && (
+          <dl className={styles.details}>
+            <TagGroup label="Instruments" tags={user.instruments} />
+            <TagGroup label="Genres" tags={user.genres} />
+          </dl>
+        )}
       </div>
     </header>
   );
 }
 
-function TagGroup({ label, tags }: { label: string; tags: string[] }) {
+interface TagGroupProps {
+  label: string;
+  tags: string[];
+}
+
+function TagGroup({ label, tags }: TagGroupProps) {
   if (tags.length === 0) return null;
   return (
     <div className={styles.tagGroup}>

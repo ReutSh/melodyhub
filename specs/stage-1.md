@@ -288,7 +288,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 ### 8. `feature/profile`
 - `/users/:userId` with the cover image, avatar, name, handle, bio, instruments, genres, location, media gallery and the user's posts.
 - The three requests (`getUserById`, `getPostsByUser`, `getUserMedia`) run in parallel in one memoized loader. While loading: a profile skeleton and two post skeletons.
-- Header: a decorative cover (`alt=""`), the large avatar overlapping it (`alt="<Name>’s profile photo"`), the name as the page's `<h1>` (with a "You" badge on the current user's profile), handle, bio, location, "Joined <Month Year>", and a "Sharing is off for <Name>’s posts" note when the user has sharing off. Instruments and genres are tag lists in a `<dl>`. At 1440px, the bio and facts sit beside the instruments and genres.
+- Header: a decorative cover (`alt=""`), the large avatar overlapping it (`alt="<Name>’s profile photo"`), the name as the page's `<h1>` (a "You" badge sits next to it, outside the heading, on the current user's profile), handle, bio, location, "Joined <Month Year>", and a "Sharing is off by default for <Name>’s posts" note when the user has sharing off ("by default" because a post can override it with `allow`). Instruments and genres are tag lists in a `<dl>`. At 1440px, the bio and facts sit beside the instruments and genres.
 - Sections "Media" (the `Gallery`) and "Posts" (compact `PostCard`s, newest first), each an `<h2>` with a count. An empty section shows a compact `EmptyState`.
 - ✅ `/users/9999` shows not-found. The gallery grid has 2, 3 or 4 columns across the breakpoints. A user with no media shows the empty state.
 
