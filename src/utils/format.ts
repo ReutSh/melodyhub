@@ -36,6 +36,11 @@ export function formatFullDate(iso: string): string {
   return new Intl.DateTimeFormat('en', { dateStyle: 'full', timeStyle: 'short' }).format(Date.parse(iso));
 }
 
+/** Month and year, e.g. "March 2025". */
+export function formatMonthYear(iso: string): string {
+  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(Date.parse(iso));
+}
+
 /** "1 like" / "5 likes". */
 export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
   return `${String(count)} ${count === 1 ? singular : plural}`;
