@@ -199,7 +199,7 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
 | `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading) |
 | `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }`, `size?: 'default' \| 'compact'` | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
-| `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
+| `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock' \| 'back'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
 
 Helpers: `src/utils/format.ts` (`formatDuration`, `formatRelativeTime`, `formatFullDate`, `pluralize`) and `src/utils/cx.ts` (joins class names). These are pure functions with no data access.
 
@@ -281,6 +281,8 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 7. `feature/post-page`
 - `/posts/:postId` with the full post, all media and all comments.
+- A "Back to the feed" link (`<Link to="/feed">`) sits above the post and stays visible while loading. The page's one `<h1>` is visually hidden ("<Author>’s post"), because the card's author line already shows the name.
+- A failed load is thrown to the route's `errorElement`, as on the feed.
 - ✅ `/posts/9999` shows not-found inside the layout. The share button is disabled with a tooltip on posts whose author has sharing disabled (unless the post overrides it with `allow`).
 
 ### 8. `feature/profile`
