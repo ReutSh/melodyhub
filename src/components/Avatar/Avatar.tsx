@@ -21,7 +21,8 @@ export function Avatar({ src, alt, size, to }: AvatarProps) {
       alt={alt}
       width={PIXELS[size]}
       height={PIXELS[size]}
-      loading="lazy"
+      // The large profile avatar is near the top of the page, so it loads right away.
+      loading={size === 'lg' ? 'eager' : 'lazy'}
       decoding="async"
     />
   );

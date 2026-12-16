@@ -36,9 +36,11 @@ export function formatFullDate(iso: string): string {
   return new Intl.DateTimeFormat('en', { dateStyle: 'full', timeStyle: 'short' }).format(Date.parse(iso));
 }
 
-/** Month and year, e.g. "March 2025". */
+/** Month and year in UTC, e.g. "March 2025". An unparsable date gives an empty string. */
 export function formatMonthYear(iso: string): string {
-  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(Date.parse(iso));
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) return '';
+  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(time);
 }
 
 /** "1 like" / "5 likes". */
