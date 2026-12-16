@@ -17,8 +17,11 @@ export function PostPage() {
   // undefined while loading, null when there's no such post.
   const post = result.data;
 
+  let title = 'Post'; // while loading
+  if (post) title = `${post.author.name}’s post`;
+  else if (post === null) title = 'Not found';
   // Set every title here: this effect runs after NotFoundPage's and would overwrite it.
-  useDocumentTitle(post === undefined ? 'Post' : post ? `${post.author.name}’s post` : 'Not found');
+  useDocumentTitle(title);
 
   // Let the route's errorElement show the error, inside the layout (specs/stage-1.md §10).
   if (result.status === 'error') throw result.error;
@@ -34,11 +37,11 @@ export function PostPage() {
         Back to the feed
       </Link>
 
+      {/* Visually hidden: the card's author line already shows the name. Present while loading too. */}
+      <h1 className="visually-hidden">{title}</h1>
+
       {post ? (
-        <>
-          <h1 className="visually-hidden">{post.author.name}’s post</h1>
-          <PostCard post={post} variant="full" />
-        </>
+        <PostCard post={post} variant="full" />
       ) : (
         <Skeleton variant="post" count={1} label="Loading the post…" />
       )}

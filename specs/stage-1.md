@@ -24,7 +24,7 @@ No other runtime dependencies without the project owner's approval. In particula
 - **Deep links work**: opening `/posts/p3` directly in a new tab renders that post.
 - **Refresh works** on any route. The Vite dev and preview servers fall back to `index.html` by default. *When deploying (later): configure an SPA rewrite of all routes to `/index.html`.*
 - **Back and forward work.** The scroll position resets to the top on navigation (`<ScrollRestoration />`).
-- The document title changes per screen, through the `useDocumentTitle` hook (`src/hooks/useDocumentTitle.ts`): `Feed · MelodyHub`, `<Author>'s post · MelodyHub`, `<User name> · MelodyHub`, `Not found · MelodyHub`. Until a screen's data loads, it uses a generic title (`Post`, `Profile`).
+- The document title changes per screen, through the `useDocumentTitle` hook (`src/hooks/useDocumentTitle.ts`): `Feed · MelodyHub`, `<Author>’s post · MelodyHub`, `<User name> · MelodyHub`, `Not found · MelodyHub`. Until a screen's data loads, it uses a generic title (`Post`, `Profile`).
 - Errors: a pathless route with an `errorElement` (`RouteErrorPage`) wraps every screen, so errors render *inside* the layout and the navigation stays usable. The page offers "Try again" (`navigate(0)`) and a link back to the feed.
 
 ## 3. Routes (Stage 1)
@@ -281,7 +281,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 7. `feature/post-page`
 - `/posts/:postId` with the full post, all media and all comments.
-- A "Back to the feed" link (`<Link to="/feed">`) sits above the post and stays visible while loading. The page's one `<h1>` is visually hidden ("<Author>’s post"), because the card's author line already shows the name.
+- A "Back to the feed" link (`<Link to="/feed">`) sits above the post and stays visible while loading. The page's one `<h1>` is visually hidden ("<Author>’s post", or "Post" while loading), because the card's author line already shows the name.
 - A failed load is thrown to the route's `errorElement`, as on the feed.
 - ✅ `/posts/9999` shows not-found inside the layout. The share button is disabled with a tooltip on posts whose author has sharing disabled (unless the post overrides it with `allow`).
 
