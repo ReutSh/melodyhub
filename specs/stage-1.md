@@ -199,9 +199,9 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
 | `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading) |
 | `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }`, `size?: 'default' \| 'compact'` | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
-| `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock' \| 'back'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
+| `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock' \| 'back' \| 'pin' \| 'calendar'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
 
-Helpers: `src/utils/format.ts` (`formatDuration`, `formatRelativeTime`, `formatFullDate`, `pluralize`) and `src/utils/cx.ts` (joins class names). These are pure functions with no data access.
+Helpers: `src/utils/format.ts` (`formatDuration`, `formatRelativeTime`, `formatFullDate`, `formatMonthYear`, `pluralize`) and `src/utils/cx.ts` (joins class names). These are pure functions with no data access.
 
 Media rules:
 - Players use native `<audio controls>` and `<video controls playsInline>` with `preload="metadata"`.
@@ -287,6 +287,9 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 8. `feature/profile`
 - `/users/:userId` with the cover image, avatar, name, handle, bio, instruments, genres, location, media gallery and the user's posts.
+- The three requests (`getUserById`, `getPostsByUser`, `getUserMedia`) run in parallel in one memoized loader. While loading: a profile skeleton and two post skeletons.
+- Header: a decorative cover (`alt=""`), the large avatar overlapping it (`alt="<Name>’s profile photo"`), the name as the page's `<h1>` (a "You" badge sits next to it, outside the heading, on the current user's profile), handle, bio, location, "Joined <Month Year>", and a "Sharing is off by default for <Name>’s posts" note when the user has sharing off ("by default" because a post can override it with `allow`). Instruments and genres are tag lists in a `<dl>`. At 1440px, the bio and facts sit beside the instruments and genres.
+- Sections "Media" (the `Gallery`) and "Posts" (compact `PostCard`s, newest first), each an `<h2>` with a count. An empty section shows a compact `EmptyState`.
 - ✅ `/users/9999` shows not-found. The gallery grid has 2, 3 or 4 columns across the breakpoints. A user with no media shows the empty state.
 
 ### 9. `feature/polish-a11y`
