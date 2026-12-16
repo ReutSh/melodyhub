@@ -1,14 +1,47 @@
-import { useParams } from 'react-router';
+import { useCallback } from 'react';
+import { Link, useParams } from 'react-router';
+import { Icon } from '../../components/Icon';
+import { PostCard } from '../../components/PostCard';
+import { Skeleton } from '../../components/Skeleton';
+import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { getPostById } from '../../services';
+import { NotFoundPage } from '../NotFoundPage';
+import styles from './PostPage.module.css';
 
-/** Placeholder: the real post screen is built in feature/post-page (specs/stage-1.md §12.7). */
+/** /posts/:postId: one post with all its media and comments (specs/stage-1.md §3, §12.7). */
 export function PostPage() {
-  const { postId } = useParams();
-  useDocumentTitle('Post');
+  const { postId = '' } = useParams();
+  const loadPost = useCallback(() => getPostById(postId), [postId]);
+  const result = useAsync(loadPost);
+  // undefined while loading, null when there's no such post.
+  const post = result.data;
+
+  // Set every title here: this effect runs after NotFoundPage's and would overwrite it.
+  useDocumentTitle(post === undefined ? 'Post' : post ? `${post.author.name}’s post` : 'Not found');
+
+  // Let the route's errorElement show the error, inside the layout (specs/stage-1.md §10).
+  if (result.status === 'error') throw result.error;
+
+  if (post === null) {
+    return <NotFoundPage thing="post" />;
+  }
+
   return (
-    <>
-      <h1>Post</h1>
-      <p>Post ID: {postId}</p>
-    </>
+    <div className={styles.page}>
+      <Link to="/feed" className={styles.back}>
+        <Icon name="back" />
+        Back to the feed
+      </Link>
+
+      {post ? (
+        <>
+          <h1 className="visually-hidden">{post.author.name}’s post</h1>
+          <PostCard post={post} variant="full" />
+        </>
+      ) : (
+        <Skeleton variant="post" count={1} label="Loading the post…" />
+      )}
+    </div>
   );
 }
