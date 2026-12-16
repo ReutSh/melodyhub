@@ -4,7 +4,22 @@
 
 MelodyHub runs on **phones and computers**: a responsive web app today, with native iOS and Android apps later. All of them come from one React codebase.
 
-> **Status: Stage 1** (frontend only). There's no backend, database, or auth yet. All data comes from mock files in `src/mocks/`, read through `src/services/`. The backend arrives in Stage 2. See the [roadmap](specs/product.md#9-stage-roadmap).
+> **Status: Stage 1 complete** (frontend only). There's no backend, database, or auth yet. All data comes from mock files in `src/mocks/`, read through `src/services/`, with a short simulated delay. The backend, sign-up and log-in arrive in Stage 2. See the [roadmap](specs/product.md#9-stage-roadmap).
+
+## Screens
+
+Run `npm run dev` and open http://localhost:5173. You're browsing as the mock user Lena Park (`u1`).
+
+| Screen | URL | Try |
+|---|---|---|
+| Feed | `/feed` (`/` redirects here) | Click a card to open the post. Play audio or video, or like a post, without leaving the feed |
+| Post | `/posts/:postId` | `/posts/p1` for all comments with a timestamped one, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
+| Profile | `/users/:userId` | `/users/u1` for your own profile, `/users/u5` for a profile with sharing off and a 4-item gallery |
+| Not found | any other URL | `/posts/9999`, `/users/9999` or `/nope` |
+
+On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
+
+Likes and the Share button work only on the page for now: nothing is saved, and sharing shows "Sharing comes in Stage 2".
 
 ## Specs
 

@@ -197,7 +197,7 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string`. With `alt=""` and `to`, the link is hidden from assistive tech and the Tab order, because the name link next to it does the same job | `PostHeader`, `CommentItem`, Profile |
 | `Gallery` | `items: MediaAttachment[]`. A grid of square **thumbnail tiles** (a photo, or the poster for audio and video, with a duration badge). Each tile **links to its post**, where the media plays | Profile |
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
-| `Spinner` / `Skeleton` | `label?: string` / `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading) |
+| `Skeleton` | `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading). A `Spinner` was planned too, but every loading state uses skeletons, so it was removed as unused |
 | `EmptyState` | `title: string`, `message?: string`, `action?: { label: string; to: string }`, `size?: 'default' \| 'compact'` | Feed, Profile, `CommentList` (Not Found keeps its own 404 layout) |
 | `Icon` | `name: 'heart' \| 'share' \| 'comment' \| 'music' \| 'video' \| 'image' \| 'lock' \| 'back' \| 'pin' \| 'calendar'`, `filled?: boolean`, `className?: string`. A decorative stroke icon, always paired with text | Most components |
 
@@ -270,7 +270,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 - ✅ `/` redirects to `/feed`. Unknown URLs show Not Found. Deep links, refresh, and back/forward work. There's a bottom tab bar at 375px and a top nav at 768px and 1440px.
 
 ### 5. `feature/shared-components`
-- `Avatar`, `Timestamp`, `MediaAttachment`, `AudioPlayer`, `VideoPlayer`, `ImageViewer`, `LikeButton`, `ShareButton`, `CommentItem`, `CommentList`, `PostHeader`, `PostCard`, `Gallery`, `Spinner`/`Skeleton` and `EmptyState`. Each in its own folder with a CSS module.
+- `Avatar`, `Timestamp`, `MediaAttachment`, `AudioPlayer`, `VideoPlayer`, `ImageViewer`, `LikeButton`, `ShareButton`, `CommentItem`, `CommentList`, `PostHeader`, `PostCard`, `Gallery`, `Skeleton` and `EmptyState`. Each in its own folder with a CSS module.
 - ✅ Components are props-only (no service or mock imports). `ShareButton` disabled state has a keyboard-reachable tooltip. Media is responsive.
 
 ### 6. `feature/feed`
@@ -295,6 +295,14 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 ### 9. `feature/polish-a11y`
 - A pass over all screens at 375, 768 and 1440px. Keyboard-only navigation. Contrast. `prefers-reduced-motion`. README and spec updates.
 - ✅ Every acceptance criterion above is re-checked, nothing scrolls horizontally at any breakpoint, and there's no `console.*` and no dead code.
+- Done. The final pass ran every screen (Feed, a post, two profiles and the three not-found cases) at 375, 768 and 1440px in Chrome, plus a 320px reflow check:
+  - one `<h1>`, no skipped heading levels, the right document title, landmarks, and `alt` on every image
+  - axe-core (WCAG 2.0/2.1/2.2 AA plus best practices) with no violations
+  - Tab through every page: every stop has a visible focus ring, and none is hidden under the bottom tab bar
+  - no text under 12px; no animations or transitions with `prefers-reduced-motion: reduce`
+  - all 39 mock media URLs load
+  - the earlier branch suites re-run on the merged code: routing and nav, services, feed, post and profile, including the empty and error states via stubbed builds
+- The unused `Spinner` component was removed (every loading state uses `Skeleton`).
 
 ## 13. Out of scope (Stage 1)
 
