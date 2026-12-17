@@ -158,7 +158,7 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
   return (
     <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
       {summary.length > 0 && (
-        <div ref={summaryRef} className={styles.summary} tabIndex={-1} aria-labelledby="opportunity-error-summary-title">
+        <div ref={summaryRef} className={styles.summary} role="group" tabIndex={-1} aria-labelledby="opportunity-error-summary-title">
           <h2 id="opportunity-error-summary-title" className={styles.summaryTitle}>
             <Icon name="alert" />
             {summary.length === 1 ? 'Fix 1 thing before publishing' : `Fix ${String(summary.length)} things before publishing`}
@@ -181,8 +181,10 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
       )}
 
       <fieldset className={styles.typeGroup}>
-        <legend className={styles.stepTitle}>
-          <span className={styles.step}>1</span> Choose a type
+        <legend className={styles.legend}>
+          <h2 className={styles.stepTitle}>
+            <span className={styles.step}>1</span> Choose a type
+          </h2>
         </legend>
         <div className={styles.typeCards}>
           {OPPORTUNITY_TYPES.map((option, index) => {
@@ -201,6 +203,9 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
                   aria-describedby={cx(`${id}-description`, errorFor('type') && 'opportunity-type-error')}
                   onChange={() => {
                     change('type', option);
+                  }}
+                  onBlur={() => {
+                    blur('type');
                   }}
                 />
                 <Icon name={OPPORTUNITY_TYPE_ICONS[option]} className={styles.typeIcon} />
@@ -340,7 +345,7 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
               {type === 'jam' ? 'Cost to join' : 'Pay'}
             </h3>
             {(type === 'gig' || type === 'collaboration') && (
-              <ChoiceGroup field="paid" legend="Is it paid?" value={draft.paid} options={PAID_OPTIONS} error={errorFor('paid')} onChange={change} />
+              <ChoiceGroup field="paid" legend="Is it paid?" value={draft.paid} options={PAID_OPTIONS} error={errorFor('paid')} onChange={change} onBlur={blur} />
             )}
             {type === 'replacement' && (
               <p id="opportunity-pay-note" className={styles.note}>
@@ -414,6 +419,7 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
               options={CONTACT_OPTIONS}
               error={errorFor('contactMethod')}
               onChange={change}
+              onBlur={blur}
             />
             {(draft.contactMethod === 'email' || draft.contactMethod === 'phone') && (
               <TextField
@@ -436,11 +442,10 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
         <button type="submit" className={styles.submit} aria-disabled={saving || undefined}>
           {saving ? 'Publishing…' : 'Publish opportunity'}
         </button>
-        {publishError && (
-          <p className={styles.publishError} role="alert">
-            {publishError}
-          </p>
-        )}
+        {/* Always rendered, so the message is announced reliably when it appears. */}
+        <p className={styles.publishError} role="alert">
+          {publishError ?? ''}
+        </p>
       </div>
     </form>
   );

@@ -145,10 +145,11 @@ export interface ChoiceGroupProps {
   options: readonly { value: string; label: string }[];
   error?: string;
   onChange: (field: OpportunityField, value: string) => void;
+  onBlur: (field: OpportunityField) => void;
 }
 
 /** Radio buttons in a fieldset. The first option carries the field's id, for error links. */
-export function ChoiceGroup({ field, legend, value, options, error, onChange }: ChoiceGroupProps) {
+export function ChoiceGroup({ field, legend, value, options, error, onChange, onBlur }: ChoiceGroupProps) {
   const id = fieldId(field);
   return (
     <fieldset className={styles.choiceGroup}>
@@ -168,6 +169,9 @@ export function ChoiceGroup({ field, legend, value, options, error, onChange }: 
                 aria-describedby={error ? `${id}-error` : undefined}
                 onChange={() => {
                   onChange(field, option.value);
+                }}
+                onBlur={() => {
+                  onBlur(field);
                 }}
               />
               {option.label}

@@ -105,6 +105,11 @@ describe('OpportunityCard', () => {
     expect(screen.getByText('Your opportunity · 2 interested')).toBeInTheDocument();
   });
 
+  it('the message note mentions the button only when there is one', async () => {
+    renderCard(await load('o1'), { variant: 'full', currentUserId: 'u1' });
+    expect(screen.getByText('Messaging arrives in a later stage.')).toBeInTheDocument();
+  });
+
   it('saves responses through the screen’s function, with the opportunity id', async () => {
     const onInterestChange = vi.fn(() => Promise.resolve({ interested: true, count: 3 }));
     const { user } = renderCard(await load('o1'), { currentUserId: 'u2', onInterestChange });

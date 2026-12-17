@@ -71,7 +71,7 @@ function Fact({ icon, label, children, emphasized = false }: { icon: IconName; l
   );
 }
 
-function Contact({ contact, name }: { contact: ContactMethod; name: string }) {
+function Contact({ contact, name, canRespond }: { contact: ContactMethod; name: string; canRespond: boolean }) {
   switch (contact.method) {
     case 'email':
       return (
@@ -94,7 +94,9 @@ function Contact({ contact, name }: { contact: ContactMethod; name: string }) {
             <Icon name="comment" />
             Message {name} on MelodyHub
           </p>
-          <p className={styles.note}>Messaging arrives in a later stage. Use the button above to let them know you’re interested.</p>
+          <p className={styles.note}>
+            Messaging arrives in a later stage.{canRespond && ' Use the button above to let them know you’re interested.'}
+          </p>
         </>
       );
   }
@@ -225,7 +227,7 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
             <h2 id={`${titleId}-contact`} className={styles.sectionTitle}>
               Contact
             </h2>
-            <Contact contact={opportunity.contact} name={opportunity.author.name} />
+            <Contact contact={opportunity.contact} name={opportunity.author.name} canRespond={!past && !own} />
           </section>
         )}
       </div>

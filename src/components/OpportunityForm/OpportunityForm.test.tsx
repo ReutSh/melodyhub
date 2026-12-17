@@ -138,14 +138,23 @@ describe('OpportunityForm: errors', () => {
     expect(field('Title')).not.toHaveAttribute('aria-invalid');
   });
 
+  it('radio groups show their error once left without a choice', async () => {
+    const { user } = setup();
+    await chooseType(user, /^Gig/);
+    const yes = screen.getByRole('radio', { name: 'Yes, it’s paid' });
+    yes.focus();
+    await user.tab();
+    expect(yes).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Say whether it’s paid.')).toBeInTheDocument();
+  });
+
   it('on submit: every error, and a focused summary linking to each field', async () => {
     const { user, onSubmit } = setup();
     await chooseType(user, /^Replacement/);
     await user.click(publish());
     expect(onSubmit).not.toHaveBeenCalled();
-    const summary = screen.getByRole('heading', { name: /^Fix \d+ things before publishing$/ }).parentElement;
+    const summary = screen.getByRole('group', { name: /^Fix \d+ things before publishing$/ });
     expect(summary).toHaveFocus();
-    if (!summary) throw new Error('no summary');
     const links = within(summary).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
       'Add a title.',
