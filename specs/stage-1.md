@@ -1,6 +1,7 @@
 # MelodyHub — Stage 1 Spec (frontend + mocks)
 
 > A follow-up pass, [`stage-1-improvements.md`](stage-1-improvements.md), extends this spec (opportunities, optimistic UI, fallback avatars, tests). Where the two differ, the follow-up wins.
+> **Part 3**, [§14](#14-part-3-messaging--calls-opportunities-hub-and-calendars), adds messaging and calls (mock), the Opportunities hub and calendars, on a demo foundation (switchable current user, relative dates, state saved in the browser). Where it differs from earlier sections or from the follow-up, §14 wins.
 
 > This is what we build now. For the whole product see [`product.md`](product.md).
 > **Stage 1 is frontend only.** There's no backend, database or auth. All data comes from mock files, read through a service layer that Stage 2 will reimplement against a real API, without changing any screen or component.
@@ -17,7 +18,7 @@
 | Lint | **ESLint** (flat config, `eslint.config.js`) | `typescript-eslint` `strictTypeChecked` + `stylisticTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. `@typescript-eslint/no-non-null-assertion: error`. `consistent-type-imports`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**`, and also blocks `**/services/**` inside `src/components/**` |
 | Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `lint` = `eslint .`. `typecheck` = `tsc -b` (both tsconfigs have `noEmit`). `build` = `tsc -b && vite build` |
 
-No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1.
+No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1. **Part 3 asks for four** (`date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones`; [§14.1](#141-scope-and-key-decisions)), pending the owner's approval.
 
 ## 2. Single-page app behavior
 
@@ -310,6 +311,8 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 ## 13. Out of scope (Stage 1)
 
 > **Changed by [`stage-1-improvements.md`](stage-1-improvements.md):** creating opportunities, likes, shares and opportunity responses that save in memory (until reload), and automated tests are now in scope. The rest of this list still applies.
+>
+> **Changed again by [§14](#14-part-3-messaging--calls-opportunities-hub-and-calendars):** direct messages, calls (mock), events (as an opportunity type), the Opportunities hub with saving, statuses and the organizer side, the calendars with `.ics` export, read-only mock connections, a mock of the messaging privacy settings, and saving the demo's state in the browser are now in scope.
 
 - Backend, API, database, auth, sessions and real users.
 - Real uploads, creating or editing posts, editing profiles, and writing comments.
@@ -317,3 +320,496 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 - Search, notifications, settings, connections, channels, events, feedback requests, direct messages, and anything else marked Stage 2+ in [`product.md`](product.md).
 - PWA manifest and service worker, Capacitor, deployment and CI.
 - Automated tests (unit and E2E). These are planned for Stage 2. Stage 1 is verified with the acceptance criteria above and the reviewer.
+
+## 14. Part 3: Messaging & calls, Opportunities hub and Calendars
+
+The third pass on Stage 1, after [`stage-1-improvements.md`](stage-1-improvements.md). The product behavior is in [`product.md` §12–§16](product.md#12-messaging--calls), and the cost research in [`research/messaging-opportunities-calendar.md`](research/messaging-opportunities-calendar.md). This section is the Stage 1 scope: what we build now, with mocks. Where it differs from earlier sections of this file or from `stage-1-improvements.md`, **this section wins**.
+
+Still true: no backend, no real camera, microphone or network. Screens use services only; components take props only.
+
+### 14.1 Scope and key decisions
+
+| Area | In Stage 1 | Spec only (later) |
+|---|---|---|
+| **Demo foundation** | Mock current user, dev-only user switcher, relative mock dates, state saved in localStorage with "Reset demo data", time-zone helpers, dev-only tools | — |
+| **Messaging** | Inbox with unread badges and requests, conversations, text, photo and voice messages, typing, Sent and Read, scripted replies, block, report, the messaging and calls part of privacy settings | Groups, push, server limits, a moderation queue |
+| **Calls** | Mock outgoing and incoming calls, timer, mute, camera, end, call entries | Meeting links (Stage 2), real calls (decision gate) |
+| **Opportunities hub** | The tab, list with search, filters and sort, the `event` type, statuses, deadline, capacity, apply/register/RSVP, withdraw, save | Ticketing, recurring events |
+| **Organizer side** | **In Stage 1** (§14.5): edit, manage participants (approve, decline, waitlist), mark full or reopen, postpone, cancel | Messaging all participants |
+| **Calendars** | Shared `Calendar` component, general calendar, My Calendar, `.ics` per item and for My Calendar | The subscribable feed (Stage 2) |
+| **Notifications** | — | The hooks in product §15 (Stage 2) |
+
+**Decisions this section relies on** (the ones marked ⚠ need the owner's approval before branch 1 starts):
+
+1. **Events are the fifth opportunity type** (`event`, kinds show / workshop / open mic); jam sessions stay their own type (product §13.1).
+2. ⚠ **Gigs say "Apply"** instead of "I’m interested", because the organizer now approves applicants (product §13.2).
+3. ⚠ **Opportunity times move to UTC** `startsAt` / `endsAt` plus an IANA `timeZone`, replacing `eventDate` / `startTime` / `endTime` (product §16, §14.2 here). That rewrites part of the merged form, validation and tests.
+4. ⚠ **Read-only mock connections** are added (product §7), so "connections only" and message requests can work. Connections were Stage 2.
+5. **The organizer mock is in Stage 1.** The scenarios need it (cancelling an event), and most of it reuses the create form.
+6. **The call panel has no URL** (product §12.2).
+7. ⚠ **New runtime dependencies:** `date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones` (all MIT or ISC; [research §5](research/messaging-opportunities-calendar.md#5-recommendations)). **If they're refused:** grid maths and display use `Date` and `Intl` only, the form converts zoned times with an `Intl` offset lookup, and `.ics` files are written by hand with UTC times (valid, but without `TZID`).
+8. **Dev tools in production builds:** off, unless the build sets `VITE_DEMO_TOOLS=true`. The e2e build sets it, so the scenarios can be tested; a plain `npm run build` ships without them (§14.2).
+
+### 14.2 Demo foundation
+
+**Current user and the user switcher**
+- **Who "me" is:** `src/services/session.ts` holds the current user id. It starts as **`u1` (Lena Park, musician)**.
+  - It replaces the `CURRENT_USER_ID` constant: `getCurrentUserId(): string`, `getCurrentUser(): Promise<User>`, `setCurrentUserId(id)` (dev only), `subscribeToSession(listener): Unsubscribe`.
+  - Screens get the id through a `useCurrentUser()` hook and pass it to components as props, as now.
+  - In Stage 2, `session.ts` reads the signed-in user instead.
+- **Demo personas:**
+  - **Lena Park** (musician, `u1`)
+  - **Marisol Vega** (organizer, new user `u11`: a promoter who runs The Lantern Room, a Brooklyn venue)
+  - "Other users…" lists everyone else.
+- **Switching user** re-mounts the route tree (a `key` on the router provider) without a page reload. The URL stays; every screen reloads its data as the new user. A short status message announces "Now viewing as Marisol Vega".
+
+**Relative mock dates**
+- Mock files don't contain fixed dates. They describe each date relative to "now": `daysFromNow(5, '20:00', 'America/New_York')` for opportunities, `ago({ hours: 3 })` for messages and posts.
+- `seedDemoData(now)` in `src/services/demo/seed.ts` turns them into UTC ISO strings. Tests pass a fixed `now`.
+- **Everything dated** moves to relative dates: posts, comments, likes, shares, opportunities, participations, messages and calls. The stage-1 §6 note about fixed dates no longer applies.
+
+**Persistence and reset**
+- The changeable data lives in the existing in-memory store, extended:
+  - likes, shares
+  - opportunities, participations, saved items
+  - conversations, members, messages, calls
+  - blocks, reports
+  - privacy settings and the current user id
+- **Saving:** after every change, the store is saved to `localStorage` under `melodyhub:demo:v1` as `{ version: 1, seededAt, currentUserId, data }`.
+- **Loading:** at start-up, a valid snapshot is loaded. A missing, unreadable or old-version snapshot is re-seeded from today.
+- **"Reset demo data"** (dev tools, with a confirmation):
+  - clears the key, re-seeds from today, and re-mounts the route tree
+  - sets the user back to Lena
+  - announces "Demo data reset"
+- **Storage limits:** photos sent in messages are stored as downscaled data URLs (longest side 1280px, JPEG, about 300 KB at most). If the browser's storage is full, the send fails with "Not sent: there's no space left to save this photo on this device." The dev tools also show "Storage is full" next to Reset. (The message itself doesn't mention the dev tools, because it also exists in builds without them.)
+- **Not supported:** two tabs at once (the last write wins).
+- Unit tests use an in-memory adapter instead of `localStorage`.
+
+**Time zones** (product §16)
+- `src/utils/time.ts` (pure, using `date-fns` and `@date-fns/tz`):
+  - `zonedToUtc(date, time, timeZone)` and `utcToZonedParts(iso, timeZone)`
+  - `formatWhen(startsAt, endsAt, { viewerZone, eventZone })`: "Sat, Jan 9 · 8:00–11:00 PM", plus the venue time when the zones differ
+  - `startOfDayIn(zone, iso)`, `isPast(iso, now)`
+  - `viewerTimeZone()` (from `Intl`)
+- **Opportunity migration:**
+  - `eventDate`, `startTime` and `endTime` become `startsAt`, `endsAt` and `timeZone`.
+  - The create and edit form keeps native date and time inputs, plus a **time zone** select. It defaults to the viewer's zone and lists the common zones first, then all of `Intl.supportedValuesOf('timeZone')`.
+  - Validation checks "not in the past" in the chosen zone, and the end after the start; an end time earlier than the start is rejected, as now.
+  - `formatEventWhen` becomes a wrapper over `formatWhen`.
+  - Existing tests are updated.
+- **Tests cover:** a daylight-saving change (a New York event on the morning of 2027-03-14), a viewer in a different zone, and dates near midnight.
+
+**Dev-only tools**
+- A **"Demo" button** in the bottom-left corner (above the tab bar on phones) opens a **Demo tools** dialog:
+  - "Viewing as" (the user switcher)
+  - **Simulate incoming call**: voice or video, from a chosen user
+  - **Reset demo data**
+  - "Data generated on {date}"
+- It's an accessible dialog (focus trapped, Escape closes) and is labelled as a demo tool.
+- **Shown only when** `import.meta.env.DEV` is true or the build sets `VITE_DEMO_TOOLS=true`.
+  - The component is loaded with a dynamic `import()` behind that condition, so a normal production build doesn't contain it.
+  - A test checks that the normal build output doesn't include the dialog's unique title, "Demo tools".
+
+### 14.3 Routes and navigation
+
+**New routes** (product §6):
+- `/opportunities`
+- `/opportunities/calendar`
+- `/opportunities/:opportunityId/edit` and `/opportunities/:opportunityId/manage`
+- `/me` (redirects to `/users/{currentUserId}`)
+- `/me/calendar`
+- `/messages` and `/messages/:conversationId`
+- `/settings/privacy`, with only a "Messages and calls" section in Stage 1, plus the blocked users list. `/settings` itself is Stage 2, so in Stage 1 it's reached from your own profile ("Privacy settings") and from a conversation's menu
+
+They follow the existing conventions: nested under `AppLayout`, with the same error element, `useDocumentTitle`, the context-aware Back link (stage-1-improvements §5), and Not Found for unknown ids.
+
+**Access rules:**
+- **The organizer-only routes** (`edit`, `manage`) show "Only the organizer can manage this opportunity" with a link to the opportunity when someone else opens them.
+- **A conversation you're not in** shows Not Found.
+
+**Navigation:**
+- **Below 768px:** five bottom tabs: **Feed · Opportunities · Create (middle) · Messages · Profile**.
+- **From 768px:** the top bar has Feed, Opportunities, Messages and Profile, then the "Create an Opportunity" button.
+- **Messages** shows an unread badge: unread messages in accepted conversations plus one per pending request (product §12.1). It's visually a count; its accessible name is "Messages, 3 unread".
+- **My Calendar** is reached from the hub's header ("My calendar") and from your own profile.
+
+**Document titles:** "Opportunities", "Calendar", "My Calendar", "Messages", "{name} · Messages", "Edit: {title}", "Manage: {title}", "Privacy & Sharing".
+
+### 14.4 Messaging and calls (Stage 1)
+
+**Components** (props only):
+
+| Component | Props | Used by |
+|---|---|---|
+| `ConversationListItem` | `conversation: ConversationSummary`, `currentUserId` | Inbox |
+| `MessageBubble` | `message: Message`, `mine: boolean`, `status?: 'sending' \| 'sent' \| 'read' \| 'failed'`, `onRetry?` | Conversation |
+| `CallEntry` | `call: Call`, `currentUserId`, `onCallBack` | Conversation |
+| `MessageComposer` | `onSend(draft)`, `onTyping(isTyping)`, `disabled?`, `disabledReason?`, `demoMedia` (sample photos and clips) | Conversation |
+| `TypingIndicator` | `name: string` | Conversation |
+| `CallPanel` | `call: CallWithPeer`, `direction: 'outgoing' \| 'incoming'`, `muted`, `cameraOn`, `onAccept`, `onDecline`, `onEnd`, `onToggleMute`, `onToggleCamera` | `CallProvider` (in `AppLayout`) |
+| `ReportDialog` | `targetLabel`, `onSubmit(reason, note)`, `onClose` | Conversation, Profile |
+| `UnreadBadge` | `count: number` | NavBar, `ConversationListItem` |
+
+**Behavior:**
+- **Opening a conversation** loads its messages (newest 50, with "Load earlier" if there are more) and marks it read.
+- **Sending text:**
+  - The bubble shows **Sending…**, then **Sent** once the service resolves. Delays: 300–700 ms, as everywhere.
+  - If the send fails, the bubble shows **Not sent · Retry**. The always-failing e2e build covers this.
+- **Scripted replies** happen when the other person is a mock user and hasn't blocked you:
+  1. after about 1 s your message shows **Read**
+  2. at about 1.2 s **"{Name} is typing…"** appears
+  3. at about 3 s their reply arrives (about 2 s after the typing indicator)
+
+  Each mock user has a few reply lines, used in turn. The timings are constants in `src/services/demo/scripts.ts`, so tests can use fake timers. Replies are delivered through the conversation subscription, as a realtime service would deliver them.
+- **Photo:** **Add photo** opens a choice of the demo sample photos or "Choose a file…" (an `<input type="file" accept="image/*">`, downscaled as in §14.2). No camera.
+- **Voice message:** **Record** shows a simulated recording ("Recording… 0:03", with Stop and Cancel) and then sends a sample audio clip of that length. No microphone.
+- **Message requests:**
+  - **Recipient side:** a conversation from a non-connection shows a banner, "{Name} isn't a connection. Accept their message?", with **Accept**, **Delete** and **Block**.
+  - **Sender side:** the composer is disabled after one message, with "You can send more once {name} accepts."
+- **Blocking:**
+  - The composer and call buttons are replaced by "You blocked {name} · Unblock".
+  - Messages and calls to someone who blocked you fail with "This person isn't accepting messages".
+- **Privacy settings** (`/settings/privacy`): who can message me, and who can call me (product §12.3). The services enforce them. The UI disables the matching buttons with the reason, the same pattern as the disabled Share button.
+
+**Calls** (all simulated, no media access):
+- `CallProvider` in `AppLayout` holds the active call and renders `CallPanel` as a modal overlay above every screen.
+- **Outgoing:** "Calling…" for **3 s**, then connected.
+- **Connected:**
+  - The timer counts up.
+  - **Mute** and **Camera** are UI state only.
+  - In a video call, the "remote video" is the looping CC0 sample video, and your preview is a placeholder tile reading "Camera preview (demo)". In a voice call both sides show avatars.
+- **Ending a call** adds a call entry ("Video call · 2:14").
+- **Cancel** before the call connects gives "Cancelled".
+- **Incoming** (dev tools): the incoming panel appears. If there's no conversation with the caller yet, one is created (accepted) so the call entry has somewhere to go.
+  - **Accept** connects.
+  - **Decline** adds "Declined".
+  - No answer within 30 s adds "Missed voice call", and the inbox shows it unread.
+- **Starting a call from a profile** opens (or creates) the conversation, then starts the call.
+- **Profile additions:** **Message**, **Call** (Voice / Video), and a menu with **Block** and **Report** on other people's profiles, disabled with the reason when privacy settings or a block don't allow them. Your own profile gets "My calendar" and "Privacy settings" links.
+
+### 14.5 Opportunities hub and organizer side (Stage 1)
+
+Built on the existing Opportunities code (stage-1-improvements §8), not replacing it.
+
+- **Types and data** (product §7, §13):
+  - `OpportunityType` gains `'event'` and `EventKind`.
+  - The base gains `format` (`in_person`, `online` or `hybrid`), `onlineUrl?`, `startsAt`/`endsAt`/`timeZone`, `deadline?`, `capacity` (events), `waitlistEnabled`, `status`, `statusSource` and `statusNote?` (product §7).
+  - `OpportunityInterest` becomes `Participation`, and `SavedItem` is added.
+  - `OPPORTUNITY_TYPE_CONFIG` gains the event row and per-kind wording: show "RSVP", workshop and open mic "Register".
+- **`OpportunityWithDetails`** gains:
+  - `spots: { total: number | null; confirmed: number; waitlisted: number; pending: number }`
+  - `myParticipation?: Participation`, `savedByMe: boolean`, `isMine: boolean`
+  - and **drops** `interestedCount` and `interestedByCurrentUser`, which these replace. Button text per kind and status is in product §13.2.
+- **Contact method `message`:** the opportunity page's "Message {name}" button opens the conversation (product §12.1), replacing the "Messaging arrives in a later stage" note.
+- **Hub** (`/opportunities`, product §13.4):
+  - an `<h1>` "Opportunities"
+  - a search field
+  - a filter bar (on phones, a "Filters" button opening a dialog)
+  - active filter chips, the sort select, the result count ("12 opportunities")
+  - the list of compact `OpportunityCard`s
+  - links to "Calendar" and "My calendar"
+  - An empty result shows "No opportunities match these filters" with "Clear filters".
+- **Card and page additions:**
+  - the status badge and notice
+  - "Apply by {date}"
+  - spots: "3 of 4 spots filled", or "12 going"
+  - **Save** (a toggle with `aria-pressed`, optimistic with rollback, like Like)
+  - the action from product §13.2, with withdraw
+  - "Add to calendar" (`.ics`) on the page
+  - An **apply dialog** offers an optional message (up to 500 characters) for applications.
+- **Responding** is optimistic with rollback (the `useOptimisticToggle` pattern, generalized to a status), and the service enforces every rule:
+  - a deadline that has passed
+  - a full opportunity without a waitlist
+  - a cancelled opportunity, or a postponement whose date isn't set yet
+  - responding to your own opportunity
+- **Organizer:**
+  - **Create** (existing form): the event type card (with an event kind, a price that's information only, and a capacity or "no limit"), format, deadline, waitlist and time zone.
+  - **Edit** (`/opportunities/:id/edit`): the same form, prefilled. Saving a new date when there are participants asks "Participants will see this as a postponement" and records it as one.
+  - **Manage** (`/opportunities/:id/manage`): as product §13.5. Its tabs are in the URL (`?tab=pending`). Approve, Decline and Waitlist are optimistic with rollback. Postpone and Cancel open confirmation dialogs.
+- **Automatic status rules** live in one pure function in `src/services/`: `nextOpportunityState(opportunity, participations)` returns `{ status, promotions }`.
+  - It only changes **automatic** statuses (`statusSource: 'auto'`): full or waitlist when spots run out, open again when someone withdraws.
+  - `promotions` lists waitlisted **registrations and RSVPs** to confirm when a spot opens, first come first served. Applications are promoted by the organizer.
+  - Statuses the organizer set (`statusSource: 'organizer'`: a manual Full, postponed, cancelled) are returned unchanged.
+  - The service applies it after every change.
+- **"Remove from My Calendar"** (on cancelled items) calls `withdrawFromOpportunity` and `setOpportunitySaved(id, false)`; there's no separate function.
+
+### 14.6 Calendars (Stage 1)
+
+**`Calendar` component** (`src/components/Calendar/`, props only):
+
+```ts
+export type CalendarView = 'month' | 'week' | 'agenda';
+export interface CalendarItem {
+  id: string;                 // unique per item, e.g. "o12" or "o12-deadline"
+  opportunityId: string;
+  kind: 'start' | 'deadline';  // when it happens, or its deadline
+  title: string;
+  startsAt: string | null;    // UTC ISO; null = "date to be announced"
+  endsAt?: string;
+  type: OpportunityType;      // icon and colour
+  status: OpportunityStatus;  // cancelled → crossed out
+  label?: CalendarLabel;      // My Calendar only: 'applied' | 'accepted' | 'registered' | 'going' | 'waitlisted' | 'declined' | 'saved' (product §14)
+  notice?: string;            // "Cancelled by the organizer", "Moved from Sat, Jan 9"
+  href: string;               // the opportunity page
+}
+export interface CalendarProps {
+  items: CalendarItem[];
+  view: CalendarView;
+  date: string;               // 'YYYY-MM-DD' in the viewer's zone: the period shown
+  timeZone: string;           // the viewer's zone (passed in, so tests can fix it)
+  today: string;              // 'YYYY-MM-DD'
+  onViewChange(view: CalendarView): void;
+  onDateChange(date: string): void;
+  period?: 'upcoming' | 'past';                 // agenda only: My Calendar's Upcoming / Past tabs
+  onPeriodChange?(period: 'upcoming' | 'past'): void;  // both or neither
+  renderItemActions?(item: CalendarItem): ReactNode;   // e.g. "Add to calendar"
+  emptyMessage: string;
+  label: string;              // accessible name, e.g. "Opportunities calendar"
+}
+```
+
+- **Month:** a `role="grid"` table of weeks.
+  - Arrow keys move between days; Home and End go to the week's ends; Page Up and Page Down change the month.
+  - Today has `aria-current="date"`.
+  - Each day lists up to 3 items, then "+2 more", which opens the agenda for that day.
+- **Week:** seven columns with items in time order. Overlapping items stack; there's no hour grid in Stage 1.
+- **Agenda:** a list grouped by day, with headings ("Today", "Tomorrow", "Sat, Jan 9"), and "Date to be announced" last. **The default below 768px:** when the URL has no `view`, the screen picks `agenda` below 768px and `month` from 768px (`matchMedia`, read once), and passes it in. The component itself has no breakpoint logic.
+- **Every item** is a link to its opportunity, with a type icon, the time, the title, a status or label chip and its notice.
+- **Cancelled items** are crossed out, with the cancellation text in their accessible name, not only in the styling.
+- **Building the grids:** with `date-fns` ([research §5](research/messaging-opportunities-calendar.md#5-recommendations)). The date maths sits in `src/utils/calendarGrid.ts`, so it can move to Temporal later.
+- **General calendar** (`/opportunities/calendar`): the hub's filters plus the calendar.
+- **My Calendar** (`/me/calendar`):
+  - label filter chips
+  - Upcoming and Past
+  - "Export my calendar"
+  - an empty state: "Nothing here yet. Save or join an opportunity to see it here."
+- **`.ics`:**
+  - `calendarService.exportIcs(…)` returns `{ filename, content }`, built with `ical-generator` and `@touch4it/ical-timezones` as product §14.1 describes.
+  - A small util, `downloadFile(name, content, type)`, turns it into a download in the screen. The browser-only part stays out of the services (product §4).
+  - Filenames: `melodyhub-{slug}.ics` and `melodyhub-my-calendar.ics`.
+
+### 14.7 Services (the contract)
+
+New and changed modules in `src/services/`, each exporting a typed interface (`MessagingService`, `CallService`, `OpportunitiesService`, `CalendarService`) that the Stage 1 functions implement. **Stage 2 swaps the implementations; signatures and screens stay.** Every async function keeps the simulated latency and returns copies.
+
+**`messaging.ts`** (Stage 2: Supabase tables, Realtime channels, Storage)
+
+| Function | Returns |
+|---|---|
+| `listConversations()` | `Promise<ConversationSummary[]>`: the other user, last message preview, `unreadCount`, `requestState` |
+| `getConversation(id)` | `Promise<ConversationWithDetails \| null>` |
+| `getMessages(conversationId, { before?, limit? })` | `Promise<Message[]>`, oldest first within the page |
+| `openDirectConversation(userId)` | `Promise<ConversationSummary>`: existing or new; rejects with `MessagingPermissionError` (blocked, or their settings don't allow it) |
+| `sendMessage(conversationId, draft)` | `Promise<Message>`; `draft` is `{ kind: 'text', text }` \| `{ kind: 'image', image }` \| `{ kind: 'audio', audio }` |
+| `markConversationRead(id)` | `Promise<void>` |
+| `setTyping(conversationId, typing)` | `void` (fire and forget; Stage 2: a Broadcast message) |
+| `subscribeToConversation(id, onEvent)` | `Unsubscribe`. Events: `message.created`, `member.read`, `typing.changed`, `call.updated` |
+| `subscribeToInbox(onEvent)` | `Unsubscribe`. Events: `inbox.changed` (unread total, a new conversation) |
+| `acceptRequest(id)`, `deleteConversation(id)` | `Promise<void>` |
+| `blockUser(userId)`, `unblockUser(userId)`, `getBlockedUsers()` | `Promise<…>` |
+| `reportUser(userId, reason, note?)`, `reportMessage(messageId, reason, note?)` | `Promise<void>` |
+| `getPrivacySettings()`, `updatePrivacySettings(patch)` | `Promise<PrivacySettings>` |
+
+**`calls.ts`** (Stage 2 interim: meeting links; later: LiveKit)
+
+| Function | Returns |
+|---|---|
+| `getCallCapabilities()` | `{ inAppCalls: boolean; meetingLinks: boolean }`: Stage 1 `{ true, false }`; Stage 2 interim `{ false, true }`. The UI shows "Voice/Video call" or "Start a video meeting" from this, with no other screen logic |
+| `startCall(conversationId, type)` | `Promise<Call>` (status `ringing`) |
+| `answerCall(id)`, `declineCall(id)`, `cancelCall(id)`, `endCall(id)` | `Promise<Call>` |
+| `subscribeToCall(id, onUpdate)` | `Unsubscribe` |
+| `subscribeToIncomingCalls(onCall)` | `Unsubscribe` |
+| `setMicrophoneEnabled(id, on)`, `setCameraEnabled(id, on)` | `Promise<void>`: no-ops in Stage 1 (the UI holds the state); LiveKit track controls later |
+| `startMeeting(conversationId)` | Stage 2 interim only: posts a `meeting_link` message and returns its URL |
+
+**`opportunities.ts`** (extended; existing functions keep their names where unchanged)
+
+| Function | Returns |
+|---|---|
+| `listOpportunities(query: OpportunityQuery)` | `Promise<OpportunityWithDetails[]>`: search, filters and sort (product §13.4). `getOpportunities()` stays for the feed |
+| `getOpportunityById(id)`, `createOpportunity(input)` | as now, with the new fields |
+| `updateOpportunity(id, input)` | `Promise<OpportunityWithDetails>`; organizer only; a date change with participants becomes a postponement |
+| `setOpportunityStatus(id, change)` | `change`: `{ status: 'cancelled'; reason? }` \| `{ status: 'postponed'; startsAt?; endsAt?; reason? }` (no date = to be announced) \| `{ status: 'open' \| 'full' \| 'waitlist' }` |
+| `respondToOpportunity(id, { message? })` | `Promise<Participation>`: the kind comes from the type; replaces `setOpportunityInterest` |
+| `withdrawFromOpportunity(id)` | `Promise<Participation>` |
+| `setOpportunitySaved(id, saved)` | `Promise<{ saved: boolean }>` |
+| `getParticipants(id)` | `Promise<ParticipantWithUser[]>`; organizer only |
+| `setParticipationStatus(participationId, status)` | `Promise<Participation>`; organizer only: `confirmed`, `declined` or `waitlisted` |
+
+**`calendar.ts`**
+
+| Function | Returns |
+|---|---|
+| `getCalendarItems({ from, to }, query)` | `Promise<CalendarItem[]>`: dated opportunities and deadlines in the range |
+| `getMyCalendarItems({ from?, to?, labels? })` | `Promise<CalendarItem[]>` with labels (product §14), including the deadlines of items saved but not responded to |
+| `exportIcs(target)` | `Promise<{ filename: string; content: string }>`; `target` is `{ opportunityId }` or `'mine'` |
+| `getCalendarFeedUrl()` | **Stage 2 only** (not built now) |
+
+**Also:** `session.ts` and `demo/` (§14.2). The demo functions `resetDemoData()` and `simulateIncomingCall(fromUserId, type)` are imported only by the dev tools.
+
+### 14.8 Mock data and rules
+
+All mock data stays in `src/mocks/`, typed, with relative dates (§14.2). Only `src/services/` imports it.
+
+- **Users:** add **`u11` Marisol Vega** (organizer). Each user gets `whoCanMessage` and `whoCanCall`; at least one uses "connections only" and one "nobody".
+- **Connections** (`connections.ts`, read-only): Lena is connected to `u2`, `u3`, `u5`, `u7` and `u11`, but not `u6`, who sends her a message request.
+- **Opportunities: at least 20**, from 3 weeks ago to 2 months ahead, including the existing `o1`–`o10` (moved to relative dates):
+
+  | Requirement | Minimum |
+  |---|---|
+  | Events | 6: 2 shows, 2 workshops, 2 open mics |
+  | Each of the four musician types | 2 |
+  | Organized by Marisol (`u11`) | 6 |
+  | Online | 3 |
+  | With a deadline | 5, one of them within 48 hours |
+  | Status `full` / `waitlist` | 2 / 2 |
+  | Status `postponed` | 2: one with a new date, one "to be announced" |
+  | Status `cancelled` | 2 |
+  | Past (date passed) | 3, for My Calendar's Past tab |
+  | In a different time zone (e.g. Berlin, Los Angeles) | 2 |
+  | Long title and long description (edge case) | 1 |
+
+- **Named items the scenarios use** (§14.9):
+  - **"Late-night jazz showcase"**: a show by Marisol, in the next 2 weeks, with room left, one other person going, and **nobody saving it**. After Lena's RSVP, cancelling it notifies 2 people (participants and savers, counted once: product §15).
+  - **A workshop** Lena hasn't saved.
+  - **An open mic** Lena is registered for and has **not** saved (so unregistering removes it from My Calendar).
+- **Participations: at least 25.**
+  - **Lena:** a confirmed registration, a confirmed RSVP, a pending application, a waitlisted registration, a declined application, and an RSVP to a cancelled event.
+  - **Marisol's opportunities:** at least 5 pending applicants to manage, and one event exactly one spot from full.
+- **Saved items:** at least 3 for Lena, one of them on something she also joined.
+- **Conversations: at least 6** for Lena, each with 8–40 messages over the past weeks, covering:
+  - 2 with unread messages
+  - one with a photo and a voice message
+  - completed and missed call entries
+  - a request from `u6`
+  - one with Marisol about a gig
+  - one with **Kofi Mensah** (`u2`, the Messaging scenario) and one with **Sofia Reyes** (`u3`, the incoming call)
+  - one with a long message and a long name (`u9`)
+  - Marisol has at least 3 conversations, so the organizer view isn't empty.
+- **Scripted replies:** at least 3 lines for each user Lena can message.
+- **Demo media** (`demoMedia.ts`): 6 sample photos (Picsum seeds) and 3 audio clips (SoundHelix), all checked to load.
+- **Integrity tests** (extend `mocks.test.ts`):
+  - every count above is met
+  - every id referenced exists
+  - automatic statuses agree with participations (`nextOpportunityState` returns each `auto` opportunity's stored status and no promotions)
+  - the seeded data spans the expected window for any `now`
+
+### 14.9 Mock scenarios (click-through)
+
+Run on `npm run dev`, which shows the dev tools, from fresh data (**Demo → Reset demo data**). Each scenario is also an e2e test.
+
+**Messaging**
+1. Open **Messages**. The tab shows an unread badge; two conversations are bold with unread counts, and one sits under **Requests**.
+2. Open the conversation with **Kofi Mensah**, type "Are you free for a session Friday?" and press Enter. It shows **Sending…**, then **Sent**.
+3. About a second later it shows **Read**, then **"Kofi is typing…"**, and about 2 seconds later his reply arrives.
+4. **Add photo → choose a sample photo → Send.** The photo appears in the conversation.
+5. Press **Video call**. The call panel opens (scenario "Calls" continues from here).
+
+**Calls**
+1. The panel shows "Calling Kofi…" and connects after 3 seconds.
+2. The timer runs. **Mute** and **Camera** toggle, and their labels and icons change.
+3. Press **End** after a while. The conversation shows a **"Video call · m:ss"** entry with the real length (for example "Video call · 2:14").
+4. **Demo → Simulate incoming call → Voice, from Sofia Reyes.** The incoming panel appears. **Accept**: it connects; End it. Simulate again and **Decline**: Sofia's conversation shows "Declined".
+
+**Opportunities and calendars** (as Lena, the musician)
+1. **Opportunities** tab → filter **Type: Event** → open **"Late-night jazz showcase"** (a show by Marisol) → **RSVP**. The button shows **Going**.
+2. Open another opportunity (a workshop) → **Save**. The button shows **Saved**.
+3. Open **Calendar** (the general calendar), month view: find both on their dates. Switch to the agenda view: they're there too.
+4. Open **My Calendar**: the show is labelled **Going** and the workshop **Saved**.
+5. **Demo → Viewing as: Marisol Vega.** Open the showcase → **Manage** → **Cancel event**, reason "Venue flooded" → confirm ("2 people will be notified").
+6. **Demo → Viewing as: Lena Park.** **My Calendar** shows the showcase **crossed out**, with "Cancelled by the organizer: Venue flooded".
+7. Open an event Lena is registered for (a seeded open mic) → **Unregister**. It disappears from My Calendar.
+8. **Export my calendar** downloads `melodyhub-my-calendar.ics`. On an opportunity page, **Add to calendar** downloads one item's file.
+9. **Refresh** the page: the RSVP, the save, the cancellation and the messages are all still there. **Demo → Reset demo data**: everything returns to the seeded state, with dates relative to today.
+
+### 14.10 Tests
+
+The same tools and rules as stage-1-improvements §9.
+
+- **Unit:**
+  - relative-date seeding
+  - time-zone conversion and formatting (daylight saving, other zones, midnight)
+  - persistence: save, load, version mismatch, a full-storage error
+  - `nextOpportunityState`, and every rule in §14.5
+  - query filtering and sorting
+  - privacy, blocks and requests
+  - scripted reply timing, with fake timers
+  - the call state machine
+  - `.ics` output: UID, `TZID` with a `VTIMEZONE`, `STATUS:CANCELLED`, deadlines as separate events
+- **Component:**
+  - `Calendar`: each view, keyboard navigation, crossed-out items, the upcoming/past split
+  - `MessageBubble` states, `MessageComposer`, `CallPanel` controls and focus
+  - the dev tools dialog
+  - the hub filters
+- **e2e:**
+  - every §14.9 scenario as a test
+  - axe and layout checks (320, 375, 768, 1440px) on each new screen
+  - Back and Forward with filters in the URL
+  - the failing build: message send, respond, save and manage actions roll back with a message
+  - a check that a build without `VITE_DEMO_TOOLS` doesn't contain "Demo tools"
+  - The e2e build sets `VITE_DEMO_TOOLS=true`, and tests start from cleared `localStorage`.
+- **Clock:** tests fix "now" (`vi.setSystemTime`, Playwright's `page.clock`), and seeding uses it.
+- **`specs/stage-1-checks.md`:** each branch adds its rows, with the same rules (PASS only when a check ran).
+
+### 14.11 Branch plan and acceptance criteria
+
+Each branch follows the `CLAUDE.md` work cycle (lint, typecheck, tests, build, e2e, the reviewer, a PR). Branch 0 is this spec.
+
+0. **`docs/messaging-opportunities-calendars-spec`**: product.md §12–§16 and the updated diagrams, this section, and the research file.
+
+1. **`feature/demo-foundation`**
+   - `session.ts`, `useCurrentUser`, persona `u11`, the dev tools dialog (switcher, reset, and a placeholder for incoming calls until branch 2)
+   - localStorage persistence and reset
+   - relative dates for all existing mock data
+   - `src/utils/time.ts`, and the opportunity time migration (§14.2), with the form's time zone select
+   - ✅ **Done when:**
+     - switching user changes "me" everywhere without a reload
+     - a like, share or opportunity response survives a refresh, and Reset restores the seed
+     - all mock dates are relative (a test seeds at two different "now"s)
+     - time-zone tests pass, including daylight saving
+     - a normal production build has no dev tools
+     - every existing test still passes, updated to the new fields
+
+2. **`feature/messaging-calls-mock`**
+   - The types, mocks and `messaging.ts`/`calls.ts` from §14.4, §14.7 and §14.8
+   - the inbox and conversation screens, the Messages tab with its badge, scripted replies, photo and voice messages, requests, block, report, the privacy page section
+   - the profile additions: Message, Call, Block and Report on other profiles; "Privacy settings" on your own
+   - `CallProvider` and `CallPanel`; incoming calls in the dev tools
+   - ✅ **Done when:**
+     - the Messaging and Calls scenarios (§14.9) pass as e2e tests
+     - unread counts agree between the tab, the inbox and the conversation
+     - people who are blocked, or whose settings don't allow it, can't be messaged or called (except replies in conversations they started), with the reason shown
+     - the call panel traps focus and every control is labelled
+     - a failed send shows "Not sent · Retry"
+     - axe and layout checks pass on the new screens
+
+3. **`feature/opportunities-hub`**
+   - The `event` type and new fields, `Participation`, `SavedItem`, statuses, `nextOpportunityState`
+   - the hub with search, filters and sort in the URL; card and page additions; respond, withdraw and save
+   - the organizer side: edit, manage, postpone, cancel
+   - 20+ opportunities and the participations from §14.8
+   - ✅ **Done when:**
+     - steps 1, 2 and 5 of the Opportunities scenario pass as e2e tests, plus the Unregister action in step 7 (steps 3, 4, 6 and the My Calendar part of 7 need branch 4)
+     - every status from product §13.3 looks and behaves as specified (unit- and component-tested)
+     - filters survive Back, Forward and refresh
+     - organizer-only routes refuse other users
+     - rollback works on the failing build
+
+4. **`feature/calendars`**
+   - The `Calendar` component, the general calendar, My Calendar, `calendar.ts`, and `.ics` export
+   - ✅ **Done when:**
+     - the whole Opportunities and calendars scenario passes as an e2e test, including the download and the refresh
+     - month, week and agenda work by keyboard, with agenda the default below 768px
+     - cancelled and postponed items show their notices
+     - the `.ics` files pass the unit tests and import into a calendar app (checked by hand once, and recorded in stage-1-checks)
+
+**Note:** branch 3 is the largest. If the owner prefers, it can split into `feature/opportunities-hub` (hub, events, statuses, respond, save) and `feature/opportunities-organizer` (edit, manage, postpone, cancel).
+
+### 14.12 Out of scope for part 3
+
+- Group conversations, push notifications, real-time across browsers or devices, server-side limits and moderation.
+- Real calls, meeting links, and camera or microphone access.
+- The Notifications screen (product §15 hooks are spec only).
+- The subscribable calendar feed.
+- Recurring events, ticketing, payments.
+- Creating connections (they're read-only mocks).

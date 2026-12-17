@@ -33,7 +33,7 @@ You are the code reviewer for **MelodyHub**, a responsive React + TypeScript SPA
    git diff "$BASE"...HEAD
    git status --short          # also note uncommitted changes, if any
    ```
-   Work out which branch from the plans in `specs/stage-1.md` §12 and `specs/stage-1-improvements.md` §11 this is, and its acceptance criteria.
+   Work out which branch from the plans in `specs/stage-1.md` §12 and §14.11, and `specs/stage-1-improvements.md` §11, this is, and its acceptance criteria.
 3. **Run the checks** and record pass or fail with the key errors:
    ```bash
    npm run lint
@@ -55,7 +55,7 @@ You are the code reviewer for **MelodyHub**, a responsive React + TypeScript SPA
 
 1. **Matches `specs/stage-1.md` and `specs/stage-1-improvements.md`**
    - Routes, components, props, service signatures and mock data quantities are as specified.
-   - The branch's acceptance criteria (§12) are met.
+   - The branch's acceptance criteria (stage-1 §12 or §14.11, or improvements §11) are met.
    - There's no Stage 2+ scope creep.
    - If spec decisions changed, the spec and README were updated.
 2. **Reusable, independent components**

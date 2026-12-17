@@ -12,7 +12,7 @@ MelodyHub is a social network for musicians. One responsive React + TypeScript s
 ## 2. Work cycle (every task)
 
 1. **Start from an up-to-date `main`**: `git switch main && git pull --ff-only`.
-2. **Create a branch**: `feature/<name>` for app work, using the names from the branch plans in `specs/stage-1.md` §12 and `specs/stage-1-improvements.md` §11. Use `fix/<name>` for bug fixes and `docs/<name>` for docs-only changes. One branch per task.
+2. **Create a branch**: `feature/<name>` for app work, using the names from the branch plans in `specs/stage-1.md` §12 and §14.11, and `specs/stage-1-improvements.md` §11. Use `fix/<name>` for bug fixes and `docs/<name>` for docs-only changes. One branch per task.
 3. **Implement in small commits.** Each commit is one logical step and leaves the build working. Use the commit format in §4.
 4. **Run the checks and tests, and fix until they pass**:
    ```bash
