@@ -1,0 +1,66 @@
+import { simulateWrite } from './delay';
+import { CURRENT_USER_ID } from './users';
+
+interface MembershipRow {
+  userId: string;
+}
+
+interface Tracker {
+  /** The state the "server" last confirmed, used to roll back. */
+  confirmed: boolean;
+  /** The newest write; only it may roll the store back. */
+  latest: number;
+  pending: number;
+}
+
+/** Writes in flight, per membership (e.g. "like:p6"). Cleared when none are pending. */
+const trackers = new Map<string, Tracker>();
+let nextWrite = 0;
+
+export interface SetMembershipOptions<T extends MembershipRow> {
+  /** Identifies the membership across calls, e.g. `like:${postId}`. */
+  key: string;
+  read: () => T[];
+  write: (rows: T[]) => void;
+  /** Whether a row belongs to the target (post or opportunity), whoever wrote it. */
+  isTarget: (row: T) => boolean;
+  make: () => T;
+  on: boolean;
+}
+
+/**
+ * Sets whether the current user has a row (a like, share or response) on a target, optimistically:
+ * the store changes at once, so a screen opened next already sees it (specs/stage-1-improvements.md §7).
+ *
+ * Overlapping writes on the same target are safe. A failed write rolls back only if no newer write
+ * started since, and then to the last confirmed state, not to what it saw when it began. Resolves with
+ * the state in the store once the write settles, and the target's total.
+ */
+export async function setMembership<T extends MembershipRow>(options: SetMembershipOptions<T>): Promise<{ on: boolean; count: number }> {
+  const { key, read, write, isTarget, make } = options;
+  const mine = (row: T) => isTarget(row) && row.userId === CURRENT_USER_ID;
+  const apply = (on: boolean) => {
+    const others = read().filter((row) => !mine(row));
+    write(on ? [...others, make()] : others);
+  };
+
+  const tracker = trackers.get(key) ?? { confirmed: read().some(mine), latest: 0, pending: 0 };
+  nextWrite += 1;
+  const id = nextWrite;
+  tracker.latest = id;
+  tracker.pending += 1;
+  trackers.set(key, tracker);
+  apply(options.on);
+
+  try {
+    await simulateWrite();
+    tracker.confirmed = options.on;
+  } catch (error) {
+    if (tracker.latest === id) apply(tracker.confirmed);
+    throw error;
+  } finally {
+    tracker.pending -= 1;
+    if (tracker.pending === 0) trackers.delete(key);
+  }
+  return { on: read().some(mine), count: read().filter(isTarget).length };
+}

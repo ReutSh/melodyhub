@@ -1,6 +1,7 @@
+export { getFeed } from './feed';
+export { createOpportunity, getOpportunities, getOpportunityById, setOpportunityInterest } from './opportunities';
 export {
   FEED_COMMENT_PREVIEW,
-  getFeed,
   getPostById,
   getPostsByUser,
   getUserMedia,

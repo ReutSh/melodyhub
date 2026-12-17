@@ -327,13 +327,15 @@ One page with two steps on the same screen:
 **Rules**, with friendly messages:
 
 - Required fields are present, and text is trimmed.
-- Title 5–100 characters. Description 20–2000.
+- Title 5–100 characters. Description 20–2000. Original gig details 10–1000. Location up to 120 characters. Up to 20 instruments or roles and 20 genres, each up to 40 characters (the replaced role too).
 - The date is a real calendar date and not before today (local time). Times are valid `HH:mm`. The end time, if given, is after the start time.
 - Musicians needed is a whole number from 1 to 50.
 - Amounts are positive numbers up to 1,000,000 with at most 2 decimals.
 - Email contacts look like `name@domain.tld`. Phone contacts have 7–15 digits (spaces, `+`, `-` and parentheses allowed).
 - The role and genre minimums are those in §8.1.
-- **A replacement can't be published without compensation**: amount, currency and basis are required, and `paid` is always true.
+- **A replacement can't be published without compensation**: amount, currency and basis are required, and `paid` is always true. Its `roles` are exactly `[replacedRole]`.
+- **A jam is never paid**: its `compensation` is always unpaid; a cost to join goes in `participationFee`.
+- Only the chosen type's fields are read and validated: values left over from switching type are ignored.
 
 **Behavior**:
 
@@ -379,7 +381,7 @@ Each branch follows the `CLAUDE.md` work cycle. Branches 3–5 are independent o
 3. `feature/edge-cases-and-avatars`: §3 and §4.
 4. `feature/navigation-context`: §5.
 5. `feature/optimistic-ui-and-motion`: §6 and §7.
-6. `feature/opportunities-data`: §8.1 and §8.2 (types, mocks, services, validation and the feed service), with unit tests.
+6. `feature/opportunities-data`: §8.1 and §8.2 (types, mocks, services, validation and the feed service), with unit tests. `FeedPage` keeps showing posts only until branch 7 renders every feed item.
 7. `feature/opportunities-ui`: the feed rendering from §8.2, §8.3–§8.5 and the NavBar entry, with component and e2e tests.
 8. `docs/stage-1-checks`: §10, run against the merged code.
 

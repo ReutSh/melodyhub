@@ -9,6 +9,7 @@ import {
   getUserById,
   getUserMedia,
 } from '.';
+import { postsOf } from '../test/feed';
 
 const isNewestFirst = (dates: string[]) => dates.every((date, i) => i === 0 || (dates[i - 1] ?? '') >= date);
 
@@ -20,7 +21,7 @@ function first<T>(list: T[]): T {
 
 describe('post services', () => {
   it('getFeed returns every post newest first, each with up to 2 comments', async () => {
-    const feed = await getFeed();
+    const feed = postsOf(await getFeed());
     expect(feed.length).toBeGreaterThanOrEqual(15);
     expect(isNewestFirst(feed.map((post) => post.createdAt))).toBe(true);
     for (const post of feed) {
@@ -30,10 +31,10 @@ describe('post services', () => {
   });
 
   it('returns deep copies, so callers cannot change the mock data', async () => {
-    const changed = first(await getFeed());
+    const changed = first(postsOf(await getFeed()));
     changed.author.name = 'Changed';
     changed.comments.length = 0;
-    const fresh = first(await getFeed());
+    const fresh = first(postsOf(await getFeed()));
     expect(fresh.author.name).not.toBe('Changed');
     expect(fresh.comments.length).toBeGreaterThan(0);
   });
@@ -47,7 +48,7 @@ describe('post services', () => {
   });
 
   it('computes canShare from the post override and the author', async () => {
-    const feed = await getFeed();
+    const feed = postsOf(await getFeed());
     const byId = new Map(feed.map((post) => [post.id, post]));
     expect(byId.get('p1')?.canShare).toBe(true); // inherit, author allows
     expect(byId.get('p2')?.canShare).toBe(false); // inherit, author doesn't

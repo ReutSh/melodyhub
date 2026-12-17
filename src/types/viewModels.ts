@@ -1,4 +1,5 @@
 import type { Comment } from './comment';
+import type { OpportunityWithDetails } from './opportunity';
 import type { Post } from './post';
 import type { User } from './user';
 
@@ -17,3 +18,6 @@ export interface PostWithDetails extends Post {
   likedByCurrentUser: boolean;
   sharedByCurrentUser: boolean;
 }
+
+/** One entry in the feed: a post or an opportunity, merged newest first. */
+export type FeedItem = { kind: 'post'; post: PostWithDetails } | { kind: 'opportunity'; opportunity: OpportunityWithDetails };
