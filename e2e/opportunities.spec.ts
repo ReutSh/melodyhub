@@ -81,6 +81,15 @@ test.describe('the Create an Opportunity entry', () => {
     await expect(page).toHaveURL(/\/users\/u5$/);
   });
 
+  test('Create on the form itself keeps the form’s context', async ({ page }) => {
+    await page.goto('/users/u5');
+    await waitForScreen(page);
+    await createLink(page).click();
+    await expect(backLink(page)).toHaveText('Back to Aiko Tanaka’s profile');
+    await createLink(page).click();
+    await expect(backLink(page)).toHaveText('Back to Aiko Tanaka’s profile');
+  });
+
   test('opened directly, the form’s Back link goes to the feed', async ({ page }) => {
     await page.goto('/opportunities/new');
     await waitForScreen(page);
@@ -180,6 +189,42 @@ test.describe('publishing', () => {
       await expect(page.locator('main article').first().getByRole('heading', { level: 2 })).toHaveText(title ?? '');
     });
   }
+
+  test('opened from another opportunity: Back returns there, and the message stays with the new one only', async ({ page }) => {
+    await page.goto('/opportunities/o3');
+    await waitForScreen(page);
+    await createLink(page).click();
+    await expect(backLink(page)).toHaveText('Back to this opportunity');
+    await page.getByRole('radio', { name: /^Gig/ }).check();
+    await TYPES[0].fill(page);
+    await publish(page).click();
+    await expect(page.getByText('Your opportunity is published')).toBeVisible();
+    await expect(backLink(page)).toHaveText('Back to this opportunity');
+
+    await backLink(page).click();
+    await expect(page).toHaveURL(/\/opportunities\/o3$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Remote: vocalist for a lo-fi EP');
+    await expect(page.getByText('Your opportunity is published')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).not.toBeFocused();
+
+    await page.goForward();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pianist for a hotel brunch');
+    await expect(page.getByText('Your opportunity is published')).toHaveCount(0);
+  });
+
+  test('leaving while publishing doesn’t pull you back to the new opportunity', async ({ page }) => {
+    await page.goto('/opportunities/new');
+    await waitForScreen(page);
+    await page.getByRole('radio', { name: /^Gig/ }).check();
+    await TYPES[0].fill(page);
+    await publish(page).click();
+    await expect(publish(page)).toHaveText('Publishing…');
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Feed' }).click();
+    await waitForScreen(page);
+    // Longer than the save takes (at most 700 ms).
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/feed$/);
+  });
 
   test('the published message isn’t shown again on Back/Forward', async ({ page }) => {
     await page.goto('/feed');

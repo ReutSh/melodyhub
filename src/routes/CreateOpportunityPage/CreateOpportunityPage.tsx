@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BackLink } from '../../components/BackLink';
 import { OpportunityForm } from '../../components/OpportunityForm';
@@ -15,12 +15,21 @@ export function CreateOpportunityPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const from = readFrom(location.state);
+  // If the user leaves while publishing, don't pull them back to the new opportunity afterwards.
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Replaces the form's history entry, passing on its own Back context, so Back from the new
   // opportunity lands where the user came from (specs/stage-1-improvements.md §5).
   const publish = useCallback(
     async (input: OpportunityInput) => {
       const created = await createOpportunity(input);
+      if (!mountedRef.current) return;
       await navigate(`/opportunities/${created.id}`, { replace: true, state: { ...(from ? { from } : {}), published: true } });
     },
     [from, navigate],

@@ -17,9 +17,17 @@ import styles from './OpportunityPage.module.css';
 const isPublishedState = (state: unknown): boolean =>
   typeof state === 'object' && state !== null && (state as { published?: unknown }).published === true;
 
-/** /opportunities/:opportunityId: one opportunity with its contact and details (specs/stage-1-improvements.md §8.3). */
+/**
+ * /opportunities/:opportunityId: one opportunity with its contact and details (specs/stage-1-improvements.md §8.3).
+ * Keyed by id: the router keeps this element mounted when only the id changes (e.g. Back from a new
+ * opportunity to the one the form was opened from), and per-page state like the published flag must not carry over.
+ */
 export function OpportunityPage() {
   const { opportunityId = '' } = useParams();
+  return <OpportunityScreen key={opportunityId} opportunityId={opportunityId} />;
+}
+
+function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const loadOpportunity = useCallback(() => getOpportunityById(opportunityId), [opportunityId]);
