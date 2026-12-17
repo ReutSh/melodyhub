@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CURRENT_USER_ID,
+  DEFAULT_USER_ID,
   FEED_COMMENT_PREVIEW,
   getCurrentUser,
   getFeed,
@@ -78,6 +78,6 @@ describe('user services', () => {
   });
 
   it('getCurrentUser returns the mock signed-in user', async () => {
-    expect((await getCurrentUser()).id).toBe(CURRENT_USER_ID);
+    expect((await getCurrentUser()).id).toBe(DEFAULT_USER_ID);
   });
 });

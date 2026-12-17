@@ -8,9 +8,10 @@ import { Icon } from '../../components/Icon';
 import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { CURRENT_USER_ID, getPostsByUser, getUserById, getUserMedia, setPostLiked, setPostShared } from '../../services';
+import { getPostsByUser, getUserById, getUserMedia, setPostLiked, setPostShared } from '../../services';
 import type { User } from '../../types';
 import { cx } from '../../utils/cx';
 import { formatMonthYear } from '../../utils/format';
@@ -20,6 +21,7 @@ import styles from './ProfilePage.module.css';
 /** /users/:userId: a musician's profile, media gallery and posts (specs/stage-1.md §3, §12.8). */
 export function ProfilePage() {
   const { userId = '' } = useParams();
+  const currentUserId = useCurrentUserId();
   const loadProfile = useCallback(
     async () => {
       // The three requests are independent, so they run in parallel.
@@ -64,7 +66,7 @@ export function ProfilePage() {
   return (
     <BackLabelProvider label={`${user.name}’s profile`}>
       <div className={styles.page}>
-        <ProfileHeader user={user} isCurrentUser={user.id === CURRENT_USER_ID} />
+        <ProfileHeader user={user} isCurrentUser={user.id === currentUserId} />
 
         <section className={styles.section} aria-labelledby="media-title">
           <h2 id="media-title" className={styles.sectionTitle}>

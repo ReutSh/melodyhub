@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BackLink } from '../../components/BackLink';
 import { OpportunityForm } from '../../components/OpportunityForm';
@@ -6,11 +6,12 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createOpportunity } from '../../services';
 import type { OpportunityInput } from '../../types';
 import { readFrom } from '../../utils/navigation';
-import { todayLocal } from '../../utils/opportunity';
 import styles from './CreateOpportunityPage.module.css';
 
 /** /opportunities/new: Create an Opportunity (specs/stage-1-improvements.md §8.5). */
 export function CreateOpportunityPage() {
+  // Fixed for the life of the form, so validation doesn't re-run on a new "now" every render.
+  const [now] = useState(() => new Date());
   useDocumentTitle('Create an Opportunity');
   const location = useLocation();
   const navigate = useNavigate();
@@ -42,7 +43,7 @@ export function CreateOpportunityPage() {
         <h1>Create an Opportunity</h1>
         <p className={styles.subtitle}>Find musicians for a gig, a project, a jam session or a sub.</p>
       </header>
-      <OpportunityForm today={todayLocal()} onSubmit={publish} />
+      <OpportunityForm now={now} onSubmit={publish} />
     </div>
   );
 }

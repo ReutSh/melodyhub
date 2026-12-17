@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { resetStore } from '../services/store';
+import { MOCK_NOW } from './demo';
 
 // Services simulate 300–700 ms of latency. Unit tests skip it (src/services/delay.test.ts tests it directly).
 vi.mock('../services/delay', () => ({
@@ -8,6 +10,11 @@ vi.mock('../services/delay', () => ({
   simulateWrite: () => Promise.resolve(),
   failureRate: () => 0,
 }));
+
+// Every test starts from the same demo data, seeded at a fixed "now" (specs/stage-1.md §14.2).
+beforeEach(() => {
+  resetStore(MOCK_NOW);
+});
 
 afterEach(() => {
   cleanup();

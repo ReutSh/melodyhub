@@ -4,14 +4,11 @@ import {
   formatEventWhen,
   formatMoney,
   formatParticipationFee,
-  formatTimeRange,
   isPastOpportunity,
   OPPORTUNITY_TYPE_CONFIG,
   OPPORTUNITY_TYPES,
-  parseLocalDate,
-  parseTime,
-  todayLocal,
 } from './opportunity';
+import { parseTime, zonedToUtc } from './time';
 
 describe('OPPORTUNITY_TYPE_CONFIG', () => {
   it('has the spec’s wording for every type', () => {
@@ -58,14 +55,6 @@ describe('money and pay', () => {
 });
 
 describe('dates and times', () => {
-  it('parseLocalDate accepts real calendar dates only', () => {
-    expect(parseLocalDate('2027-02-28')?.getDate()).toBe(28);
-    expect(parseLocalDate('2028-02-29')?.getDate()).toBe(29); // leap year
-    for (const bad of ['2027-02-29', '2027-02-30', '2027-13-01', '2027-1-5', 'tomorrow', '']) {
-      expect(parseLocalDate(bad), bad).toBeUndefined();
-    }
-  });
-
   it('parseTime accepts 24-hour HH:mm only', () => {
     expect(parseTime('00:00')).toBe(0);
     expect(parseTime('20:30')).toBe(1230);
@@ -73,29 +62,31 @@ describe('dates and times', () => {
     for (const bad of ['24:00', '7:30', '12:60', '8pm', '']) expect(parseTime(bad), bad).toBeUndefined();
   });
 
-  it('formatTimeRange shares AM/PM when both times are in the same half of the day', () => {
-    expect(formatTimeRange('20:00', '23:00')).toBe('8:00–11:00 PM');
-    expect(formatTimeRange('11:00', '14:30')).toBe('11:00 AM–2:30 PM');
-    expect(formatTimeRange('00:15')).toBe('12:15 AM');
-    expect(formatTimeRange('12:00')).toBe('12:00 PM');
+  const NY = 'America/New_York';
+  const show = {
+    startsAt: zonedToUtc('2027-01-09', '20:00', NY),
+    endsAt: zonedToUtc('2027-01-09', '23:00', NY),
+    timeZone: NY,
+    location: 'Blue Lantern Room, Brooklyn, NY',
+  };
+  const jan1 = { now: new Date('2027-01-01T12:00:00.000Z'), viewerZone: NY };
+
+  it('formatEventWhen shows the viewer’s time, the venue’s when it differs, or "Flexible dates"', () => {
+    expect(formatEventWhen(show, jan1)).toBe('Sat, Jan 9 · 8:00–11:00 PM');
+    expect(formatEventWhen(show, { ...jan1, now: new Date('2026-12-17T12:00:00.000Z') })).toBe('Sat, Jan 9, 2027 · 8:00–11:00 PM');
+    expect(formatEventWhen(show, { ...jan1, viewerZone: 'America/Chicago' })).toBe(
+      'Sat, Jan 9 · 7:00–10:00 PM your time (8:00–11:00 PM in New York)',
+    );
+    // Remote: no venue clock.
+    expect(formatEventWhen({ ...show, location: 'Remote' }, { ...jan1, viewerZone: 'America/Chicago' })).toBe('Sat, Jan 9 · 7:00–10:00 PM');
+    expect(formatEventWhen({ location: 'Remote' }, jan1)).toBe('Flexible dates');
   });
 
-  it('formatEventWhen', () => {
-    expect(formatEventWhen({ eventDate: '2027-01-09', startTime: '20:00', endTime: '23:00' }, '2027-01-01')).toBe('Sat, Jan 9 · 8:00–11:00 PM');
-    expect(formatEventWhen({ eventDate: '2027-01-09', startTime: '20:00' }, '2026-12-17')).toBe('Sat, Jan 9, 2027 · 8:00 PM');
-    expect(formatEventWhen({ eventDate: '2027-03-12' }, '2027-01-01')).toBe('Fri, Mar 12');
-    expect(formatEventWhen({}, '2027-01-01')).toBe('Flexible dates');
-  });
-
-  it('todayLocal uses the local calendar date', () => {
-    expect(todayLocal(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05');
-    expect(todayLocal(new Date(2027, 11, 31, 0, 1))).toBe('2027-12-31');
-  });
-
-  it('isPastOpportunity: only dated events before today', () => {
-    expect(isPastOpportunity({ eventDate: '2027-01-08' }, '2027-01-09')).toBe(true);
-    expect(isPastOpportunity({ eventDate: '2027-01-09' }, '2027-01-09')).toBe(false);
-    expect(isPastOpportunity({}, '2030-01-01')).toBe(false);
-    expect(isPastOpportunity({ eventDate: '' }, '2030-01-01')).toBe(false);
+  it('isPastOpportunity: only dated events whose day, in the viewer’s zone, is before today', () => {
+    const on = (iso: string) => ({ now: new Date(iso), viewerZone: NY });
+    expect(isPastOpportunity(show, on('2027-01-10T17:00:00.000Z'))).toBe(true);
+    // Later the same evening it's still "today", even after it ended.
+    expect(isPastOpportunity(show, on('2027-01-10T04:30:00.000Z'))).toBe(false);
+    expect(isPastOpportunity({}, on('2030-01-01T00:00:00.000Z'))).toBe(false);
   });
 });

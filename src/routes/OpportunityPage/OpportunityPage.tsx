@@ -6,9 +6,10 @@ import { Icon } from '../../components/Icon';
 import { OpportunityCard } from '../../components/OpportunityCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { CURRENT_USER_ID, getOpportunityById, setOpportunityInterest } from '../../services';
+import { getOpportunityById, setOpportunityInterest } from '../../services';
 import { readFrom } from '../../utils/navigation';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './OpportunityPage.module.css';
@@ -28,6 +29,7 @@ export function OpportunityPage() {
 }
 
 function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
+  const currentUserId = useCurrentUserId();
   const location = useLocation();
   const navigate = useNavigate();
   const loadOpportunity = useCallback(() => getOpportunityById(opportunityId), [opportunityId]);
@@ -85,7 +87,7 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
           <OpportunityCard
             opportunity={opportunity}
             variant="full"
-            currentUserId={CURRENT_USER_ID}
+            currentUserId={currentUserId}
             onInterestChange={setOpportunityInterest}
             headingRef={headingRef}
           />

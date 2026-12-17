@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { comments } from './comments';
-import { likes } from './likes';
+import { seedDemoData } from '../services/demo/seed';
+import { utcToZonedParts } from '../utils/time';
 import { mediaAttachments } from './media';
-import { posts } from './posts';
-import { shares } from './shares';
-import { users } from './users';
+
+const NOW = new Date('2027-01-05T12:00:00.000Z');
+const { users, posts, comments, likes, shares, opportunities, opportunityInterests } = seedDemoData(NOW);
 
 // Quantity and consistency requirements from specs/stage-1.md §6.
 describe('mock data', () => {
@@ -132,5 +132,65 @@ describe('mock data', () => {
         expect([...dates].sort(), post.id).toEqual(dates);
       }
     });
+  });
+});
+
+// specs/stage-1.md §14.2: mock files hold no fixed dates; every date is relative to "now".
+describe('relative mock dates', () => {
+  const LATER = new Date('2027-04-20T08:30:00.000Z');
+  const later = seedDemoData(LATER);
+  const shift = LATER.getTime() - NOW.getTime();
+  const pastRows = { users, posts, comments, likes, shares, opportunities, opportunityInterests };
+
+  it('puts everything that already happened before now, and every event after it', () => {
+    for (const [name, rows] of Object.entries(pastRows)) {
+      for (const row of rows) expect(Date.parse(row.createdAt), `${name} ${row.id}`).toBeLessThanOrEqual(NOW.getTime());
+    }
+    for (const opportunity of opportunities) {
+      if (opportunity.startsAt) expect(Date.parse(opportunity.startsAt), opportunity.id).toBeGreaterThan(NOW.getTime());
+    }
+  });
+
+  it('moves every creation time by exactly the difference between two "now"s', () => {
+    for (const [name, rows] of Object.entries(pastRows)) {
+      const moved = later[name as keyof typeof later];
+      rows.forEach((row, index) => {
+        expect(Date.parse(moved[index]?.createdAt ?? ''), `${name} ${row.id}`).toBe(Date.parse(row.createdAt) + shift);
+      });
+    }
+  });
+
+  it('keeps each event’s local time in its own zone, a whole number of days later', () => {
+    opportunities.forEach((opportunity, index) => {
+      const moved = later.opportunities[index];
+      if (!opportunity.startsAt || !opportunity.timeZone || !moved?.startsAt) {
+        expect(moved?.startsAt).toBeUndefined();
+        return;
+      }
+      const before = utcToZonedParts(opportunity.startsAt, opportunity.timeZone);
+      const after = utcToZonedParts(moved.startsAt, opportunity.timeZone);
+      expect(after.time, opportunity.id).toBe(before.time);
+      expect(after.date > before.date, opportunity.id).toBe(true);
+    });
+  });
+
+  it('includes both demo personas', () => {
+    expect(users.find((user) => user.id === 'u1')?.name).toBe('Lena Park');
+    expect(users.find((user) => user.id === 'u11')?.name).toBe('Marisol Vega');
+  });
+});
+
+describe('mock text that names a weekday', () => {
+  it('lands on that weekday where it happens, whatever "now" is', () => {
+    for (const now of [NOW, new Date('2027-04-20T08:30:00.000Z'), new Date('2027-07-04T23:59:00.000Z')]) {
+      const byId = new Map(seedDemoData(now).opportunities.map((o) => [o.id, o]));
+      const weekday = (id: string) => {
+        const o = byId.get(id);
+        if (!o?.startsAt || !o.timeZone) throw new Error(`${id} has no date`);
+        return new Date(`${utcToZonedParts(o.startsAt, o.timeZone).date}T00:00:00Z`).getUTCDay();
+      };
+      expect(weekday('o1'), 'o1: a Friday residency').toBe(5);
+      expect(weekday('o5'), 'o5: Monday metal jam').toBe(1);
+    }
   });
 });

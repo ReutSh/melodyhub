@@ -1,4 +1,5 @@
 import type { Compensation, Currency, Opportunity, OpportunityType, PaymentBasis } from '../types';
+import { formatWhen, todayIn, utcToZonedParts, viewerTimeZone } from './time';
 
 /** Every opportunity type, in the order the create form shows them. */
 export const OPPORTUNITY_TYPES: readonly OpportunityType[] = ['gig', 'collaboration', 'jam', 'replacement'];
@@ -94,68 +95,37 @@ export function formatParticipationFee(fee: { amount: number; currency: Currency
   return fee ? `Fee · ${formatMoney(fee.amount, fee.currency)}` : 'Free to join';
 }
 
-/** Today's local calendar date as 'YYYY-MM-DD'. */
-export function todayLocal(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+export interface WhenOptions {
+  now?: Date;
+  /** The viewer's zone; defaults to the browser's. */
+  viewerZone?: string;
 }
 
-/** A 'YYYY-MM-DD' string as a local Date at midnight, or undefined if it isn't a real calendar date. */
-export function parseLocalDate(value: string): Date | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return undefined;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(year, month - 1, day);
-  // Rejects dates like 2027-02-30, which Date silently rolls over.
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : undefined;
-}
-
-/** Minutes after midnight for 'HH:mm' (24-hour), or undefined if invalid. */
-export function parseTime(value: string): number | undefined {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : undefined;
-}
-
-function formatClock(minutes: number, withPeriod: boolean): string {
-  const hours24 = Math.floor(minutes / 60);
-  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-  const time = `${String(hours12)}:${String(minutes % 60).padStart(2, '0')}`;
-  return withPeriod ? `${time} ${hours24 < 12 ? 'AM' : 'PM'}` : time;
-}
-
-/** "8:00–11:00 PM", "11:00 AM–2:00 PM" or "8:00 PM". */
-export function formatTimeRange(startTime: string, endTime?: string): string {
-  const start = parseTime(startTime);
-  if (start === undefined) return '';
-  const end = endTime === undefined ? undefined : parseTime(endTime);
-  if (end === undefined) return formatClock(start, true);
-  const samePeriod = start < 720 === end < 720;
-  return `${formatClock(start, !samePeriod)}–${formatClock(end, true)}`;
-}
+/** Remote opportunities have no venue clock worth showing. */
+const isRemote = (location: string): boolean => location.trim().toLowerCase() === 'remote';
 
 /**
- * "Sat, Jan 9 · 8:00–11:00 PM", with the year when it isn't this year
- * ("Sat, Jan 9, 2027 · 8:00 PM"), or "Flexible dates" when there's no date.
+ * "Sat, Jan 9 · 8:00–11:00 PM" in the viewer's time zone, with the year when it isn't this year,
+ * plus the venue's local time when it's elsewhere (formatWhen), or "Flexible dates" when there's no date.
  */
 export function formatEventWhen(
-  opportunity: Pick<Opportunity, 'eventDate' | 'startTime' | 'endTime'>,
-  today = todayLocal(),
+  opportunity: Pick<Opportunity, 'startsAt' | 'endsAt' | 'timeZone' | 'location'>,
+  { now = new Date(), viewerZone = viewerTimeZone() }: WhenOptions = {},
 ): string {
-  const date = opportunity.eventDate ? parseLocalDate(opportunity.eventDate) : undefined;
-  if (!date) return 'Flexible dates';
-  const sameYear = opportunity.eventDate?.slice(0, 4) === today.slice(0, 4);
-  const day = date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
+  if (!opportunity.startsAt) return 'Flexible dates';
+  return formatWhen(opportunity.startsAt, opportunity.endsAt, {
+    viewerZone,
+    eventZone: opportunity.timeZone,
+    showEventZone: !isRemote(opportunity.location),
+    now,
   });
-  const time = opportunity.startTime ? formatTimeRange(opportunity.startTime, opportunity.endTime) : '';
-  return time ? `${day} · ${time}` : day;
 }
 
-/** True when the event date is before today (local). Opportunities without a date never pass. */
-export function isPastOpportunity(opportunity: Pick<Opportunity, 'eventDate'>, today = todayLocal()): boolean {
-  const { eventDate } = opportunity;
-  return eventDate !== undefined && eventDate !== '' && eventDate < today;
+/** True when the event's date is before today, both in the viewer's zone. Opportunities without a date never pass. */
+export function isPastOpportunity(
+  opportunity: Pick<Opportunity, 'startsAt'>,
+  { now = new Date(), viewerZone = viewerTimeZone() }: WhenOptions = {},
+): boolean {
+  const { startsAt } = opportunity;
+  return startsAt !== undefined && utcToZonedParts(startsAt, viewerZone).date < todayIn(viewerZone, now);
 }

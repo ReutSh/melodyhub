@@ -19,7 +19,7 @@ export interface UnpaidCompensation {
 export type Compensation = PaidCompensation | UnpaidCompensation;
 
 export type ContactMethod =
-  /** "Message me on MelodyHub" (messaging arrives in Stage 3). */
+  /** "Message me on MelodyHub" (messaging arrives with specs/stage-1.md §14). */
   | { method: 'message' }
   | { method: 'email'; value: string }
   | { method: 'phone'; value: string };
@@ -31,12 +31,12 @@ interface OpportunityBase {
   title: string;
   /** 20–2000 characters. */
   description: string;
-  /** Local calendar date, 'YYYY-MM-DD'. */
-  eventDate?: string;
-  /** 'HH:mm', 24-hour. */
-  startTime?: string;
-  /** 'HH:mm'; after startTime. */
-  endTime?: string;
+  /** When it starts: a UTC ISO-8601 instant (specs/product.md §16). */
+  startsAt?: string;
+  /** When it ends, UTC; after startsAt, on the same local day. */
+  endsAt?: string;
+  /** The IANA time zone where it happens, e.g. 'America/New_York'. Set whenever startsAt is. */
+  timeZone?: string;
   /** Venue and city, or "Remote". */
   location: string;
   /** Whole number, 1–50. */
@@ -50,8 +50,8 @@ interface OpportunityBase {
 
 export interface GigOpportunity extends OpportunityBase {
   type: 'gig';
-  eventDate: string;
-  startTime: string;
+  startsAt: string;
+  timeZone: string;
   compensation: Compensation;
 }
 
@@ -63,8 +63,8 @@ export interface CollaborationOpportunity extends OpportunityBase {
 
 export interface JamOpportunity extends OpportunityBase {
   type: 'jam';
-  eventDate: string;
-  startTime: string;
+  startsAt: string;
+  timeZone: string;
   genres: string[];
   /** Cost to join, if any. */
   participationFee?: { amount: number; currency: Currency };
@@ -74,8 +74,8 @@ export interface JamOpportunity extends OpportunityBase {
 
 export interface ReplacementOpportunity extends OpportunityBase {
   type: 'replacement';
-  eventDate: string;
-  startTime: string;
+  startsAt: string;
+  timeZone: string;
   /** The instrument or role being replaced; `roles` is always `[replacedRole]`. */
   replacedRole: string;
   /** Set list, dress code, rehearsal, etc. (10–1000 characters). */
@@ -89,8 +89,24 @@ export type Opportunity = GigOpportunity | CollaborationOpportunity | JamOpportu
 /** Omit that keeps the union: applies Omit to each member separately. */
 export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-/** What createOpportunity accepts: everything except server-assigned fields. */
-export type OpportunityInput = DistributiveOmit<Opportunity, 'id' | 'authorId' | 'createdAt'>;
+/**
+ * When it happens, the way people enter it: a local date and times in `timeZone`.
+ * createOpportunity converts it to UTC `startsAt` / `endsAt`.
+ */
+export interface LocalSchedule {
+  /** 'YYYY-MM-DD' in `timeZone`. */
+  eventDate?: string;
+  /** 'HH:mm', 24-hour. */
+  startTime?: string;
+  /** 'HH:mm'; after startTime. */
+  endTime?: string;
+  /** IANA zone; required with a date. */
+  timeZone?: string;
+}
+
+/** What createOpportunity accepts: everything except server-assigned fields, with the time entered locally. */
+export type OpportunityInput = DistributiveOmit<Opportunity, 'id' | 'authorId' | 'createdAt' | 'startsAt' | 'endsAt' | 'timeZone'> &
+  LocalSchedule;
 
 /** Someone saying "I'm interested" (or applying, or joining) on an opportunity. */
 export interface OpportunityInterest {

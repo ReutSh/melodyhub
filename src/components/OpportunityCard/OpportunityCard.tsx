@@ -11,7 +11,6 @@ import {
   formatParticipationFee,
   isPastOpportunity,
   OPPORTUNITY_TYPE_CONFIG,
-  todayLocal,
 } from '../../utils/opportunity';
 import { Avatar } from '../Avatar';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
@@ -30,8 +29,10 @@ export interface OpportunityCardProps {
   onInterestChange: (opportunityId: string, interested: boolean) => Promise<{ interested: boolean; count: number }>;
   /** The full variant's title is the page's h1; the page moves focus to it after publishing. */
   headingRef?: Ref<HTMLHeadingElement>;
-  /** Local 'YYYY-MM-DD'; decides whether the date has passed. Defaults to today. */
-  today?: string;
+  /** Decides whether the date has passed. Defaults to now. */
+  now?: Date;
+  /** The zone times are shown in. Defaults to the browser's. */
+  viewerZone?: string;
 }
 
 /** What the people needed are called, per type: "2 musicians", "1 replacement". */
@@ -103,14 +104,14 @@ function Contact({ contact, name, canRespond }: { contact: ContactMethod; name: 
 }
 
 /** A musician opportunity: a gig, collaboration, jam session or replacement (specs/stage-1-improvements.md §8.4). */
-export function OpportunityCard({ opportunity, variant, currentUserId, onInterestChange, headingRef, today = todayLocal() }: OpportunityCardProps) {
+export function OpportunityCard({ opportunity, variant, currentUserId, onInterestChange, headingRef, now, viewerZone }: OpportunityCardProps) {
   const titleId = useId();
   const fromState = useFromState();
   const compact = variant === 'compact';
   const config = OPPORTUNITY_TYPE_CONFIG[opportunity.type];
   const path = `/opportunities/${opportunity.id}`;
   const profilePath = `/users/${opportunity.author.id}`;
-  const past = isPastOpportunity(opportunity, today);
+  const past = isPastOpportunity(opportunity, { now, viewerZone });
   const own = opportunity.author.id === currentUserId;
   const Heading = compact ? 'h2' : 'h1';
 
@@ -155,7 +156,7 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
         <dl className={styles.facts}>
           {opportunity.type === 'replacement' && pay}
           <Fact icon="calendar" label="When">
-            {formatEventWhen(opportunity, today)}
+            {formatEventWhen(opportunity, { now, viewerZone })}
           </Fact>
           <Fact icon="pin" label="Where">
             {opportunity.location}

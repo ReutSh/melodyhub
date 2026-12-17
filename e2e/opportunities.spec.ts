@@ -4,7 +4,10 @@ import { axeViolations, expect, hasHorizontalScroll, test, waitForScreen } from 
 
 // Musician Opportunities (specs/stage-1-improvements.md §8).
 
-/** A fixed "now", so dates in the form and the "Date passed" badge don't depend on the real date. */
+/**
+ * A fixed "now", so dates in the form and the "Date passed" badge don't depend on the real date.
+ * The demo data is seeded on the first visit, with dates relative to this (specs/stage-1.md §14.2).
+ */
 const NOW = new Date('2027-01-05T10:00:00');
 
 const backLink = (page: Page) => page.getByRole('link', { name: /^Back to / });
@@ -19,7 +22,7 @@ test.describe('in the feed', () => {
   test('opportunity cards open their page; the call to action and author link don’t', async ({ page }) => {
     await page.goto('/feed');
     await waitForScreen(page);
-    const card = page.getByRole('article', { name: 'Sub drummer for two shows in February' });
+    const card = page.getByRole('article', { name: 'Sub drummer for two UK club shows' });
     await expect(card.getByText('Replacement', { exact: true })).toBeVisible();
 
     const cta = card.getByRole('button', { name: 'Apply to sub' });
@@ -32,15 +35,20 @@ test.describe('in the feed', () => {
     if (!box) throw new Error('no card');
     await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
     await expect(page).toHaveURL(/\/opportunities\/o7$/);
-    await expect(page).toHaveTitle(/^Sub drummer for two shows in February/);
+    await expect(page).toHaveTitle(/^Sub drummer for two UK club shows/);
     await expect(backLink(page)).toHaveText('Back to the feed');
     // The response was saved: the page shows it too.
     await expect(page.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('after the event date: a "Date passed" badge, and no button', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2027-01-12T10:00:00'));
+    // Seeded on Jan 5, o5 (the Monday jam in Berlin) is on the first Monday at least 26 days later:
+    // Feb 1. Come back on Feb 2: the saved demo keeps its dates, so the jam is now in the past.
     await page.goto('/opportunities/o5');
+    await waitForScreen(page);
+    await expect(page.getByText('Date passed')).toHaveCount(0);
+    await page.clock.setFixedTime(new Date('2027-02-02T10:00:00'));
+    await page.reload();
     await waitForScreen(page);
     await expect(page.getByText('Date passed')).toBeVisible();
     await expect(page.getByText('This date has passed · 3 interested')).toBeVisible();

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as delayModule from './delay';
-import { CURRENT_USER_ID, getFeed, getPostById, setPostLiked, setPostShared } from '.';
+import { DEFAULT_USER_ID, getFeed, getPostById, setPostLiked, setPostShared } from '.';
 import { postsOf } from '../test/feed';
 import { resetStore, store } from './store';
 
@@ -83,12 +83,12 @@ describe('write services', () => {
   });
 
   it('removing your own share is allowed even when sharing is off', async () => {
-    store.shares.push({ id: 's-x', postId: 'p2', userId: CURRENT_USER_ID, createdAt: '2026-12-16T10:00:00.000Z' });
+    store.shares.push({ id: 's-x', postId: 'p2', userId: DEFAULT_USER_ID, createdAt: '2026-12-16T10:00:00.000Z' });
     await expect(setPostShared('p2', false)).resolves.toMatchObject({ shared: false });
   });
 
   it('records changes as the current user', async () => {
     await setPostLiked('p6', true);
-    expect(store.likes.some((like) => like.postId === 'p6' && like.userId === CURRENT_USER_ID)).toBe(true);
+    expect(store.likes.some((like) => like.postId === 'p6' && like.userId === DEFAULT_USER_ID)).toBe(true);
   });
 });

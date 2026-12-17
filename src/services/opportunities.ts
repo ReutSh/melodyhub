@@ -1,16 +1,15 @@
-import { users } from '../mocks/users';
 import type { Opportunity, OpportunityInput, OpportunityWithDetails, User } from '../types';
-import { todayLocal } from '../utils/opportunity';
 import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
+import { zonedToUtc } from '../utils/time';
 import { delay, simulateWrite } from './delay';
 import { setMembership } from './membership';
-import { store } from './store';
-import { CURRENT_USER_ID } from './users';
+import { getCurrentUserId } from './session';
+import { saveStore, store } from './store';
 
 const byNewest = (a: Opportunity, b: Opportunity): number => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
 function findUser(userId: string): User {
-  const user = users.find((candidate) => candidate.id === userId);
+  const user = store.users.find((candidate) => candidate.id === userId);
   if (!user) throw new Error(`User ${userId} is missing from the mock data`);
   return user;
 }
@@ -28,7 +27,7 @@ function toOpportunityWithDetails(opportunity: Opportunity): OpportunityWithDeta
     ...opportunity,
     author: findUser(opportunity.authorId),
     interestedCount: interests.length,
-    interestedByCurrentUser: interests.some((interest) => interest.userId === CURRENT_USER_ID),
+    interestedByCurrentUser: interests.some((interest) => interest.userId === getCurrentUserId()),
   });
 }
 
@@ -70,6 +69,7 @@ function normalize(input: OpportunityInput): OpportunityInput {
     ...(optional(input.eventDate) ? { eventDate: optional(input.eventDate) } : {}),
     ...(optional(input.startTime) ? { startTime: optional(input.startTime) } : {}),
     ...(optional(input.endTime) ? { endTime: optional(input.endTime) } : {}),
+    ...(optional(input.timeZone) ? { timeZone: optional(input.timeZone) } : {}),
   };
   // Required dates stay strings ('' if missing), so validation reports them.
   const eventDate = common.eventDate ?? '';
@@ -109,22 +109,36 @@ function normalize(input: OpportunityInput): OpportunityInput {
 /**
  * Publishes an opportunity as the current user. Validates like a server would, and rejects
  * with OpportunityValidationError (carrying the field errors) when the input is invalid.
+ * The local date and times are stored as UTC instants plus the zone (specs/product.md §16).
  */
-export async function createOpportunity(input: OpportunityInput, today = todayLocal()): Promise<OpportunityWithDetails> {
+export async function createOpportunity(input: OpportunityInput, now: Date = new Date()): Promise<OpportunityWithDetails> {
+  const authorId = getCurrentUserId();
   await simulateWrite();
   const normalized = normalize(input);
-  const errors = validateOpportunityInput(normalized, today);
+  const errors = validateOpportunityInput(normalized, now);
   if (Object.keys(errors).length > 0) {
     throw new OpportunityValidationError(errors);
   }
+  const { eventDate, startTime, endTime, timeZone, ...fields } = normalized;
+  // Validation guarantees a zone and a start time with every date, and a date for each dated type.
+  const schedule =
+    eventDate && startTime && timeZone
+      ? {
+          startsAt: zonedToUtc(eventDate, startTime, timeZone),
+          ...(endTime ? { endsAt: zonedToUtc(eventDate, endTime, timeZone) } : {}),
+          timeZone,
+        }
+      : {};
   created += 1;
-  const opportunity: Opportunity = {
-    ...normalized,
+  const opportunity = {
+    ...fields,
+    ...schedule,
     id: `o-new-${Date.now().toString(36)}-${String(created)}`,
-    authorId: CURRENT_USER_ID,
+    authorId,
     createdAt: new Date().toISOString(),
-  };
+  } as Opportunity;
   store.opportunities.push(opportunity);
+  saveStore();
   return toOpportunityWithDetails(opportunity);
 }
 
@@ -138,7 +152,7 @@ export async function setOpportunityInterest(
   interested: boolean,
 ): Promise<{ interested: boolean; count: number }> {
   const opportunity = findOpportunity(id);
-  if (interested && opportunity.authorId === CURRENT_USER_ID) {
+  if (interested && opportunity.authorId === getCurrentUserId()) {
     await delay();
     throw new Error('You can’t respond to your own opportunity');
   }
@@ -147,7 +161,7 @@ export async function setOpportunityInterest(
     read: () => store.opportunityInterests,
     write: (rows) => (store.opportunityInterests = rows),
     isTarget: (interest) => interest.opportunityId === id,
-    make: () => ({ id: `oi-${id}-${CURRENT_USER_ID}`, opportunityId: id, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() }),
+    make: (userId) => ({ id: `oi-${id}-${userId}`, opportunityId: id, userId, createdAt: new Date().toISOString() }),
     on: interested,
   });
   return { interested: on, count };

@@ -93,8 +93,8 @@ test('rapid taps end on the last choice, without flicker once the saves finish',
   expect(history.slice(afterTaps)).toEqual([]);
   await page.reload();
   await waitForScreen(page);
-  // In-memory store: a reload resets it, as specified for Stage 1.
-  await expect(like).toHaveAttribute('aria-pressed', start ?? '');
+  // The demo is saved in the browser, so the result survives a reload (specs/stage-1.md §14.2).
+  await expect(like).toHaveAttribute('aria-pressed', end);
 });
 
 test.describe('when saving fails', () => {
