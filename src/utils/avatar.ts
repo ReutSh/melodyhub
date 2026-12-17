@@ -18,7 +18,8 @@ export function getInitials(name: string): string {
   const first = words[0];
   if (first === undefined) return '';
   const last = words.length > 1 ? words[words.length - 1] : undefined;
-  return (firstGrapheme(first) + (last ? firstGrapheme(last) : '')).toLocaleUpperCase();
+  // A fixed locale, so initials don't depend on the visitor's language settings (e.g. Turkish dotted İ).
+  return (firstGrapheme(first) + (last ? firstGrapheme(last) : '')).toLocaleUpperCase('en');
 }
 
 /** A stable color index (0 to AVATAR_COLOR_COUNT - 1) for a name, so a user always gets the same color. */

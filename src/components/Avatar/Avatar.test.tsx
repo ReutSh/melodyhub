@@ -9,11 +9,37 @@ describe('Avatar', () => {
     expect(screen.getByRole('img', { name: 'Lena Park' })).toHaveAttribute('src', '/lena.jpg');
   });
 
-  it('shows initials when there is no photo, labelled with the name', () => {
-    renderWithRouter(<Avatar name="Maximiliana Konstantinopoulou-Vanderbilt" size="lg" label="Her profile photo" />);
-    const avatar = screen.getByRole('img', { name: 'Her profile photo' });
+  it('shows initials when there is no photo, labelled with the name by default', () => {
+    renderWithRouter(<Avatar name="Maximiliana Konstantinopoulou-Vanderbilt" size="lg" />);
+    const avatar = screen.getByRole('img', { name: 'Maximiliana Konstantinopoulou-Vanderbilt' });
     expect(avatar.tagName).toBe('SPAN');
     expect(avatar).toHaveTextContent('MK');
+  });
+
+  it('uses a custom label when given', () => {
+    renderWithRouter(<Avatar name="Lena Park" size="lg" label="Lena Park’s profile photo" />);
+    expect(screen.getByRole('img', { name: 'Lena Park’s profile photo' })).toHaveTextContent('LP');
+  });
+
+  it('when decorative without a link: an empty alt for a photo, a hidden span for initials', () => {
+    const photo = renderWithRouter(<Avatar name="Lena Park" src="/lena.jpg" size="md" decorative />);
+    const img = photo.container.querySelector('img');
+    expect(img).toHaveAttribute('alt', '');
+    expect(screen.queryByRole('img')).toBeNull();
+    photo.unmount();
+
+    const initials = renderWithRouter(<Avatar name="Lena Park" size="md" decorative />);
+    const span = initials.container.querySelector('span');
+    expect(span).toHaveAttribute('aria-hidden', 'true');
+    expect(span).not.toHaveAttribute('role');
+    expect(span).not.toHaveAttribute('aria-label');
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('treats an empty name with no label as decorative, so it never has an empty accessible name', () => {
+    const { container } = renderWithRouter(<Avatar name="" size="sm" />);
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(container.querySelector('span')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('switches to initials when the photo fails to load, and retries a new URL', () => {

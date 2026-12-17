@@ -109,6 +109,7 @@ describe('mock data', () => {
       expect(posts.filter((p) => p.authorId === 'u10')).toEqual([]);
       expect(comments.filter((c) => c.authorId === 'u10')).toEqual([]);
       expect(likes.filter((l) => l.userId === 'u10')).toEqual([]);
+      expect(shares.filter((s) => s.userId === 'u10')).toEqual([]);
     });
 
     it('has an 800+ character post with paragraphs, and one with a long unbroken URL', () => {

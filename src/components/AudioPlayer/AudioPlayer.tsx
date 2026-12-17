@@ -25,7 +25,9 @@ export function AudioPlayer({ src, title, posterUrl, durationSeconds, alt }: Aud
       )}
       <div className={styles.body}>
         <figcaption className={styles.caption}>
-          <span className={styles.title}>{title ?? 'Audio'}</span>
+          <span className={styles.title} title={title}>
+            {title ?? 'Audio'}
+          </span>
           <span className={styles.duration}>{formatDuration(durationSeconds)}</span>
         </figcaption>
         <audio className={styles.audio} src={src} controls preload="metadata" aria-label={alt}>

@@ -41,6 +41,22 @@ test('a long name wraps in the profile heading and truncates in one-line places,
   await expect(nameLink).toHaveAttribute('title', name);
   const truncated = await nameLink.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis');
   expect(truncated).toBe(true);
+
+  // The other one-line place: a comment's author name (the Collective comments first on p17, so it's in the feed preview).
+  await page.goto('/feed');
+  await waitForScreen(page);
+  const card = page.getByRole('article', { name: 'Maximiliana Konstantinopoulou-Vanderbilt' });
+  const commentName = card.locator('ul li').first().getByRole('link', { name });
+  await expect(commentName).toHaveAttribute('title', name);
+  expect(await commentName.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis')).toBe(true);
+});
+
+test('a long track title ends with an ellipsis and keeps the full title on hover', async ({ page }) => {
+  await page.goto('/posts/p18');
+  await waitForScreen(page);
+  const title = page.getByText(/^Nocturne for Twelve Horns/);
+  await expect(title).toHaveAttribute('title', /Unmixed\)$/);
+  expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });
 
 test('a post with 30+ comments: the feed previews 2, the post page lists all of them', async ({ page }) => {

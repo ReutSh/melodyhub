@@ -59,9 +59,9 @@ export interface User {
   id: string;
   name: string;
   handle: string;          // "@lena.keys"
-  avatarUrl: string;
-  coverUrl: string;
-  bio: string;
+  avatarUrl?: string; // optional since stage-1-improvements §3: initials are shown instead
+  coverUrl?: string;  // optional: a gradient is shown instead
+  bio?: string;       // optional: left out when missing
   instruments: string[];
   genres: string[];
   location?: string;

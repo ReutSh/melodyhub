@@ -25,7 +25,9 @@ export interface AvatarProps {
 const PIXELS = { sm: 32, md: 44, lg: 112 } as const;
 const COLOR_CLASSES = [styles.color1, styles.color2, styles.color3, styles.color4];
 
-export function Avatar({ name, src, size, decorative = false, label = name, to }: AvatarProps) {
+export function Avatar({ name, src, size, decorative: decorativeProp = false, label = name, to }: AvatarProps) {
+  // With nothing to announce (empty name, no label), hide it rather than give it an empty name.
+  const decorative = decorativeProp || label.trim() === '';
   // Remember which URL failed, so a new src is tried again.
   const [failedSrc, setFailedSrc] = useState<string>();
   const showPhoto = src !== undefined && src !== '' && src !== failedSrc;
