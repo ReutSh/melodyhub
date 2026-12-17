@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import type { OpportunityInput } from '../types';
+import { EMPTY_DRAFT, parseOpportunityDraft, parseTags, validateOpportunityInput } from './opportunityValidation';
+import type { OpportunityDraft } from './opportunityValidation';
+
+const TODAY = '2027-01-01';
+
+const base: OpportunityDraft = {
+  ...EMPTY_DRAFT,
+  title: 'Drummer for a Friday gig',
+  description: 'Two sets of soul covers in a small bar, charts provided.',
+  eventDate: '2027-01-15',
+  startTime: '20:00',
+  location: 'The Corner Bar, Austin',
+  musiciansNeeded: '1',
+  contactMethod: 'message',
+};
+
+const drafts: Record<'gig' | 'collaboration' | 'jam' | 'replacement', OpportunityDraft> = {
+  gig: { ...base, type: 'gig', roles: 'drums', paid: 'yes', amount: '150', currency: 'USD', basis: 'per-musician' },
+  collaboration: { ...base, type: 'collaboration', eventDate: '', startTime: '', location: 'Remote', roles: 'vocals', genres: 'soul', paid: 'no' },
+  jam: { ...base, type: 'jam', genres: 'blues', feeAmount: '5', feeCurrency: 'EUR' },
+  replacement: {
+    ...base,
+    type: 'replacement',
+    replacedRole: 'bass',
+    originalGigDetails: 'Two sets, charts in advance, black clothes.',
+    amount: '200',
+    currency: 'USD',
+    basis: 'flat-fee',
+  },
+};
+
+function errorsOf(draft: OpportunityDraft) {
+  const result = parseOpportunityDraft(draft, TODAY);
+  return result.ok ? {} : result.errors;
+}
+
+function inputOf(draft: OpportunityDraft): OpportunityInput {
+  const result = parseOpportunityDraft(draft, TODAY);
+  if (!result.ok) throw new Error(`invalid: ${JSON.stringify(result.errors)}`);
+  return result.input;
+}
+
+describe('parseOpportunityDraft: a valid draft of every type', () => {
+  it('gig', () => {
+    expect(inputOf(drafts.gig)).toMatchObject({
+      type: 'gig',
+      roles: ['drums'],
+      musiciansNeeded: 1,
+      compensation: { paid: true, amount: 150, currency: 'USD', basis: 'per-musician' },
+      contact: { method: 'message' },
+    });
+  });
+
+  it('collaboration: no date needed, unpaid', () => {
+    const input = inputOf(drafts.collaboration);
+    expect(input).toMatchObject({ type: 'collaboration', genres: ['soul'], compensation: { paid: false } });
+    expect(input).not.toHaveProperty('eventDate');
+  });
+
+  it('jam: never paid, optional fee, roles may be empty (all welcome)', () => {
+    expect(inputOf(drafts.jam)).toMatchObject({
+      type: 'jam',
+      roles: [],
+      compensation: { paid: false },
+      participationFee: { amount: 5, currency: 'EUR' },
+    });
+    expect(inputOf({ ...drafts.jam, feeAmount: '', feeCurrency: '' })).not.toHaveProperty('participationFee');
+  });
+
+  it('replacement: always paid, roles are the replaced role', () => {
+    expect(inputOf(drafts.replacement)).toMatchObject({
+      type: 'replacement',
+      replacedRole: 'bass',
+      roles: ['bass'],
+      compensation: { paid: true, amount: 200, currency: 'USD', basis: 'flat-fee' },
+    });
+  });
+});
+
+describe('parseOpportunityDraft: conditional fields', () => {
+  it('requires a type first', () => {
+    expect(errorsOf(EMPTY_DRAFT)).toEqual({ type: 'Choose a type of opportunity.' });
+  });
+
+  it('reads only the chosen type’s fields: values kept from another type are ignored', () => {
+    const switched: OpportunityDraft = { ...drafts.gig, type: 'jam', genres: 'funk', replacedRole: 'left over', originalGigDetails: 'x' };
+    const input = inputOf(switched);
+    expect(input).not.toHaveProperty('replacedRole');
+    expect(input.compensation).toEqual({ paid: false }); // a gig's pay isn't carried into a jam
+  });
+
+  it('hides pay amounts when unpaid: no amount, currency or basis is needed', () => {
+    expect(errorsOf({ ...drafts.gig, paid: 'no', amount: '', currency: '', basis: '' })).toEqual({});
+  });
+
+  it('requires the amount, currency and basis when paid', () => {
+    expect(errorsOf({ ...drafts.gig, amount: '', currency: '', basis: '' })).toEqual({
+      amount: 'Add the amount.',
+      currency: 'Choose a currency.',
+      basis: 'Choose how it’s paid.',
+    });
+  });
+
+  it('asks whether gigs and collaborations are paid', () => {
+    expect(errorsOf({ ...drafts.gig, paid: '' }).paid).toBe('Say whether it’s paid.');
+    expect(errorsOf({ ...drafts.collaboration, paid: '' }).paid).toBe('Say whether it’s paid.');
+  });
+
+  it('a replacement can’t be published without compensation', () => {
+    expect(errorsOf({ ...drafts.replacement, paid: 'no', amount: '', currency: '', basis: '' })).toMatchObject({
+      amount: 'Replacements are always paid: add the amount.',
+      currency: 'Choose a currency.',
+      basis: 'Choose how it’s paid.',
+    });
+  });
+
+  it('a collaboration time needs a date; an end time needs a start time', () => {
+    expect(errorsOf({ ...drafts.collaboration, startTime: '18:00' }).startTime).toBe('Add a date for this time, or clear the time.');
+    expect(errorsOf({ ...drafts.collaboration, endTime: '18:00' }).endTime).toBe('Add a start time first.');
+    expect(errorsOf({ ...drafts.collaboration, eventDate: '2027-02-01', startTime: '18:00' })).toEqual({});
+  });
+
+  it('contact details depend on the method', () => {
+    expect(errorsOf({ ...drafts.gig, contactMethod: '' }).contactMethod).toBe('Choose how people should contact you.');
+    expect(errorsOf({ ...drafts.gig, contactMethod: 'email', contactValue: '' }).contactValue).toBe('Add your email address.');
+    expect(errorsOf({ ...drafts.gig, contactMethod: 'phone', contactValue: '' }).contactValue).toBe('Add your phone number.');
+    expect(inputOf({ ...drafts.gig, contactMethod: 'email', contactValue: ' me@example.com ' }).contact).toEqual({
+      method: 'email',
+      value: 'me@example.com',
+    });
+  });
+});
+
+describe('validation rules', () => {
+  const field = (draft: OpportunityDraft, name: keyof OpportunityDraft) => errorsOf(draft)[name];
+
+  it('title 5–100 and description 20–2000 characters, trimmed', () => {
+    expect(field({ ...drafts.gig, title: '   ' }, 'title')).toBe('Add a title.');
+    expect(field({ ...drafts.replacement, originalGigDetails: '' }, 'originalGigDetails')).toBe('Add a description of the original gig.');
+    expect(field({ ...drafts.gig, title: ' Gig ' }, 'title')).toBe('Make the title at least 5 characters.');
+    expect(field({ ...drafts.gig, title: 'x'.repeat(101) }, 'title')).toBe('Keep the title to 100 characters or fewer.');
+    expect(field({ ...drafts.gig, title: 'x'.repeat(100) }, 'title')).toBeUndefined();
+    expect(field({ ...drafts.gig, description: 'Too short.' }, 'description')).toBe('Make the description at least 20 characters.');
+    expect(field({ ...drafts.gig, description: 'x'.repeat(2001) }, 'description')).toBe('Keep the description to 2000 characters or fewer.');
+  });
+
+  it('dates: required where the type needs one, real, and not in the past', () => {
+    expect(field({ ...drafts.gig, eventDate: '' }, 'eventDate')).toBe('Choose a date.');
+    expect(field({ ...drafts.gig, eventDate: '2027-02-30' }, 'eventDate')).toBe('Enter a real date.');
+    expect(field({ ...drafts.gig, eventDate: '2026-12-31' }, 'eventDate')).toBe('Choose today or a later date.');
+    expect(field({ ...drafts.gig, eventDate: TODAY }, 'eventDate')).toBeUndefined();
+  });
+
+  it('times: valid HH:mm, required where needed, end after start', () => {
+    expect(field({ ...drafts.jam, startTime: '' }, 'startTime')).toBe('Choose a start time.');
+    expect(field({ ...drafts.jam, startTime: '25:00' }, 'startTime')).toBe('Enter a valid start time.');
+    expect(field({ ...drafts.jam, endTime: '19:00' }, 'endTime')).toBe('The end time must be after the start time.');
+    expect(field({ ...drafts.jam, endTime: '20:00' }, 'endTime')).toBe('The end time must be after the start time.');
+    expect(field({ ...drafts.jam, endTime: '22:00' }, 'endTime')).toBeUndefined();
+  });
+
+  it('musicians needed: a whole number from 1 to 50', () => {
+    expect(field({ ...drafts.gig, musiciansNeeded: '' }, 'musiciansNeeded')).toBe('Enter how many musicians you need.');
+    for (const bad of ['0', '51', '1.5', 'two', '-3']) {
+      expect(field({ ...drafts.gig, musiciansNeeded: bad }, 'musiciansNeeded'), bad).toBe('Enter a whole number from 1 to 50.');
+    }
+    expect(field({ ...drafts.gig, musiciansNeeded: '50' }, 'musiciansNeeded')).toBeUndefined();
+  });
+
+  it('amounts: positive, up to 1,000,000, at most 2 decimals', () => {
+    expect(field({ ...drafts.gig, amount: '0' }, 'amount')).toBe('Enter an amount greater than 0.');
+    expect(field({ ...drafts.gig, amount: '1000000.01' }, 'amount')).toBe('Enter an amount up to 1,000,000.');
+    expect(field({ ...drafts.gig, amount: '10.555' }, 'amount')).toBe('Use at most 2 decimal places.');
+    expect(field({ ...drafts.gig, amount: '$10' }, 'amount')).toBe('Enter the amount as a number, like 250 or 99.50.');
+    expect(field({ ...drafts.gig, amount: '99.50' }, 'amount')).toBeUndefined();
+    expect(field({ ...drafts.jam, feeAmount: 'free' }, 'feeAmount')).toBe('Enter the fee as a number, like 10.');
+    expect(field({ ...drafts.jam, feeCurrency: '' }, 'feeCurrency')).toBe('Choose a currency.');
+  });
+
+  it('email and phone formats', () => {
+    for (const bad of ['me', 'me@', 'me@example', 'me @example.com']) {
+      expect(field({ ...drafts.gig, contactMethod: 'email', contactValue: bad }, 'contactValue'), bad).toBe(
+        'Enter an email address like name@example.com.',
+      );
+    }
+    for (const bad of ['123456', '+1 (555) 123-4567-8901-23', 'call me']) {
+      expect(field({ ...drafts.gig, contactMethod: 'phone', contactValue: bad }, 'contactValue'), bad).toBe(
+        'Enter a phone number with 7 to 15 digits.',
+      );
+    }
+    expect(field({ ...drafts.gig, contactMethod: 'phone', contactValue: '+44 161 555-0123' }, 'contactValue')).toBeUndefined();
+  });
+
+  it('role and genre minimums per type', () => {
+    expect(field({ ...drafts.gig, roles: ' , ' }, 'roles')).toBe('List at least one instrument or role.');
+    expect(field({ ...drafts.collaboration, roles: '' }, 'roles')).toBe('List at least one instrument or role.');
+    expect(field({ ...drafts.collaboration, genres: '' }, 'genres')).toBe('List at least one genre.');
+    expect(field({ ...drafts.jam, genres: '' }, 'genres')).toBe('List at least one genre.');
+    expect(field({ ...drafts.jam, roles: '' }, 'roles')).toBeUndefined();
+    expect(field({ ...drafts.replacement, replacedRole: '' }, 'replacedRole')).toBe('Say which instrument or role needs a sub.');
+    expect(field({ ...drafts.replacement, originalGigDetails: 'short' }, 'originalGigDetails')).toBe(
+      'Make the description of the original gig at least 10 characters.',
+    );
+    expect(field({ ...drafts.gig, roles: Array.from({ length: 21 }, (_, i) => `r${String(i)}`).join(',') }, 'roles')).toBe('List up to 20.');
+  });
+
+  it('location: required, with a hint for collaborations', () => {
+    expect(field({ ...drafts.gig, location: ' ' }, 'location')).toBe('Add a location.');
+    expect(field({ ...drafts.collaboration, location: '' }, 'location')).toBe('Add a location, or write “Remote”.');
+  });
+});
+
+describe('validateOpportunityInput (the server-side check)', () => {
+  it('accepts every valid parsed draft', () => {
+    for (const draft of Object.values(drafts)) {
+      expect(validateOpportunityInput(inputOf(draft), TODAY)).toEqual({});
+    }
+  });
+
+  it('rejects an unpaid replacement even if the type system is bypassed', () => {
+    const input = { ...inputOf(drafts.replacement), compensation: { paid: false } } as unknown as OpportunityInput;
+    expect(validateOpportunityInput(input, TODAY).amount).toBe('Replacements are always paid: add the amount.');
+  });
+
+  it('rejects an unknown type or contact method', () => {
+    expect(validateOpportunityInput({ ...inputOf(drafts.gig), type: 'party' } as unknown as OpportunityInput, TODAY)).toEqual({
+      type: 'Choose a type of opportunity.',
+    });
+    expect(
+      validateOpportunityInput({ ...inputOf(drafts.gig), contact: { method: 'fax' } } as unknown as OpportunityInput, TODAY).contactMethod,
+    ).toBe('Choose how people should contact you.');
+  });
+});
+
+describe('parseTags', () => {
+  it('splits on commas, trims, collapses spaces and drops empties and duplicates', () => {
+    expect(parseTags(' drums,  upright   bass ,, Drums, keys ')).toEqual(['drums', 'upright bass', 'keys']);
+    expect(parseTags('')).toEqual([]);
+  });
+});
