@@ -35,6 +35,7 @@ test('a gallery tile opens its post, and Back returns to the profile', async ({ 
 test('moving to another profile never shows the previous name', async ({ page }) => {
   await page.goto('/users/u7');
   await waitForScreen(page);
+  const previousName = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
@@ -45,8 +46,10 @@ test('moving to another profile never shows the previous name', async ({ page })
   const link = page.locator('[aria-labelledby=posts-title] article').first().locator('ul a[href^="/users/"]').filter({ hasText: /\w/ }).first();
   const name = (await link.innerText()).trim();
   const target = (await link.getAttribute('href')) ?? '';
+  expect(target).toMatch(/^\/users\/u\d+$/);
+  expect(target).not.toBe('/users/u7');
   await link.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
-  expect(seen.filter((entry) => entry.startsWith(`${target}|The Velvet Static`))).toEqual([]);
+  expect(seen.filter((entry) => entry.startsWith(`${target}|${previousName}`))).toEqual([]);
 });

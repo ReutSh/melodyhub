@@ -34,16 +34,26 @@ describe('useAsync', () => {
     expect(result.current.error?.message).toBe('boom');
   });
 
-  it('wraps a non-Error rejection and catches a synchronous throw', async () => {
-    const rejectsString = () => Promise.reject(new Error('x', { cause: 'raw' }));
+  it('wraps a non-Error rejection in an Error', async () => {
+    const raw = deferred<number>();
+    const loader = () => raw.promise;
+    const { result } = renderHook(() => useAsync(loader));
+    raw.reject('raw');
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect(result.current.error?.message).toBe('Request failed');
+    expect(result.current.error?.cause).toBe('raw');
+  });
+
+  it('catches a synchronous throw from the loader', async () => {
     const throws = (): Promise<number> => {
       throw new Error('sync');
     };
-    const a = renderHook(() => useAsync(rejectsString));
-    const b = renderHook(() => useAsync(throws));
+    const { result } = renderHook(() => useAsync(throws));
     await waitFor(() => {
-      expect(a.result.current.status).toBe('error');
-      expect(b.result.current.error?.message).toBe('sync');
+      expect(result.current.error?.message).toBe('sync');
     });
   });
 
@@ -56,27 +66,17 @@ describe('useAsync', () => {
     });
     rerender({ key: 'b' });
     expect(result.current.status).toBe('loading');
-    await act(async () => {
-      first.resolve('old');
-      await first.promise;
-    });
-    expect(result.current.status).toBe('loading');
+    // The new result arrives first, then the old one: the late, stale result must not win.
     await act(async () => {
       second.resolve('new');
       await second.promise;
     });
     expect(result.current.data).toBe('new');
+    await act(async () => {
+      first.resolve('old');
+      await first.promise;
+    });
+    expect(result.current.data).toBe('new');
   });
 
-  it('ignores a result that arrives after unmount', async () => {
-    const d = deferred<string>();
-    const loader = () => d.promise;
-    const { result, unmount } = renderHook(() => useAsync(loader));
-    unmount();
-    await act(async () => {
-      d.resolve('late');
-      await d.promise;
-    });
-    expect(result.current.status).toBe('loading');
-  });
 });

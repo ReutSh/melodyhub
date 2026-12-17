@@ -39,16 +39,24 @@ test('every Tab stop on the feed has a visible focus ring and is not under the t
   expect(problems).toEqual([]);
 });
 
-test('with reduced motion, nothing animates', async ({ page }) => {
+test('with reduced motion, nothing animates, including the loading skeleton', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
   await page.goto('/feed');
+  const countMoving = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('*')].filter((el) => {
+          const style = getComputedStyle(el);
+          return parseFloat(style.animationDuration) > 0.001 || parseFloat(style.transitionDuration) > 0.001;
+        }).length,
+    );
+  const skeleton = page.getByRole('status').filter({ hasText: 'Loading the feed' });
+  await expect(skeleton).toBeVisible();
+  const animated = await skeleton.evaluate((el) => [...el.querySelectorAll('*')].some((child) => getComputedStyle(child).animationName !== 'none'));
+  expect(animated, 'the skeleton has a shimmer animation to switch off').toBe(true);
+  expect(await countMoving()).toBe(0);
+  await page.clock.runFor(700);
   await waitForScreen(page);
-  const moving = await page.evaluate(
-    () =>
-      [...document.querySelectorAll('*')].filter((el) => {
-        const style = getComputedStyle(el);
-        return parseFloat(style.animationDuration) > 0.001 || parseFloat(style.transitionDuration) > 0.001;
-      }).length,
-  );
-  expect(moving).toBe(0);
+  expect(await countMoving()).toBe(0);
 });
