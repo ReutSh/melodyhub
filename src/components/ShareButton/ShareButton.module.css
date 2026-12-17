@@ -2,7 +2,6 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
 }
 
 .button {
@@ -19,6 +18,39 @@
   background: none;
   border: 0;
   border-radius: var(--radius-full);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+.shared {
+  color: var(--color-brand);
+}
+
+.icon {
+  display: inline-flex;
+}
+
+/* The share icon turns into a check with a short pop. */
+.pop {
+  animation: pop var(--duration-slow) var(--easing-emphasized);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+
+  60% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (hover: hover) {
@@ -75,11 +107,25 @@
   opacity: 0;
 }
 
-.note {
-  font-size: var(--font-size-xs);
-  color: var(--color-accent-text);
+/* Not positioned: the status message is placed against PostCard's action row instead. */
+.toggleWrapper {
+  display: inline-flex;
+  align-items: center;
 }
 
-.note:empty {
-  display: none;
+/* Positioned against the nearest positioned ancestor (PostCard's action row), so buttons never shift. */
+.message {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  z-index: 2;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
 }

@@ -10,7 +10,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { CURRENT_USER_ID, getPostsByUser, getUserById, getUserMedia } from '../../services';
+import { CURRENT_USER_ID, getPostsByUser, getUserById, getUserMedia, setPostLiked, setPostShared } from '../../services';
 import type { User } from '../../types';
 import { cx } from '../../utils/cx';
 import { formatMonthYear } from '../../utils/format';
@@ -81,7 +81,7 @@ export function ProfilePage() {
             <ol className={styles.posts} role="list" aria-label={`Posts by ${user.name}, newest first`}>
               {posts.map((post) => (
                 <li key={post.id}>
-                  <PostCard post={post} variant="compact" />
+                  <PostCard post={post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />
                 </li>
               ))}
             </ol>

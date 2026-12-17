@@ -17,9 +17,13 @@ export interface PostCardProps {
   post: PostWithDetails;
   /** 'compact' (feed, profile): the whole card opens the post. 'full' (post page): all comments. */
   variant: 'compact' | 'full';
+  /** Saves a like; the screen passes the service function (components never import services). */
+  onLikeChange: (postId: string, liked: boolean) => Promise<{ liked: boolean; count: number }>;
+  /** Saves a share. */
+  onShareChange: (postId: string, shared: boolean) => Promise<{ shared: boolean; count: number }>;
 }
 
-export function PostCard({ post, variant }: PostCardProps) {
+export function PostCard({ post, variant, onLikeChange, onShareChange }: PostCardProps) {
   const nameId = useId();
   // Tells the post page where its Back link should return to.
   const fromState = useFromState();
@@ -62,8 +66,17 @@ export function PostCard({ post, variant }: PostCardProps) {
       )}
 
       <div className={styles.actions}>
-        <LikeButton count={post.likeCount} />
-        <ShareButton count={post.shareCount} canShare={post.canShare} />
+        <LikeButton
+          liked={post.likedByCurrentUser}
+          count={post.likeCount}
+          onChange={(liked) => onLikeChange(post.id, liked)}
+        />
+        <ShareButton
+          shared={post.sharedByCurrentUser}
+          count={post.shareCount}
+          canShare={post.canShare}
+          onChange={(shared) => onShareChange(post.id, shared)}
+        />
         {compact ? (
           <Link to={postPath} state={fromState} className={styles.commentCount}>
             <Icon name="comment" />

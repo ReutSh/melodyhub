@@ -14,4 +14,6 @@ export interface PostWithDetails extends Post {
   comments: CommentWithAuthor[];
   /** Computed by the service from `sharingOverride` and `author.allowSharing`. */
   canShare: boolean;
+  likedByCurrentUser: boolean;
+  sharedByCurrentUser: boolean;
 }

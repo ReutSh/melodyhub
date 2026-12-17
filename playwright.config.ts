@@ -1,7 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
-// A port only the tests use, so a manual `npm run preview` (4173) is never tested by mistake.
+// Ports only the tests use, so a manual `npm run preview` (4173) is never tested by mistake.
 const PORT = 4174;
+/** A second build where every save fails (VITE_SIMULATE_FAILURE_RATE=1), for rollback tests. */
+export const FAILING_PORT = 4175;
 
 /**
  * Browser tests (npm run test:e2e) against the production build.
@@ -18,10 +20,21 @@ export default defineConfig({
     viewport: { width: 375, height: 812 },
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${String(PORT)} --strictPort`,
-    url: `http://localhost:${String(PORT)}/feed`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run preview -- --port ${String(PORT)} --strictPort`,
+      url: `http://localhost:${String(PORT)}/feed`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      // Vite only (no tsc), into its own folder, so the two builds never touch the same files.
+      // --bypass-lock: Vite otherwise refuses a second preview of the same project.
+      command: `npx vite build --outDir dist-failing && npx vite preview --outDir dist-failing --port ${String(FAILING_PORT)} --strictPort --bypass-lock`,
+      url: `http://localhost:${String(FAILING_PORT)}/feed`,
+      env: { VITE_SIMULATE_FAILURE_RATE: '1' },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
 });

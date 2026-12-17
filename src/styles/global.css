@@ -63,6 +63,11 @@ button {
   cursor: pointer;
 }
 
+/* Press feedback: buttons give a little when pressed (not when aria-disabled). */
+button:not([aria-disabled='true']):active {
+  transform: scale(0.97);
+}
+
 h1,
 h2,
 h3,
@@ -118,5 +123,11 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* No movement at all: the press feedback scale is motion too. */
+  button:active,
+  a:active {
+    transform: none !important;
   }
 }

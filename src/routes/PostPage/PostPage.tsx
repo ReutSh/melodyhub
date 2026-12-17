@@ -7,7 +7,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getPostById } from '../../services';
+import { getPostById, setPostLiked, setPostShared } from '../../services';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './PostPage.module.css';
 
@@ -43,7 +43,7 @@ export function PostPage() {
         <h1 className="visually-hidden">{title}</h1>
 
         {post ? (
-          <PostCard post={post} variant="full" />
+          <PostCard post={post} variant="full" onLikeChange={setPostLiked} onShareChange={setPostShared} />
         ) : (
           <Skeleton variant="post" count={1} label="Loading the post…" />
         )}
