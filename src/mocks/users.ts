@@ -3,6 +3,8 @@ import type { User } from '../types';
 /**
  * Mock users. u1 is the fixed "current user" until auth arrives in Stage 2.
  * u3 and u5 have sharing disabled (specs/stage-1.md §6).
+ * u8–u10 are edge cases (specs/stage-1-improvements.md §3): very long names, no photo, no cover,
+ * no bio, no location, empty tag lists, and u10 a completely empty profile with no posts.
  */
 export const users: readonly User[] = [
   {
@@ -95,5 +97,39 @@ export const users: readonly User[] = [
     location: 'Manchester, UK',
     allowSharing: true,
     createdAt: '2025-02-14T20:00:00.000Z',
+  },
+  {
+    // Very long name, no photo, no cover, no location, no genres.
+    id: 'u8',
+    name: 'Maximiliana Konstantinopoulou-Vanderbilt',
+    handle: '@maximiliana.konstantinopoulou.vanderbilt',
+    bio: 'Cellist, arranger and occasional theremin enthusiast.\nI write long posts about practice. Sorry in advance.',
+    instruments: ['cello', 'theremin'],
+    genres: [],
+    allowSharing: true,
+    createdAt: '2025-08-03T10:00:00.000Z',
+  },
+  {
+    // Very long band name, no bio, no instruments.
+    id: 'u9',
+    name: 'The Extraordinarily Long-Winded Midnight Brass & Strings Collective',
+    handle: '@midnightbrassandstringscollective',
+    avatarUrl: 'https://i.pravatar.cc/300?img=60',
+    coverUrl: 'https://picsum.photos/seed/collective-cover/1200/400',
+    instruments: [],
+    genres: ['big band', 'chamber pop', 'film music'],
+    location: 'Tel Aviv-Yafo, Israel',
+    allowSharing: true,
+    createdAt: '2025-10-12T19:30:00.000Z',
+  },
+  {
+    // Completely empty profile: only the required fields, and no posts, comments or likes.
+    id: 'u10',
+    name: 'Noa',
+    handle: '@noa',
+    instruments: [],
+    genres: [],
+    allowSharing: false,
+    createdAt: '2026-12-01T08:00:00.000Z',
   },
 ];

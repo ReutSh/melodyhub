@@ -40,6 +40,12 @@
   --color-danger: #a33a2f;
   --color-focus: #46614f;
 
+  /* Color: initials avatars (each ≥ 4.5:1 against --color-on-brand; checked in src/utils/avatar.test.ts) */
+  --avatar-bg-1: #46614f; /* smoky green */
+  --avatar-bg-2: #7d5f28; /* deep gold */
+  --avatar-bg-3: #a33a2f; /* brick */
+  --avatar-bg-4: #3e5560; /* slate green */
+
   /* Color: overlays (badges on top of photos) */
   --color-overlay: rgb(37 48 42 / 0.8);
 

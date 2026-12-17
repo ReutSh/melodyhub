@@ -28,3 +28,50 @@
   display: inline-flex;
   border-radius: var(--radius-full);
 }
+
+/* Initials (or a person icon) when there's no photo. */
+.fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--color-on-brand);
+  user-select: none;
+}
+
+.fallback.sm {
+  font-size: var(--font-size-xs);
+}
+
+.fallback.md {
+  font-size: var(--font-size-md);
+}
+
+.fallback.lg {
+  font-size: var(--font-size-2xl);
+}
+
+.fallback svg {
+  width: 60%;
+  height: 60%;
+}
+
+.color1 {
+  background-color: var(--avatar-bg-1);
+}
+
+.color2 {
+  background-color: var(--avatar-bg-2);
+}
+
+.color3 {
+  background-color: var(--avatar-bg-3);
+}
+
+.color4 {
+  background-color: var(--avatar-bg-4);
+}

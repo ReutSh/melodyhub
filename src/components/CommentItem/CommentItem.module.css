@@ -6,6 +6,7 @@
 
 .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }
@@ -17,8 +18,17 @@
   column-gap: var(--space-2);
 }
 
+.meta > * {
+  min-width: 0;
+}
+
+/* One line: long names end with an ellipsis (the full name is in the link's title). */
 .name {
+  max-width: 100%;
+  overflow: hidden;
   font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: var(--font-weight-bold);
   color: var(--color-text);
   text-decoration: none;

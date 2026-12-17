@@ -3,9 +3,11 @@ export interface User {
   name: string;
   /** Unique handle including the leading "@", e.g. "@lena.keys". */
   handle: string;
-  avatarUrl: string;
-  coverUrl: string;
-  bio: string;
+  /** Optional: an initials avatar is shown when missing. */
+  avatarUrl?: string;
+  /** Optional: a gradient is shown when missing. */
+  coverUrl?: string;
+  bio?: string;
   instruments: string[];
   genres: string[];
   location?: string;

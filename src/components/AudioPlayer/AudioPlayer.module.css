@@ -43,6 +43,8 @@
 }
 
 .title {
+  /* min-width: 0 lets a long title shrink in the flex row and end with an ellipsis. */
+  min-width: 0;
   overflow: hidden;
   font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;

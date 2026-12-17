@@ -64,4 +64,56 @@ export const comments: readonly Comment[] = [
   // p16: Velvet Static, "Neon Rain"
   { id: 'c33', postId: 'p16', authorId: 'u3', text: 'That chorus is stuck in my head forever now.', createdAt: '2026-11-26T20:30:00.000Z' },
   { id: 'c34', postId: 'p16', authorId: 'u2', text: 'The fuzz on the guitar at 1:10 is perfect.', atSeconds: 70, createdAt: '2026-11-27T10:15:00.000Z' },
+
+  // p17: Maximiliana's long practice post, a long thread (edge case: 30+ comments)
+  ...longThread(),
+
+  // p18: the Collective's rehearsal
+  { id: 'c67', postId: 'p18', authorId: 'u8', text: 'Twelve horns?! Save me a seat at the next rehearsal.', createdAt: '2026-12-11T21:10:00.000Z' },
 ];
+
+/** 32 comments on p17, five minutes apart, oldest first. The long-named band comments first, so it shows in the feed preview. */
+function longThread(): Comment[] {
+  const thread: readonly (readonly [authorId: string, text: string])[] = [
+    ['u9', 'Point 3 is going on our rehearsal-room wall.'],
+    ['u5', 'Same experience with the Chaconne. Recording is brutal but honest.'],
+    ['u8', '@aiko.strings brutal is the word.'],
+    ['u1', 'One thing per session is such good advice. I always try to fix everything.'],
+    ['u4', 'Rests are music. As a drummer I feel personally addressed.'],
+    ['u6', 'For the Prelude chords: try rolling them from the bottom, slower than feels right.'],
+    ['u8', '@sam.folk thank you, trying that tonight.'],
+    ['u2', 'Can I sample the theremin Gigue when it happens?'],
+    ['u8', '@kofibeats only if you credit the theremin.'],
+    ['u3', 'Saving this whole post.'],
+    ['u7', 'We need a cellist for one song on the next record. Interested?'],
+    ['u8', '@velvetstatic very! Messaging you.'],
+    ['u9', 'Our string section agrees with every word.'],
+    ['u1', 'Half tempo with full-tempo intent is the hardest thing to teach.'],
+    ['u5', 'Which edition are you using?'],
+    ['u8', '@aiko.strings Bärenreiter, with too many pencil marks.'],
+    ['u4', 'Monday intonation, Tuesday bow speed: stealing this for drums. Monday ghost notes.'],
+    ['u6', 'The Sarabande shifts are the worst. Good luck!'],
+    ['u2', 'Recording yourself is the best and worst thing.'],
+    ['u3', 'Do you warm up with scales or with the piece?'],
+    ['u8', '@sofiasings scales first, always. Ten minutes.'],
+    ['u7', 'Theremin Gigue or it didn’t happen.'],
+    ['u9', 'Seconded. We’ll add a horn part.'],
+    ['u1', 'Looking forward to the Sarabande recording.'],
+    ['u5', 'Have you tried practicing the shifts without the bow?'],
+    ['u8', '@aiko.strings yes, ghost shifting helped a lot.'],
+    ['u4', '240 BPM Gigue when?'],
+    ['u8', '@dmitri.blastbeat never.'],
+    ['u6', 'This thread is a whole masterclass.'],
+    ['u2', 'Agreed, bookmarking.'],
+    ['u3', 'Thank you for writing this down.'],
+    ['u8', 'Thank you all! Recording coming next week.'],
+  ];
+  const start = Date.parse('2026-12-14T12:30:00.000Z');
+  return thread.map(([authorId, text], index) => ({
+    id: `c${String(35 + index)}`,
+    postId: 'p17',
+    authorId,
+    text,
+    createdAt: new Date(start + index * 5 * 60_000).toISOString(),
+  }));
+}

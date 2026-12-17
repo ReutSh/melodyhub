@@ -10,6 +10,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { CURRENT_USER_ID, getPostsByUser, getUserById, getUserMedia } from '../../services';
 import type { User } from '../../types';
+import { cx } from '../../utils/cx';
 import { formatMonthYear } from '../../utils/format';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './ProfilePage.module.css';
@@ -96,12 +97,17 @@ interface ProfileHeaderProps {
 function ProfileHeader({ user, isCurrentUser }: ProfileHeaderProps) {
   return (
     <header className={styles.header}>
-      {/* Decorative: the cover is a mood image, and the name and avatar identify the musician. */}
-      <img className={styles.cover} src={user.coverUrl} alt="" width={1200} height={400} />
+      {/* Decorative: the cover is a mood image, and the name and avatar identify the musician.
+          Without one, a soft gradient keeps the same shape. */}
+      {user.coverUrl ? (
+        <img className={styles.cover} src={user.coverUrl} alt="" width={1200} height={400} />
+      ) : (
+        <div className={cx(styles.cover, styles.coverFallback)} />
+      )}
 
       <div className={styles.identity}>
         <span className={styles.avatar}>
-          <Avatar src={user.avatarUrl} alt={`${user.name}’s profile photo`} size="lg" />
+          <Avatar name={user.name} src={user.avatarUrl} label={`${user.name}’s profile photo`} size="lg" />
         </span>
         <div className={styles.names}>
           <div className={styles.nameRow}>
@@ -114,7 +120,7 @@ function ProfileHeader({ user, isCurrentUser }: ProfileHeaderProps) {
 
       <div className={styles.about}>
         <div className={styles.intro}>
-          <p className={styles.bio}>{user.bio}</p>
+          {user.bio && <p className={styles.bio}>{user.bio}</p>}
           <ul className={styles.facts} role="list">
             {user.location && (
               <li>

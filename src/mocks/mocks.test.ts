@@ -73,4 +73,64 @@ describe('mock data', () => {
       if (media.type !== 'image') expect(media.durationSeconds).toBeGreaterThan(0);
     }
   });
+
+  // Edge cases from specs/stage-1-improvements.md §3.
+  describe('edge cases', () => {
+    const user = (id: string) => {
+      const found = users.find((u) => u.id === id);
+      if (!found) throw new Error(`missing ${id}`);
+      return found;
+    };
+
+    it('has very long names', () => {
+      expect(users.some((u) => u.name === 'Maximiliana Konstantinopoulou-Vanderbilt')).toBe(true);
+      expect(users.some((u) => u.name === 'The Extraordinarily Long-Winded Midnight Brass & Strings Collective')).toBe(true);
+    });
+
+    it('has at least 2 users without a photo, one of them long-named', () => {
+      const noPhoto = users.filter((u) => !u.avatarUrl);
+      expect(noPhoto.length).toBeGreaterThanOrEqual(2);
+      expect(noPhoto.some((u) => u.name.length > 30)).toBe(true);
+    });
+
+    it('has users without location, cover or bio, and with empty instruments or genres', () => {
+      expect(users.some((u) => !u.location)).toBe(true);
+      expect(users.some((u) => !u.coverUrl)).toBe(true);
+      expect(users.some((u) => !u.bio)).toBe(true);
+      expect(users.some((u) => u.instruments.length === 0)).toBe(true);
+      expect(users.some((u) => u.genres.length === 0)).toBe(true);
+    });
+
+    it('has a completely empty profile with no activity', () => {
+      const empty = user('u10');
+      expect(Object.keys(empty).sort()).toEqual(['allowSharing', 'createdAt', 'genres', 'handle', 'id', 'instruments', 'name']);
+      expect(empty.instruments).toEqual([]);
+      expect(empty.genres).toEqual([]);
+      expect(posts.filter((p) => p.authorId === 'u10')).toEqual([]);
+      expect(comments.filter((c) => c.authorId === 'u10')).toEqual([]);
+      expect(likes.filter((l) => l.userId === 'u10')).toEqual([]);
+      expect(shares.filter((s) => s.userId === 'u10')).toEqual([]);
+    });
+
+    it('has an 800+ character post with paragraphs, and one with a long unbroken URL', () => {
+      expect(posts.some((p) => p.text.length >= 800 && p.text.includes('\n\n'))).toBe(true);
+      expect(posts.some((p) => /https?:\/\/\S{80,}/.test(p.text))).toBe(true);
+    });
+
+    it('has posts with no comments and a post with 30+ comments', () => {
+      expect(posts.some((p) => p.commentCount === 0)).toBe(true);
+      expect(posts.some((p) => p.commentCount >= 30)).toBe(true);
+    });
+
+    it('has a media item with a long title', () => {
+      expect(mediaAttachments.some((m) => (m.title ?? '').length > 80)).toBe(true);
+    });
+
+    it('keeps comments oldest first within each post', () => {
+      for (const post of posts) {
+        const dates = comments.filter((c) => c.postId === post.id).map((c) => c.createdAt);
+        expect([...dates].sort(), post.id).toEqual(dates);
+      }
+    });
+  });
 });

@@ -20,6 +20,8 @@ const likedBy: Readonly<Record<string, { firstAt: string; userIds: readonly stri
   p14: { firstAt: '2026-11-30T16:00:00.000Z', userIds: ['u2', 'u6'] },
   p15: { firstAt: '2026-11-28T08:00:00.000Z', userIds: ['u1', 'u3'] },
   p16: { firstAt: '2026-11-26T19:30:00.000Z', userIds: ['u1', 'u2', 'u3', 'u4', 'u6'] },
+  p17: { firstAt: '2026-12-14T12:20:00.000Z', userIds: ['u1', 'u5', 'u9'] },
+  p18: { firstAt: '2026-12-11T20:30:00.000Z', userIds: ['u4', 'u7', 'u8'] },
 };
 
 export const likes: readonly Like[] = Object.entries(likedBy).flatMap(([postId, { firstAt, userIds }]) =>
