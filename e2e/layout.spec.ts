@@ -1,0 +1,30 @@
+import { expect, hasHorizontalScroll, test, waitForScreen } from './fixtures';
+
+const SCREENS = ['/feed', '/posts/p5', '/users/u5', '/users/u6', '/nope'];
+
+for (const width of [320, 375, 768, 1440]) {
+  test(`no horizontal scroll at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const url of SCREENS) {
+      await page.goto(url);
+      await waitForScreen(page);
+      expect(await hasHorizontalScroll(page), url).toBe(false);
+    }
+  });
+}
+
+test('the gallery has 2, 3 and 4 columns at 375, 768 and 1440px', async ({ page }) => {
+  for (const [width, columns] of [
+    [375, 2],
+    [768, 3],
+    [1440, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/users/u5');
+    await waitForScreen(page);
+    const count = await page
+      .locator('[aria-labelledby=media-title] ul')
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    expect(count, `${String(width)}px`).toBe(columns);
+  }
+});

@@ -14,12 +14,15 @@ MelodyHub is a social network for musicians. One responsive React + TypeScript s
 1. **Start from an up-to-date `main`**: `git switch main && git pull --ff-only`.
 2. **Create a branch**: `feature/<name>` for app work, using the names from the branch plan in `specs/stage-1.md` §12. Use `fix/<name>` for bug fixes and `docs/<name>` for docs-only changes. One branch per task.
 3. **Implement in small commits.** Each commit is one logical step and leaves the build working. Use the commit format in §4.
-4. **Run all three checks, and fix until they pass**:
+4. **Run the checks and tests, and fix until they pass**:
    ```bash
    npm run lint
    npm run typecheck
+   npm test            # unit and component tests (Vitest)
    npm run build
+   npm run test:e2e    # browser tests (Playwright, uses the installed Chrome)
    ```
+   New behavior gets tests: unit or component tests next to the code (`*.test.ts(x)`), and browser tests in `e2e/` for flows across screens.
 5. **Run the `code-reviewer` subagent** (`.claude/agents/code-reviewer.md`) on the branch:
    - Fix every **Must fix**.
    - Fix **Should fix** items, or explain in the PR why not.
@@ -27,7 +30,7 @@ MelodyHub is a social network for musicians. One responsive React + TypeScript s
 6. **Push and open a PR**: `git push -u origin <branch>`, then `gh pr create`. The PR body must have:
    - **What changed**: a bulleted summary.
    - **Spec mapping**: which sections and acceptance criteria of `specs/stage-1.md` this PR satisfies, each one checked off.
-   - **Checks**: lint, typecheck and build results, plus the reviewer outcome (what was fixed and what was deferred, with reasons).
+   - **Checks**: lint, typecheck, test, build and e2e results, plus the reviewer outcome (what was fixed and what was deferred, with reasons).
    - **How to verify**: routes to open and breakpoints to check.
 7. **Wait for the owner's approval before merging.** Never merge your own PR, never push to `main`, and never force-push a branch with an open PR without asking first.
 
@@ -118,3 +121,6 @@ src/
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run build` | Production build |
 | `npm run preview` | Serve the build (use it to check deep links and refresh) |
+| `npm test` | Unit and component tests (Vitest + Testing Library, jsdom) |
+| `npm run test:watch` | The same, re-running on change |
+| `npm run test:e2e` | Browser tests (Playwright) against a fresh production build. Uses the installed Google Chrome, so no browser download |

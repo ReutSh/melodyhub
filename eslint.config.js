@@ -61,9 +61,17 @@ export default defineConfig([
     },
   },
 
-  // Node-side config files.
+  // Tests may use mock data and services directly, as fixtures.
   {
-    files: ['vite.config.ts'],
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
+
+  // Node-side files: config and browser tests.
+  {
+    files: ['vite.config.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 ]);
