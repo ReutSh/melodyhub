@@ -13,10 +13,10 @@ export function CommentItem({ comment }: CommentItemProps) {
   const profilePath = `/users/${comment.author.id}`;
   return (
     <li className={styles.item}>
-      <Avatar src={comment.author.avatarUrl} alt="" size="sm" to={profilePath} />
+      <Avatar name={comment.author.name} src={comment.author.avatarUrl} size="sm" to={profilePath} decorative />
       <div className={styles.body}>
         <p className={styles.meta}>
-          <Link to={profilePath} className={styles.name}>
+          <Link to={profilePath} className={styles.name} title={comment.author.name}>
             {comment.author.name}
           </Link>
           <Timestamp iso={comment.createdAt} />

@@ -16,12 +16,14 @@ export function PostHeader({ author, createdAt, nameId }: PostHeaderProps) {
   const profilePath = `/users/${author.id}`;
   return (
     <header className={styles.header}>
-      <Avatar src={author.avatarUrl} alt="" size="md" to={profilePath} />
+      <Avatar name={author.name} src={author.avatarUrl} size="md" to={profilePath} decorative />
       <div className={styles.who}>
-        <Link to={profilePath} className={styles.name} id={nameId}>
+        <Link to={profilePath} className={styles.name} id={nameId} title={author.name}>
           {author.name}
         </Link>
-        <span className={styles.handle}>{author.handle}</span>
+        <span className={styles.handle} title={author.handle}>
+          {author.handle}
+        </span>
       </div>
       <Timestamp iso={createdAt} />
     </header>
