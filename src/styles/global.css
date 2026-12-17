@@ -71,11 +71,13 @@ h4 {
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-tight);
   letter-spacing: 0.01em;
-  overflow-wrap: break-word;
+  /* anywhere (not break-word): long words and URLs also shrink flex and grid items instead of overflowing. */
+  overflow-wrap: anywhere;
 }
 
 p {
-  overflow-wrap: break-word;
+  /* anywhere (not break-word): long words and URLs also shrink flex and grid items instead of overflowing. */
+  overflow-wrap: anywhere;
 }
 
 a {
