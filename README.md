@@ -29,6 +29,7 @@ The specs are the source of truth for what gets built.
 |---|---|
 | [`specs/product.md`](specs/product.md) | The whole product, all stages: vision, mobile strategy, screen map, routes, data model, sharing rules, roadmap |
 | [`specs/stage-1.md`](specs/stage-1.md) | What we build now: stack, routes, entities, mocks, services, components, branch plan, acceptance criteria |
+| [`specs/stage-1-improvements.md`](specs/stage-1-improvements.md) | The Stage 1 follow-up pass: edge-case data, fallback avatars, context-aware navigation, micro-animations, optimistic UI, musician opportunities and automated tests |
 | [`CLAUDE.md`](CLAUDE.md) | Standing instructions and the work cycle for the coding agent |
 
 ## Tech stack

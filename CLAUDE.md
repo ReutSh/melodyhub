@@ -4,7 +4,7 @@ MelodyHub is a social network for musicians. One responsive React + TypeScript s
 
 ## 1. Specs are the source of truth
 
-- **Before starting any task, read [`specs/product.md`](specs/product.md) and [`specs/stage-1.md`](specs/stage-1.md).**
+- **Before starting any task, read [`specs/product.md`](specs/product.md), [`specs/stage-1.md`](specs/stage-1.md) and [`specs/stage-1-improvements.md`](specs/stage-1-improvements.md)** (the follow-up pass, which wins where they differ).
 - Build what the spec says, no more and no less. Anything marked Stage 2+ is out of scope, even if it seems easy to add.
 - **If the code and the spec disagree, or the spec is unclear or silent: stop and ask the owner.** Don't guess, and don't drift quietly.
 - When a decision changes, update the spec and `README.md` **in the same PR** as the code that follows from it.
@@ -12,7 +12,7 @@ MelodyHub is a social network for musicians. One responsive React + TypeScript s
 ## 2. Work cycle (every task)
 
 1. **Start from an up-to-date `main`**: `git switch main && git pull --ff-only`.
-2. **Create a branch**: `feature/<name>` for app work, using the names from the branch plan in `specs/stage-1.md` §12. Use `fix/<name>` for bug fixes and `docs/<name>` for docs-only changes. One branch per task.
+2. **Create a branch**: `feature/<name>` for app work, using the names from the branch plans in `specs/stage-1.md` §12 and `specs/stage-1-improvements.md` §11. Use `fix/<name>` for bug fixes and `docs/<name>` for docs-only changes. One branch per task.
 3. **Implement in small commits.** Each commit is one logical step and leaves the build working. Use the commit format in §4.
 4. **Run the checks and tests, and fix until they pass**:
    ```bash
