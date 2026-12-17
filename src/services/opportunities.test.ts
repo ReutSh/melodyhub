@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../test/deferred';
 import { opportunities as mockOpportunities } from '../mocks/opportunities';
 import { users } from '../mocks/users';
 import { opportunitiesOf, postsOf } from '../test/feed';
@@ -31,6 +32,7 @@ async function opportunity(id: string) {
 
 afterEach(() => {
   resetStore();
+  vi.useRealTimers();
 });
 
 describe('mock opportunities', () => {
@@ -108,6 +110,9 @@ describe('getFeed', () => {
   });
 
   it('puts a newly created opportunity at the top', async () => {
+    // Pin the clock after every mock post and opportunity, so the result doesn't depend on today's date.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
     const created = await createOpportunity(validGig, TODAY);
     const [top] = await getFeed();
     expect(top).toEqual({ kind: 'opportunity', opportunity: created });
@@ -158,6 +163,25 @@ describe('createOpportunity', () => {
       compensation: { paid: true, amount: 1, currency: 'USD', basis: 'hourly' },
     } as unknown as OpportunityInput;
     expect(await createOpportunity(paidJam, TODAY)).toMatchObject({ roles: [], genres: ['blues'], compensation: { paid: false } });
+  });
+
+  it('stores what a server would: trimmed contact, no empty optional fields, only the type’s own fields', async () => {
+    const created = await createOpportunity(
+      {
+        ...validGig,
+        type: 'collaboration',
+        eventDate: '',
+        startTime: ' ',
+        genres: ['soul'],
+        participationFee: { amount: 5, currency: 'USD' },
+        contact: { method: 'email', value: '  me@example.com ' },
+      } as unknown as OpportunityInput,
+      TODAY,
+    );
+    expect(created.contact).toEqual({ method: 'email', value: 'me@example.com' });
+    expect(created).not.toHaveProperty('eventDate');
+    expect(created).not.toHaveProperty('startTime');
+    expect(created).not.toHaveProperty('participationFee');
   });
 
   it('rejects invalid input with field errors, and saves nothing', async () => {
@@ -228,6 +252,46 @@ describe('setOpportunityInterest', () => {
     expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: false, interestedCount: 0 });
     await expect(setOpportunityInterest('o5', false)).rejects.toThrow('offline');
     expect(await opportunity('o5')).toMatchObject({ interestedByCurrentUser: true, interestedCount: 3 });
+  });
+
+  it('overlapping saves: a failed older save doesn’t undo a newer one', async () => {
+    const first = deferred<undefined>();
+    const second = deferred<undefined>();
+    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const a = setOpportunityInterest('o2', true);
+    const b = setOpportunityInterest('o2', true);
+    first.reject(new Error('offline'));
+    await expect(a).rejects.toThrow('offline');
+    expect((await opportunity('o2')).interestedByCurrentUser).toBe(true); // b is still saving
+    second.resolve(undefined);
+    await expect(b).resolves.toEqual({ interested: true, count: 1 });
+    expect((await opportunity('o2')).interestedByCurrentUser).toBe(true);
+  });
+
+  it('overlapping saves that both fail end at the last confirmed state', async () => {
+    const first = deferred<undefined>();
+    const second = deferred<undefined>();
+    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const a = setOpportunityInterest('o2', true); // was not interested
+    const b = setOpportunityInterest('o2', false);
+    first.reject(new Error('offline'));
+    second.reject(new Error('offline'));
+    await expect(a).rejects.toThrow('offline');
+    await expect(b).rejects.toThrow('offline');
+    expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: false, interestedCount: 0 });
+  });
+
+  it('a failed newer save rolls back to what the older one confirmed', async () => {
+    const first = deferred<undefined>();
+    const second = deferred<undefined>();
+    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const a = setOpportunityInterest('o2', true);
+    const b = setOpportunityInterest('o2', false);
+    first.resolve(undefined);
+    await a;
+    second.reject(new Error('offline'));
+    await expect(b).rejects.toThrow('offline');
+    expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: true, interestedCount: 1 });
   });
 
   it('rejects responding to your own opportunity, or to one that doesn’t exist', async () => {

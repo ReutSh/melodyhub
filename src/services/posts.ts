@@ -2,7 +2,8 @@ import { comments } from '../mocks/comments';
 import { posts } from '../mocks/posts';
 import { users } from '../mocks/users';
 import type { CommentWithAuthor, MediaAttachment, Post, PostWithDetails, User } from '../types';
-import { delay, simulateWrite } from './delay';
+import { delay } from './delay';
+import { setMembership } from './membership';
 import { canShare } from './sharing';
 import { store } from './store';
 import { CURRENT_USER_ID } from './users';
@@ -50,22 +51,6 @@ function findPost(postId: string): Post {
   return post;
 }
 
-interface Row {
-  postId: string;
-  userId: string;
-}
-
-/**
- * Sets whether the current user has a row (a like or a share) on a post, and returns
- * whether they had one before, so a failed save can put it back.
- */
-function setMembership<T extends Row>(rows: T[], postId: string, on: boolean, make: () => T): { rows: T[]; wasOn: boolean } {
-  const mine = (row: Row) => row.postId === postId && row.userId === CURRENT_USER_ID;
-  const wasOn = rows.some(mine);
-  const others = rows.filter((row) => !mine(row));
-  return { rows: on ? [...others, make()] : others, wasOn };
-}
-
 /**
  * Likes or unlikes a post as the current user. Idempotent: liking twice keeps one like.
  * The store changes right away (so a page opened next already sees it) and is put back if
@@ -73,16 +58,15 @@ function setMembership<T extends Row>(rows: T[], postId: string, on: boolean, ma
  */
 export async function setPostLiked(postId: string, liked: boolean): Promise<{ liked: boolean; count: number }> {
   findPost(postId);
-  const makeLike = () => ({ id: `l-${postId}-${CURRENT_USER_ID}`, postId, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() });
-  const { rows, wasOn } = setMembership(store.likes, postId, liked, makeLike);
-  store.likes = rows;
-  try {
-    await simulateWrite();
-  } catch (error) {
-    store.likes = setMembership(store.likes, postId, wasOn, makeLike).rows;
-    throw error;
-  }
-  return { liked, count: store.likes.filter((like) => like.postId === postId).length };
+  const { on, count } = await setMembership({
+    key: `like:${postId}`,
+    read: () => store.likes,
+    write: (rows) => (store.likes = rows),
+    isTarget: (like) => like.postId === postId,
+    make: () => ({ id: `l-${postId}-${CURRENT_USER_ID}`, postId, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() }),
+    on: liked,
+  });
+  return { liked: on, count };
 }
 
 /**
@@ -96,16 +80,15 @@ export async function setPostShared(postId: string, shared: boolean): Promise<{ 
     await delay();
     throw new Error('The author has disabled sharing for this post');
   }
-  const makeShare = () => ({ id: `s-${postId}-${CURRENT_USER_ID}`, postId, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() });
-  const { rows, wasOn } = setMembership(store.shares, postId, shared, makeShare);
-  store.shares = rows;
-  try {
-    await simulateWrite();
-  } catch (error) {
-    store.shares = setMembership(store.shares, postId, wasOn, makeShare).rows;
-    throw error;
-  }
-  return { shared, count: store.shares.filter((share) => share.postId === postId).length };
+  const { on, count } = await setMembership({
+    key: `share:${postId}`,
+    read: () => store.shares,
+    write: (rows) => (store.shares = rows),
+    isTarget: (share) => share.postId === postId,
+    make: () => ({ id: `s-${postId}-${CURRENT_USER_ID}`, postId, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() }),
+    on: shared,
+  });
+  return { shared: on, count };
 }
 
 /** All posts, newest first, each with its first comments. Synchronous: getFeed (feed.ts) adds the latency. */

@@ -1,8 +1,9 @@
 import { users } from '../mocks/users';
-import type { Opportunity, OpportunityInput, OpportunityInterest, OpportunityWithDetails, User } from '../types';
+import type { Opportunity, OpportunityInput, OpportunityWithDetails, User } from '../types';
 import { todayLocal } from '../utils/opportunity';
 import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
 import { delay, simulateWrite } from './delay';
+import { setMembership } from './membership';
 import { store } from './store';
 import { CURRENT_USER_ID } from './users';
 
@@ -51,26 +52,57 @@ export async function getOpportunityById(id: string): Promise<OpportunityWithDet
 
 let created = 0;
 
-/** Trims text, and sets what the type decides: a replacement's roles, a jam's (unpaid) compensation. */
+const trimAll = (values: string[]): string[] => values.map((value) => value.trim()).filter(Boolean);
+
+/**
+ * What a server would store: text trimmed, empty optional values dropped, only the type's own
+ * fields kept, and what the type decides set (a replacement's roles, a jam's unpaid compensation).
+ * Validation runs on the result, so a value can't pass as blank and then be stored with spaces.
+ */
 function normalize(input: OpportunityInput): OpportunityInput {
+  const optional = (value: string | undefined) => (value?.trim() ? value.trim() : undefined);
   const common = {
-    ...input,
     title: input.title.trim(),
     description: input.description.trim(),
     location: input.location.trim(),
-    roles: input.roles.map((role) => role.trim()).filter(Boolean),
+    musiciansNeeded: input.musiciansNeeded,
+    contact: input.contact.method === 'message' ? input.contact : { ...input.contact, value: input.contact.value.trim() },
+    ...(optional(input.eventDate) ? { eventDate: optional(input.eventDate) } : {}),
+    ...(optional(input.startTime) ? { startTime: optional(input.startTime) } : {}),
+    ...(optional(input.endTime) ? { endTime: optional(input.endTime) } : {}),
   };
-  switch (common.type) {
-    case 'replacement': {
-      const replacedRole = common.replacedRole.trim();
-      return { ...common, replacedRole, roles: [replacedRole], originalGigDetails: common.originalGigDetails.trim() };
-    }
-    case 'jam':
-      return { ...common, genres: common.genres.map((genre) => genre.trim()).filter(Boolean), compensation: { paid: false } };
-    case 'collaboration':
-      return { ...common, genres: common.genres.map((genre) => genre.trim()).filter(Boolean) };
+  // Required dates stay strings ('' if missing), so validation reports them.
+  const eventDate = common.eventDate ?? '';
+  const startTime = common.startTime ?? '';
+  switch (input.type) {
     case 'gig':
-      return common;
+      return { ...common, type: 'gig', eventDate, startTime, roles: trimAll(input.roles), compensation: input.compensation };
+    case 'collaboration':
+      return { ...common, type: 'collaboration', roles: trimAll(input.roles), genres: trimAll(input.genres), compensation: input.compensation };
+    case 'jam':
+      return {
+        ...common,
+        type: 'jam',
+        eventDate,
+        startTime,
+        roles: trimAll(input.roles),
+        genres: trimAll(input.genres),
+        compensation: { paid: false },
+        ...(input.participationFee ? { participationFee: input.participationFee } : {}),
+      };
+    case 'replacement': {
+      const replacedRole = input.replacedRole.trim();
+      return {
+        ...common,
+        type: 'replacement',
+        eventDate,
+        startTime,
+        replacedRole,
+        roles: [replacedRole],
+        originalGigDetails: input.originalGigDetails.trim(),
+        compensation: input.compensation,
+      };
+    }
   }
 }
 
@@ -110,25 +142,13 @@ export async function setOpportunityInterest(
     await delay();
     throw new Error('You can’t respond to your own opportunity');
   }
-  const mine = (interest: OpportunityInterest) => interest.opportunityId === id && interest.userId === CURRENT_USER_ID;
-  const wasInterested = store.opportunityInterests.some(mine);
-  const apply = (on: boolean) => {
-    store.opportunityInterests = store.opportunityInterests.filter((interest) => !mine(interest));
-    if (on) {
-      store.opportunityInterests.push({
-        id: `oi-${id}-${CURRENT_USER_ID}`,
-        opportunityId: id,
-        userId: CURRENT_USER_ID,
-        createdAt: new Date().toISOString(),
-      });
-    }
-  };
-  apply(interested);
-  try {
-    await simulateWrite();
-  } catch (error) {
-    apply(wasInterested);
-    throw error;
-  }
-  return { interested, count: store.opportunityInterests.filter((interest) => interest.opportunityId === id).length };
+  const { on, count } = await setMembership({
+    key: `interest:${id}`,
+    read: () => store.opportunityInterests,
+    write: (rows) => (store.opportunityInterests = rows),
+    isTarget: (interest) => interest.opportunityId === id,
+    make: () => ({ id: `oi-${id}-${CURRENT_USER_ID}`, opportunityId: id, userId: CURRENT_USER_ID, createdAt: new Date().toISOString() }),
+    on: interested,
+  });
+  return { interested: on, count };
 }

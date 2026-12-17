@@ -24,6 +24,7 @@ export function FeedPage() {
 
   // Let the route's errorElement show the error, inside the layout (specs/stage-1.md §10).
   if (feed.status === 'error') throw feed.error;
+  const posts = feed.status === 'success' ? feedPosts(feed.data) : [];
 
   // The <ol> has role="list" because Safari drops list semantics when list-style is none.
   return (
@@ -36,11 +37,11 @@ export function FeedPage() {
 
         {feed.status === 'loading' ? (
           <Skeleton variant="post" count={3} label="Loading the feed…" />
-        ) : feedPosts(feed.data).length === 0 ? (
+        ) : posts.length === 0 ? (
           <EmptyState title="No posts yet" message="When musicians share their work, you’ll see it here." />
         ) : (
           <ol className={styles.list} role="list" aria-label="Posts, newest first">
-            {feedPosts(feed.data).map((post) => (
+            {posts.map((post) => (
               <li key={post.id}>
                 <PostCard post={post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />
               </li>
