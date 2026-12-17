@@ -11,5 +11,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
+    // CSS is stubbed out in tests, except the design tokens, which a contrast test reads as text.
+    css: { include: [/tokens\.css/] },
   },
 });
