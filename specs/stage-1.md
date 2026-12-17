@@ -1,5 +1,7 @@
 # MelodyHub — Stage 1 Spec (frontend + mocks)
 
+> A follow-up pass, [`stage-1-improvements.md`](stage-1-improvements.md), extends this spec (opportunities, optimistic UI, fallback avatars, tests). Where the two differ, the follow-up wins.
+
 > This is what we build now. For the whole product see [`product.md`](product.md).
 > **Stage 1 is frontend only.** There's no backend, database or auth. All data comes from mock files, read through a service layer that Stage 2 will reimplement against a real API, without changing any screen or component.
 
@@ -305,6 +307,8 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 - The unused `Spinner` component was removed (every loading state uses `Skeleton`).
 
 ## 13. Out of scope (Stage 1)
+
+> **Changed by [`stage-1-improvements.md`](stage-1-improvements.md):** creating opportunities, likes, shares and opportunity responses that save in memory (until reload), and automated tests are now in scope. The rest of this list still applies.
 
 - Backend, API, database, auth, sessions and real users.
 - Real uploads, creating or editing posts, editing profiles, and writing comments.

@@ -38,6 +38,7 @@ MelodyHub is where musicians **share their work, get better, and find each other
 | **Connection** | Follow (one-way) or connect (mutual, accepted). | 2 |
 | **Channel** | A music channel with a topic (e.g. "Jazz Guitar Licks"), owners, members and posts. | 3 |
 | **Feedback request** | A post that asks for critique, with specific questions (e.g. "Is the mix too muddy?") and an open/closed status. | 3 |
+| **Opportunity** | A structured request for musicians: a gig, a collaboration, a jam session or a replacement (sub). It has a date and time, a location, how many musicians and which roles are needed, paid or unpaid with the amount (always paid for replacements), and a contact method. Others respond with "I’m interested". See [stage-1-improvements §8](stage-1-improvements.md#8-musician-opportunities). | 1 (create, in memory) |
 | **Event** | A gig, jam, workshop or livestream with a date, venue or link, host, and RSVPs. | 3 |
 | **Notification** | Likes, comments, shares, connection requests, event reminders and feedback replies. | 2 |
 | **Direct message** | One-to-one and small-group conversations. | 3 |
@@ -432,7 +433,7 @@ This function lives in `src/services/` (Stage 1) and is also enforced on the ser
 
 | Stage | Scope | Highlights |
 |---|---|---|
-| **Stage 1: Frontend + mocks** | Responsive SPA with mock data, read-only | Feed, Post, Profile and Not Found. Audio, video and image media. Like and share counts. Share respects `allowSharing`. Typed service layer ready for a real API. |
+| **Stage 1: Frontend + mocks** | Responsive SPA with mock data, read-only | Feed, Post, Profile and Not Found. Audio, video and image media. Like and share counts. Share respects `allowSharing`. Typed service layer ready for a real API. Follow-up pass: musician opportunities (create, browse, respond), optimistic likes, shares and responses (in memory), fallback avatars, and automated tests. |
 | **Stage 2: Backend + DB + auth** | Real persistence and users | API and database. Signup, login and sessions. Profile editing. Create and upload posts with real media storage. Likes, comments and shares that write data. Connections (follow/connect). Search and discover. Notifications. Settings, including privacy and sharing. Server-side `canShare`. PWA manifest. |
 | **Stage 3+: Community features** | Collaboration and real time | Music channels. Feedback requests with timestamped comments. Events with RSVP. Direct messages. Capacitor iOS and Android apps with background audio and push. Moderation and reporting. |
 
