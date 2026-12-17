@@ -26,6 +26,8 @@
 
 .identity {
   display: flex;
+  /* On the narrowest phones the name drops below the photo instead of squeezing beside it. */
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
   /* Starts right under the cover (cancels the header's gap). */
@@ -43,6 +45,9 @@
 
 .names {
   display: grid;
+  /* minmax(0, 1fr): a long unbroken name can't widen the column (break-word doesn't shrink min-content). */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 9rem;
   min-width: 0;
   padding-top: var(--space-3);
 }
@@ -55,9 +60,14 @@
 }
 
 .name {
-  font-size: var(--font-size-2xl);
+  /* Phones: sized so long words (e.g. "Extraordinarily") fit beside the photo; larger from 768px. */
+  font-size: var(--font-size-xl);
   line-height: var(--line-height-tight);
-  overflow-wrap: anywhere;
+  /* A flex item in .nameRow: may shrink below its longest word. */
+  min-width: 0;
+  /* Long words break with a hyphen where the language allows, and only mid-word as a last resort. */
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .you {
