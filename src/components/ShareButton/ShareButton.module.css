@@ -2,7 +2,6 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
 }
 
 .button {
@@ -19,6 +18,39 @@
   background: none;
   border: 0;
   border-radius: var(--radius-full);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+.shared {
+  color: var(--color-brand);
+}
+
+.icon {
+  display: inline-flex;
+}
+
+/* The share icon turns into a check with a short pop. */
+.pop {
+  animation: pop var(--duration-slow) var(--easing-emphasized);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+
+  60% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (hover: hover) {
@@ -80,6 +112,10 @@
   color: var(--color-accent-text);
 }
 
-.note:empty {
-  display: none;
+.note:not(:empty) {
+  margin-inline-end: var(--space-2);
+}
+
+.error {
+  color: var(--color-danger);
 }

@@ -5,7 +5,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getFeed } from '../../services';
+import { getFeed, setPostLiked, setPostShared } from '../../services';
 import styles from './FeedPage.module.css';
 
 /** /feed: every post, newest first (specs/stage-1.md §3, §12.6). */
@@ -35,7 +35,7 @@ export function FeedPage() {
           <ol className={styles.list} role="list" aria-label="Posts, newest first">
             {feed.data.map((post) => (
               <li key={post.id}>
-                <PostCard post={post} variant="compact" />
+                <PostCard post={post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />
               </li>
             ))}
           </ol>

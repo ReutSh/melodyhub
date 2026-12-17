@@ -1,25 +1,41 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { useOptimisticToggle } from '../../hooks/useOptimisticToggle';
 import { cx } from '../../utils/cx';
 import { pluralize } from '../../utils/format';
 import { Icon } from '../Icon';
 import styles from './ShareButton.module.css';
 
 export interface ShareButtonProps {
+  /** Whether the current user has shared the post. */
+  shared: boolean;
   count: number;
   /** From the service layer (`post.canShare`); never computed here. */
   canShare: boolean;
+  /** Saves the share. Resolves with the saved state and the new total; rejects on failure. */
+  onChange: (shared: boolean) => Promise<{ shared: boolean; count: number }>;
 }
 
 export const SHARING_DISABLED_MESSAGE = 'The author has disabled sharing';
+export const SHARE_ERROR_MESSAGE = 'Couldn’t share this post. Try again.';
 
 /**
  * Share button that follows the opt-in sharing rule (specs/product.md §8).
  * Not allowed: stays visible and focusable, aria-disabled, with a tooltip on hover and focus.
- * Allowed: Stage 1 shows a short note instead of sharing.
+ * Allowed: an optimistic toggle (specs/stage-1-improvements.md §7).
  */
-export function ShareButton({ count, canShare }: ShareButtonProps) {
+export function ShareButton({ shared, count, canShare, onChange }: ShareButtonProps) {
   const tooltipId = useId();
-  const [noteVisible, setNoteVisible] = useState(false);
+  const commit = useCallback(
+    async (active: boolean) => {
+      const saved = await onChange(active);
+      return { active: saved.shared, count: saved.count };
+    },
+    [onChange],
+  );
+  const share = useOptimisticToggle({ active: shared, count, commit, errorMessage: SHARE_ERROR_MESSAGE });
+  // What to announce after the user's tap; hidden again if the share is rolled back.
+  const [announcement, setAnnouncement] = useState<{ text: string; forActive: boolean }>();
+  const [popKey, setPopKey] = useState(0);
   // Tooltip state for the disabled button (WCAG 1.4.13: hoverable, dismissible, persistent).
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -39,12 +55,11 @@ export function ShareButton({ count, canShare }: ShareButtonProps) {
     };
   }, [tooltipActive]);
 
-  const label = (
+  const label = (shownCount: number) => (
     <>
-      <Icon name={canShare ? 'share' : 'lock'} />
       <span className="visually-hidden">Share, </span>
-      <span aria-hidden="true">{count}</span>
-      <span className="visually-hidden">{pluralize(count, 'share')}</span>
+      <span aria-hidden="true">{shownCount}</span>
+      <span className="visually-hidden">{pluralize(shownCount, 'share')}</span>
     </>
   );
 
@@ -82,7 +97,8 @@ export function ShareButton({ count, canShare }: ShareButtonProps) {
             setDismissed(false);
           }}
         >
-          {label}
+          <Icon name="lock" />
+          {label(count)}
         </button>
         <span
           id={tooltipId}
@@ -95,19 +111,28 @@ export function ShareButton({ count, canShare }: ShareButtonProps) {
     );
   }
 
+  const status = share.error ?? (announcement?.forActive === share.active ? announcement.text : '');
   return (
     <span className={styles.wrapper}>
       <button
         type="button"
-        className={styles.button}
+        className={cx(styles.button, share.active && styles.shared)}
+        aria-pressed={share.active}
         onClick={() => {
-          setNoteVisible(true);
+          const next = !share.active;
+          setAnnouncement({ text: next ? 'Shared' : 'Share removed', forActive: next });
+          if (next) setPopKey((key) => key + 1);
+          share.toggle();
         }}
       >
-        {label}
+        <span key={popKey} className={cx(styles.icon, popKey > 0 && share.active && styles.pop)}>
+          <Icon name={share.active ? 'check' : 'share'} />
+        </span>
+        {label(share.count)}
       </button>
-      <span className={styles.note} role="status">
-        {noteVisible ? 'Sharing comes in Stage 2' : ''}
+      {/* Always rendered, so screen readers announce changes. */}
+      <span className={cx(styles.note, share.error && styles.error)} role="status">
+        {status}
       </span>
     </span>
   );

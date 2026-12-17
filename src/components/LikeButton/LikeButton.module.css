@@ -1,3 +1,8 @@
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -12,7 +17,10 @@
   background: none;
   border: 0;
   border-radius: var(--radius-full);
-  transition: color var(--duration-fast) var(--easing-standard);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
 }
 
 .liked {
@@ -23,5 +31,60 @@
   .button:hover {
     color: var(--color-like);
     background-color: var(--color-bg);
+  }
+}
+
+.icon {
+  display: inline-flex;
+}
+
+/* The heart pops when the user likes the post. */
+.pop {
+  animation: pop var(--duration-slow) var(--easing-emphasized);
+}
+
+/* The count slides up into place when it changes. */
+.countWindow {
+  display: inline-flex;
+  overflow: hidden;
+}
+
+.countChange {
+  display: inline-block;
+  animation: slide-up var(--duration-medium) var(--easing-standard);
+}
+
+.error {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+}
+
+.error:not(:empty) {
+  margin-inline-end: var(--space-2);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
