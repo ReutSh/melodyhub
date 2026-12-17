@@ -84,7 +84,7 @@ test('every Tab stop on the create form has a visible focus ring, date and time 
   await page.getByRole('heading', { level: 1 }).click(); // start tabbing from the top
   const problems: string[] = [];
   const seen = new Set<string>();
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 70; i++) {
     await page.keyboard.press('Tab');
     const stop = await page.evaluate(() => {
       const el = document.activeElement;
@@ -103,5 +103,6 @@ test('every Tab stop on the create form has a visible focus ring, date and time 
     if (!stop.visible) problems.push(stop.id);
   }
   expect(seen.has('opportunity-eventDate') && seen.has('opportunity-startTime'), 'reached the date and time inputs').toBe(true);
+  expect(seen.has('Publish opportunity'), 'reached the Publish button, the last stop of the form').toBe(true);
   expect(problems).toEqual([]);
 });
