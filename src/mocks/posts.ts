@@ -120,6 +120,22 @@ const postRecords: readonly PostRecord[] = [
     sharingOverride: 'inherit',
     createdAt: '2026-11-26T19:00:00.000Z',
   },
+  {
+    // Edge case: 800+ characters with paragraphs, and 30+ comments.
+    id: 'p17',
+    authorId: 'u8',
+    text: 'Long post warning: here is everything I learned from three months of slow practice on the Bach cello suites, written down mostly so I stop forgetting it.\n\n1. Slow is not the same as careful. Playing at half tempo only helps if every note is already the note you want at full tempo: the same bow distribution, the same shifts, the same vibrato width. Otherwise you are just rehearsing a different, slower piece.\n\n2. Record everything. My ears lie to me in the moment and tell the truth on the recording, usually the next morning, usually unkindly.\n\n3. Rests are music. I used to treat them as time to fix my left hand. Now I count them out loud, and the phrases finally breathe.\n\n4. Pick one thing per session. Monday is intonation, Tuesday is bow speed, Wednesday is the shifts in the Sarabande. Trying to fix everything at once fixed nothing.\n\nIf anyone has tips for the chords in the Prelude to the third suite, I am all ears. Recording of the Sarabande coming next week, theremin cover of the Gigue strictly optional.',
+    sharingOverride: 'inherit',
+    createdAt: '2026-12-14T12:00:00.000Z',
+  },
+  {
+    // Edge case: a long unbroken URL, and a track with a long title.
+    id: 'p18',
+    authorId: 'u9',
+    text: 'Full rehearsal recording and the charts for the new arrangement are up here: https://drive.example.com/collective/rehearsals/2026-12-winter-season/final-final-v3-reallyfinal/full-ensemble-take-07-with-strings-overdubs.wav',
+    sharingOverride: 'inherit',
+    createdAt: '2026-12-11T20:00:00.000Z',
+  },
 ];
 
 const countByPost = (rows: readonly { postId: string }[], postId: string): number =>

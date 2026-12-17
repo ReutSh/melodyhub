@@ -205,4 +205,15 @@ export const mediaAttachments: readonly MediaAttachment[] = [
     width: 1000,
     height: 1000,
   },
+  // p18: the Collective, a track with a very long title
+  {
+    id: 'm19',
+    postId: 'p18',
+    type: 'audio',
+    url: `${SOUNDHELIX}/SoundHelix-Song-8.mp3`,
+    title: 'Nocturne for Twelve Horns, Eight Strings and One Very Patient Upright Bass (Live Rehearsal Take 7, Unmixed)',
+    alt: 'A live rehearsal of the Collective’s nocturne for horns, strings and upright bass.',
+    durationSeconds: 300,
+    posterUrl: picsum('collective-nocturne', 600, 600),
+  },
 ];
