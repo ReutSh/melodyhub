@@ -215,7 +215,7 @@ Media rules:
 - When `canShare` is false, the button is `aria-disabled="true"` but still focusable, with the tooltip "The author has disabled sharing".
 - The tooltip shows on hover (and stays while the pointer moves onto it), on keyboard focus, and on tap (touch screens have no hover). Escape dismisses it wherever focus is, and it shows again on the next hover, focus or tap.
 - On compact cards, timestamps and post text sit above the stretched link, so the full-date tooltip shows and the text can be selected.
-- When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note (`role="status"`).
+- When `canShare` is true, clicking shows a small inline "Sharing comes in Stage 2" note (`role="status"`). **Replaced by a real share toggle in [stage-1-improvements §7](stage-1-improvements.md#7-optimistic-ui).**
 
 ## 9. Responsive design
 

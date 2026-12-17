@@ -124,7 +124,7 @@ Subtle and short (120–300ms), using `transform` and `opacity` only so they sta
 
 `PostWithDetails` gains `likedByCurrentUser` and `sharedByCurrentUser`. Opportunity views gain `interestedByCurrentUser` and `interestedCount`.
 
-Write functions call `simulateWrite()` from `src/services/delay.ts`: the same latency, plus failure simulation. `VITE_SIMULATE_FAILURE_RATE` (0–1, default 0, declared in `src/vite-env.d.ts`) makes that share of writes reject, for trying rollback by hand. For example, `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev`. Reads never fail on purpose. Tests mock the services instead.
+The store lives in `src/services/store.ts` (a copy of the like and share mocks). Write functions call `simulateWrite()` from `src/services/delay.ts`: the same latency, plus failure simulation. `VITE_SIMULATE_FAILURE_RATE` (0–1, default 0, declared in `src/vite-env.d.ts`) makes that share of writes reject, for trying rollback by hand. For example, `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev`. Reads never fail on purpose. Unit tests mock the services instead. Browser tests also serve a second build with the rate set to 1, to check rollback.
 
 **Hook**: `useOptimisticToggle({ active, count, commit })` in `src/hooks/`. It runs **inside the button component**, so it works per item in lists:
 

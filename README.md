@@ -19,7 +19,7 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 
 On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
 
-Likes and the Share button work only on the page for now: nothing is saved, and sharing shows "Sharing comes in Stage 2".
+Likes and shares update instantly and are saved in memory until you reload the page (there's no backend yet). If a save fails, the button goes back to how it was and says so. To try that, start the app with some saves failing on purpose: `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev` (0 to 1, the share of saves that fail).
 
 ## Specs
 

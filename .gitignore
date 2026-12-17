@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+dist-failing/
 dist-ssr/
 *.local
 
