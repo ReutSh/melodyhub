@@ -92,3 +92,30 @@ test('a photo that fails to load falls back to initials', async ({ page }) => {
   await waitForScreen(page);
   await expect(page.getByRole('img', { name: 'Lena Park’s profile photo' })).toHaveText('LP');
 });
+
+for (const width of [320, 375]) {
+  test(`at ${width.toString()}px, long profile names never split a word across lines or overflow`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const userId of ['u8', 'u9']) {
+      await page.goto(`/users/${userId}`);
+      await waitForScreen(page);
+      const heading = page.getByRole('heading', { level: 1 });
+      // Each word (split at spaces and hyphens, where a break is fine) must sit on one line.
+      const split = await heading.evaluate((h1) => {
+        const text = h1.firstChild;
+        if (!(text instanceof Text)) return ['no text node'];
+        const broken: string[] = [];
+        for (const match of text.data.matchAll(/[^\s-]+/g)) {
+          const range = document.createRange();
+          range.setStart(text, match.index);
+          range.setEnd(text, match.index + match[0].length);
+          if (range.getClientRects().length > 1) broken.push(match[0]);
+        }
+        return broken;
+      });
+      expect(split, `${userId}: words split across lines`).toEqual([]);
+      expect(await heading.evaluate((h1) => h1.scrollWidth <= h1.clientWidth)).toBe(true);
+      expect(await hasHorizontalScroll(page)).toBe(false);
+    }
+  });
+}

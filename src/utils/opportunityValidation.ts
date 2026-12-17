@@ -71,7 +71,7 @@ export class OpportunityValidationError extends Error {
   }
 }
 
-export const LIMITS = {
+const LIMITS = {
   title: { min: 5, max: 100 },
   description: { min: 20, max: 2000 },
   originalGigDetails: { min: 10, max: 1000 },

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { NavBar } from '../../components/NavBar';
+import { CREATE_OPPORTUNITY_PATH, NavBar } from '../../components/NavBar';
 import { ScreenLabelReporterContext } from '../../hooks/backLabelContext';
 import { CURRENT_USER_ID } from '../../services';
 import type { FromState } from '../../types';
@@ -14,8 +14,6 @@ function skipToMain(event: MouseEvent<HTMLAnchorElement>): void {
   document.getElementById('main')?.focus();
 }
 
-const CREATE_PATH = '/opportunities/new';
-
 /** The shell around every screen: skip link, NavBar and the routed content. */
 export function AppLayout() {
   const location = useLocation();
@@ -27,7 +25,7 @@ export function AppLayout() {
   const createState = useMemo((): FromState | undefined => {
     if (screenLabel) return { from: { pathname, search, label: screenLabel } };
     // Already on the form (it has no label of its own): keep the context it was opened with.
-    if (pathname === CREATE_PATH) {
+    if (pathname === CREATE_OPPORTUNITY_PATH) {
       const from = readFrom(state);
       return from ? { from } : undefined;
     }

@@ -26,6 +26,7 @@
 
 .identity {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
   /* Starts right under the cover (cancels the header's gap). */
@@ -43,6 +44,10 @@
 
 .names {
   display: grid;
+  /* minmax(0, 1fr): a long unbroken name can't widen the column (break-word doesn't shrink min-content). */
+  grid-template-columns: minmax(0, 1fr);
+  /* Phones: the name gets its own full-width line below the photo, so long words fit whole. */
+  flex: 1 1 100%;
   min-width: 0;
   padding-top: var(--space-3);
 }
@@ -55,9 +60,13 @@
 }
 
 .name {
-  font-size: var(--font-size-2xl);
+  /* Phones: sized so a long word like "Konstantinopoulou" fits whole at 320px; larger from 768px. */
+  font-size: var(--font-size-xl);
   line-height: var(--line-height-tight);
-  overflow-wrap: anywhere;
+  /* A flex item in .nameRow: may shrink below its longest word. */
+  min-width: 0;
+  /* Words break mid-word only as a last resort, when one alone is wider than the column. */
+  overflow-wrap: break-word;
 }
 
 .you {
@@ -173,8 +182,14 @@
 }
 
 @media (min-width: 768px) {
+  /* Wider screens: the name sits beside the photo. */
   .identity {
+    flex-wrap: nowrap;
     padding-inline: var(--space-5);
+  }
+
+  .names {
+    flex-basis: 0;
   }
 
   .name {
