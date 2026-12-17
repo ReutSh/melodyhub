@@ -31,6 +31,8 @@
 }
 
 .actions {
+  /* Anchors the like and share messages, which sit just below the row so buttons never move. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

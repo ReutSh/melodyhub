@@ -54,13 +54,24 @@
   animation: slide-up var(--duration-medium) var(--easing-standard);
 }
 
-.error {
+/* Positioned against the nearest positioned ancestor (PostCard's action row), so buttons never shift. */
+.message {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  z-index: 2;
+  max-width: 100%;
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
   color: var(--color-danger);
+  pointer-events: none;
 }
 
-.error:not(:empty) {
-  margin-inline-end: var(--space-2);
+.message:not(:empty) {
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 @keyframes pop {

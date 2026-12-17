@@ -179,16 +179,65 @@ describe('useOptimisticToggle', () => {
     expect(result.current.count).toBe(0);
   });
 
-  it('ignores a result that arrives after unmount', async () => {
+  it('after unmount, still saves the latest intent (an undo made just before leaving isn’t lost)', async () => {
     const { commit, calls } = controlledCommit();
     const { result, unmount } = setup({ active: false, count: 0 }, commit);
     act(() => {
-      result.current.toggle();
+      result.current.toggle(); // like (sent)
+      result.current.toggle(); // undo
     });
-    unmount();
+    unmount(); // the user opens another page
     await settle(() => {
       calls[0]?.settle.resolve({ active: true, count: 1 });
     });
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(calls[1]?.target).toBe(false);
+  });
+
+  it('a failed follow-up after props changed keeps the newer server answer', async () => {
+    const { commit, calls } = controlledCommit();
+    const { result, rerender } = setup({ active: false, count: 4 }, commit);
+    act(() => {
+      result.current.toggle(); // like (sent)
+    });
+    rerender({ active: false, count: 3 }); // an older refetch lands during request 1
+    act(() => {
+      result.current.toggle(); // undo (follow-up)
+    });
+    await settle(() => {
+      calls[0]?.settle.resolve({ active: true, count: 6 });
+    });
+    await settle(() => {
+      calls[1]?.settle.reject(new Error('offline'));
+    });
+    expect(result.current).toMatchObject({ active: true, count: 6, error: MESSAGE });
+  });
+
+  it('shows no error when the failed change was already undone', async () => {
+    const { commit, calls } = controlledCommit();
+    const { result } = setup({ active: false, count: 2 }, commit);
+    act(() => {
+      result.current.toggle(); // like (sent)
+      result.current.toggle(); // undo: back to the saved state
+    });
+    await settle(() => {
+      calls[0]?.settle.reject(new Error('offline'));
+    });
+    expect(result.current).toMatchObject({ active: false, count: 2, error: undefined });
     expect(commit).toHaveBeenCalledTimes(1);
   });
+
+  it('adopts a server answer that differs from the request, without looping', async () => {
+    const { commit, calls } = controlledCommit();
+    const { result } = setup({ active: false, count: 0 }, commit);
+    act(() => {
+      result.current.toggle();
+    });
+    await settle(() => {
+      calls[0]?.settle.resolve({ active: false, count: 0 }); // e.g. the server refused
+    });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ active: false, count: 0, pending: false });
+  });
+
 });

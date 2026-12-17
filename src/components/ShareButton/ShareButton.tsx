@@ -35,7 +35,8 @@ export function ShareButton({ shared, count, canShare, onChange }: ShareButtonPr
   const share = useOptimisticToggle({ active: shared, count, commit, errorMessage: SHARE_ERROR_MESSAGE });
   // What to announce after the user's tap; hidden again if the share is rolled back.
   const [announcement, setAnnouncement] = useState<{ text: string; forActive: boolean }>();
-  const [popKey, setPopKey] = useState(0);
+  const [taps, setTaps] = useState(0);
+  const [popping, setPopping] = useState(false);
   // Tooltip state for the disabled button (WCAG 1.4.13: hoverable, dismissible, persistent).
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -111,9 +112,9 @@ export function ShareButton({ shared, count, canShare, onChange }: ShareButtonPr
     );
   }
 
-  const status = share.error ?? (announcement?.forActive === share.active ? announcement.text : '');
+  const confirmation = announcement?.forActive === share.active ? announcement.text : '';
   return (
-    <span className={styles.wrapper}>
+    <span className={styles.toggleWrapper}>
       <button
         type="button"
         className={cx(styles.button, share.active && styles.shared)}
@@ -121,18 +122,26 @@ export function ShareButton({ shared, count, canShare, onChange }: ShareButtonPr
         onClick={() => {
           const next = !share.active;
           setAnnouncement({ text: next ? 'Shared' : 'Share removed', forActive: next });
-          if (next) setPopKey((key) => key + 1);
+          setTaps((count) => count + 1);
+          setPopping(next);
           share.toggle();
         }}
       >
-        <span key={popKey} className={cx(styles.icon, popKey > 0 && share.active && styles.pop)}>
+        <span
+          key={taps}
+          className={cx(styles.icon, popping && styles.pop)}
+          onAnimationEnd={() => {
+            setPopping(false);
+          }}
+        >
           <Icon name={share.active ? 'check' : 'share'} />
         </span>
         {label(share.count)}
       </button>
-      {/* Always rendered, so screen readers announce changes. */}
-      <span className={cx(styles.note, share.error && styles.error)} role="status">
-        {status}
+      {/* Always rendered, so screen readers announce changes. "Shared" is for screen readers only
+          (the check icon shows it); an error is shown too, over the row below, so buttons never move. */}
+      <span className={share.error ? styles.message : 'visually-hidden'} role="status">
+        {share.error ?? confirmation}
       </span>
     </span>
   );

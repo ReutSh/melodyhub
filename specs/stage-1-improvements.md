@@ -119,7 +119,7 @@ Subtle and short (120–300ms), using `transform` and `opacity` only so they sta
 | Function | Returns |
 |---|---|
 | `setPostLiked(postId, liked)` | `Promise<{ liked: boolean; count: number }>` |
-| `setPostShared(postId, shared)` | `Promise<{ shared: boolean; count: number }>`. Rejects if `canShare` is false (the server enforces the rule too) |
+| `setPostShared(postId, shared)` | `Promise<{ shared: boolean; count: number }>`. Sharing rejects if `canShare` is false (the server enforces the rule too). Removing your own share is always allowed |
 | `setOpportunityInterest(opportunityId, interested)` | `Promise<{ interested: boolean; count: number }>` |
 
 `PostWithDetails` gains `likedByCurrentUser` and `sharedByCurrentUser`. Opportunity views gain `interestedByCurrentUser` and `interestedCount`.

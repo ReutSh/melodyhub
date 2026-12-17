@@ -89,34 +89,46 @@ export function useOptimisticToggle({ active, count, commit, errorMessage }: Use
 
   const send = useCallback(function send(target: boolean) {
     pendingRef.current = true;
-    setPending(true);
+    // After unmount, saving still finishes (the user's choice must not be lost), but nothing re-renders.
+    const ifMounted = (update: () => void) => {
+      if (mountedRef.current) update();
+    };
+    ifMounted(() => {
+      setPending(true);
+    });
     commitRef.current(target).then(
       (saved) => {
-        if (!mountedRef.current) return;
         confirmedRef.current = saved;
-        if (intentRef.current !== saved.active) {
-          // The user changed their mind while this was in flight: save the latest intent.
+        // The server's answer is newer than any props that arrived during this request.
+        propsChangedInFlightRef.current = false;
+        // Follow up only when the server did what was asked and the user has since changed their mind.
+        // (If the server answered something else, that's the truth: adopt it rather than loop.)
+        if (saved.active === target && intentRef.current !== saved.active) {
           send(intentRef.current);
           return;
         }
         pendingRef.current = false;
-        propsChangedInFlightRef.current = false;
-        setPending(false);
-        setShown(saved);
-        // The server's answer is newer than any props that arrived meanwhile: don't adopt those.
-        setSynced(propsRef.current);
+        intentRef.current = saved.active;
+        ifMounted(() => {
+          setPending(false);
+          setShown(saved);
+          setSynced(propsRef.current);
+        });
       },
       () => {
-        if (!mountedRef.current) return;
         pendingRef.current = false;
         // Roll back to the newest known truth: props that arrived meanwhile, or the last confirmed state.
         if (propsChangedInFlightRef.current) confirmedRef.current = propsRef.current;
         propsChangedInFlightRef.current = false;
-        setPending(false);
+        // If the user has already toggled back to the saved state, nothing was lost: no error.
+        const lostAChange = intentRef.current !== confirmedRef.current.active;
         intentRef.current = confirmedRef.current.active;
-        setShown(confirmedRef.current);
-        setSynced(propsRef.current);
-        setError(errorMessageRef.current);
+        ifMounted(() => {
+          setPending(false);
+          setShown(confirmedRef.current);
+          setSynced(propsRef.current);
+          if (lostAChange) setError(errorMessageRef.current);
+        });
       },
     );
   }, []);

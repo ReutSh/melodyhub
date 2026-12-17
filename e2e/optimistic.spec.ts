@@ -9,15 +9,17 @@ const likeButton = (page: Page, author: string) => card(page, author).getByRole(
 const countOf = async (page: Page, author: string) => Number(await likeButton(page, author).locator('[aria-hidden=true]').last().innerText());
 
 test('a like shows immediately, before the save finishes, and the count stays right afterwards', async ({ page }) => {
+  await page.clock.install(); // a controllable clock, running normally until paused
   await page.goto('/feed');
   await waitForScreen(page);
   const author = "Sam O'Brien";
   const before = await countOf(page, author);
   const wasLiked = (await likeButton(page, author).getAttribute('aria-pressed')) === 'true';
-  // Freeze timers now, so the save can't finish until the test moves time on.
-  await page.clock.install();
+  // Pause the page's clock, so the save (300–700 ms) can't finish until the test moves time on.
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await likeButton(page, author).click();
-  await expect(likeButton(page, author)).toHaveAttribute('aria-pressed', String(!wasLiked));
+  // One-shot reads (no auto-waiting): the change must already be there while the save is pending.
+  expect(await likeButton(page, author).getAttribute('aria-pressed')).toBe(String(!wasLiked));
   expect(await countOf(page, author)).toBe(before + (wasLiked ? -1 : 1));
   await page.clock.runFor(1000);
   await expect(likeButton(page, author)).toHaveAttribute('aria-pressed', String(!wasLiked));
@@ -31,7 +33,7 @@ test('a saved like is the same on the post page and back on the feed', async ({ 
   await likeButton(page, author).click();
   const pressed = await likeButton(page, author).getAttribute('aria-pressed');
   const count = await countOf(page, author);
-  await page.waitForTimeout(800); // let the save finish
+  // Open the post straight away, while the like is still saving: the post page must already show it.
   await card(page, author).getByRole('link', { name: /comment/ }).first().click();
   await waitForScreen(page);
   await expect(likeButton(page, author)).toHaveAttribute('aria-pressed', pressed ?? '');
@@ -50,10 +52,10 @@ test('sharing an allowed post toggles, shows a check and announces it', async ({
   await share.click();
   await expect(share).toHaveAttribute('aria-pressed', 'true');
   await expect(share).toHaveAccessibleName(/Share, 3 shares/);
-  await expect(page.locator('main article').getByRole('status').filter({ hasText: 'Shared' })).toBeVisible();
+  await expect(page.locator('main article').getByRole('status').filter({ hasText: 'Shared' })).toHaveText('Shared');
   await share.click();
   await expect(share).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('main article').getByRole('status').filter({ hasText: 'Share removed' })).toBeVisible();
+  await expect(page.locator('main article').getByRole('status').filter({ hasText: 'Share removed' })).toHaveText('Share removed');
 });
 
 test('a post that can’t be shared stays locked', async ({ page }) => {
@@ -109,15 +111,29 @@ test.describe('when saving fails', () => {
     await expect(like).toHaveAccessibleName(/Like, 1 like$/);
   });
 
-  test('a share rolls back and an error replaces "Shared"', async ({ page }) => {
+  test('a share rolls back and an error replaces "Shared", without moving the buttons', async ({ page }) => {
     await page.goto('/posts/p1');
     await waitForScreen(page);
     const share = page.locator('main article').getByRole('button', { name: /^Share/ });
+    const commentsTop = await page.getByRole('heading', { name: 'Comments' }).evaluate((el) => el.getBoundingClientRect().top);
     await share.click();
     await expect(page.getByText('Couldn’t share this post. Try again.')).toBeVisible();
     await expect(share).toHaveAttribute('aria-pressed', 'false');
     await expect(share).toHaveAccessibleName(/Share, 2 shares/);
+    expect(await page.getByRole('heading', { name: 'Comments' }).evaluate((el) => el.getBoundingClientRect().top)).toBe(commentsTop);
   });
+});
+
+test('messages never move the buttons', async ({ page }) => {
+  await page.goto('/posts/p1');
+  await waitForScreen(page);
+  const article = page.locator('main article');
+  const positions = () =>
+    article.locator('button, a').evaluateAll((els) => els.map((el) => `${String(el.getBoundingClientRect().left)},${String(el.getBoundingClientRect().top)}`));
+  const before = await positions();
+  await article.getByRole('button', { name: /^Share/ }).click();
+  await expect(article.getByRole('status').filter({ hasText: 'Shared' })).toHaveText('Shared');
+  expect(await positions()).toEqual(before);
 });
 
 test('with reduced motion, liking doesn’t animate but still shows the liked state', async ({ page }) => {

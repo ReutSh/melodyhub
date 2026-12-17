@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as delayModule from './delay';
 import { CURRENT_USER_ID, getFeed, getPostById, setPostLiked, setPostShared } from '.';
 import { resetStore, store } from './store';
 
@@ -55,6 +56,34 @@ describe('write services', () => {
   it('rejects unknown posts', async () => {
     await expect(setPostLiked('nope', true)).rejects.toThrow();
     await expect(setPostShared('nope', true)).rejects.toThrow();
+  });
+
+  it('a page opened while a like is saving already sees it', async () => {
+    let finish: () => void = () => undefined;
+    vi.spyOn(delayModule, 'simulateWrite').mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const saving = setPostLiked('p6', true);
+    expect((await post('p6')).likedByCurrentUser).toBe(true);
+    finish();
+    await saving;
+  });
+
+  it('a failed save puts the store back', async () => {
+    const { likeCount } = await post('p6');
+    vi.spyOn(delayModule, 'simulateWrite').mockRejectedValue(new Error('offline'));
+    await expect(setPostLiked('p6', true)).rejects.toThrow('offline');
+    expect(await post('p6')).toMatchObject({ likedByCurrentUser: false, likeCount });
+    await expect(setPostShared('p1', true)).rejects.toThrow('offline');
+    expect((await post('p1')).sharedByCurrentUser).toBe(false);
+  });
+
+  it('removing your own share is allowed even when sharing is off', async () => {
+    store.shares.push({ id: 's-x', postId: 'p2', userId: CURRENT_USER_ID, createdAt: '2026-12-16T10:00:00.000Z' });
+    await expect(setPostShared('p2', false)).resolves.toMatchObject({ shared: false });
   });
 
   it('records changes as the current user', async () => {

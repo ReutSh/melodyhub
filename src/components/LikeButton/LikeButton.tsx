@@ -24,8 +24,9 @@ export function LikeButton({ liked, count, onChange }: LikeButtonProps) {
     [onChange],
   );
   const like = useOptimisticToggle({ active: liked, count, commit, errorMessage: LIKE_ERROR_MESSAGE });
-  // Animations play only after the user's own taps, never on page load.
-  const [popKey, setPopKey] = useState(0);
+  // Animations play only for the user's own taps: never on page load or when data refreshes.
+  const [taps, setTaps] = useState(0);
+  const [popping, setPopping] = useState(false);
 
   return (
     <span className={styles.wrapper}>
@@ -34,23 +35,31 @@ export function LikeButton({ liked, count, onChange }: LikeButtonProps) {
         className={cx(styles.button, like.active && styles.liked)}
         aria-pressed={like.active}
         onClick={() => {
-          if (!like.active) setPopKey((key) => key + 1);
+          setTaps((count) => count + 1);
+          setPopping(!like.active); // pop when liking, not when unliking
           like.toggle();
         }}
       >
-        <span key={popKey} className={cx(styles.icon, popKey > 0 && like.active && styles.pop)}>
+        <span
+          key={taps}
+          className={cx(styles.icon, popping && styles.pop)}
+          onAnimationEnd={() => {
+            setPopping(false);
+          }}
+        >
           <Icon name="heart" filled={like.active} />
         </span>
         <span className="visually-hidden">Like, </span>
         <span className={styles.countWindow} aria-hidden="true">
-          <span key={like.count} className={cx(popKey > 0 && styles.countChange)}>
+          <span key={like.count} className={cx(taps > 0 && styles.countChange)}>
             {like.count}
           </span>
         </span>
         <span className="visually-hidden">{pluralize(like.count, 'like')}</span>
       </button>
-      {/* Always rendered, so screen readers announce the message when it appears. */}
-      <span className={styles.error} role="status">
+      {/* Always rendered, so screen readers announce the message when it appears.
+          Positioned over the row below the actions, so it never moves the buttons. */}
+      <span className={styles.message} role="status">
         {like.error ?? ''}
       </span>
     </span>
