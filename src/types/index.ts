@@ -7,6 +7,7 @@ export type {
   MediaType,
   VideoAttachment,
 } from './media';
+export type { FromLocation, FromState } from './navigation';
 export type { Post, SharingOverride } from './post';
 export type { Share } from './share';
 export type { User } from './user';

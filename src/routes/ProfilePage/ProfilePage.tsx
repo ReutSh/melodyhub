@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useParams } from 'react-router';
 import { Avatar } from '../../components/Avatar';
+import { BackLabelProvider } from '../../components/BackLabelProvider';
 import { EmptyState } from '../../components/EmptyState';
 import { Gallery } from '../../components/Gallery';
 import { Icon } from '../../components/Icon';
@@ -8,6 +9,7 @@ import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
 import { CURRENT_USER_ID, getPostsByUser, getUserById, getUserMedia } from '../../services';
 import type { User } from '../../types';
 import { cx } from '../../utils/cx';
@@ -33,6 +35,7 @@ export function ProfilePage() {
   const result = useAsync(loadProfile);
   // undefined while loading, null when there's no such user.
   const profile = result.data;
+  useScrollRestoreWhenReady(result.status === 'success');
 
   let title = 'Profile'; // while loading
   if (profile) title = profile.user.name;
@@ -59,33 +62,35 @@ export function ProfilePage() {
 
   const { user, posts, media } = profile;
   return (
-    <div className={styles.page}>
-      <ProfileHeader user={user} isCurrentUser={user.id === CURRENT_USER_ID} />
+    <BackLabelProvider label={`${user.name}’s profile`}>
+      <div className={styles.page}>
+        <ProfileHeader user={user} isCurrentUser={user.id === CURRENT_USER_ID} />
 
-      <section className={styles.section} aria-labelledby="media-title">
-        <h2 id="media-title" className={styles.sectionTitle}>
-          Media <span className={styles.count}>{media.length}</span>
-        </h2>
-        {media.length > 0 ? <Gallery items={media} /> : <EmptyState title="No media yet" size="compact" />}
-      </section>
+        <section className={styles.section} aria-labelledby="media-title">
+          <h2 id="media-title" className={styles.sectionTitle}>
+            Media <span className={styles.count}>{media.length}</span>
+          </h2>
+          {media.length > 0 ? <Gallery items={media} /> : <EmptyState title="No media yet" size="compact" />}
+        </section>
 
-      <section className={styles.section} aria-labelledby="posts-title">
-        <h2 id="posts-title" className={styles.sectionTitle}>
-          Posts <span className={styles.count}>{posts.length}</span>
-        </h2>
-        {posts.length > 0 ? (
-          <ol className={styles.posts} role="list" aria-label={`Posts by ${user.name}, newest first`}>
-            {posts.map((post) => (
-              <li key={post.id}>
-                <PostCard post={post} variant="compact" />
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <EmptyState title="No posts yet" size="compact" />
-        )}
-      </section>
-    </div>
+        <section className={styles.section} aria-labelledby="posts-title">
+          <h2 id="posts-title" className={styles.sectionTitle}>
+            Posts <span className={styles.count}>{posts.length}</span>
+          </h2>
+          {posts.length > 0 ? (
+            <ol className={styles.posts} role="list" aria-label={`Posts by ${user.name}, newest first`}>
+              {posts.map((post) => (
+                <li key={post.id}>
+                  <PostCard post={post} variant="compact" />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <EmptyState title="No posts yet" size="compact" />
+          )}
+        </section>
+      </div>
+    </BackLabelProvider>
   );
 }
 

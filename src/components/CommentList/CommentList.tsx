@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useFromState } from '../../hooks/useFromState';
 import type { CommentWithAuthor } from '../../types';
 import { pluralize } from '../../utils/format';
 import { CommentItem } from '../CommentItem';
@@ -14,6 +15,7 @@ export interface CommentListProps {
 }
 
 export function CommentList({ comments, totalCount, postId }: CommentListProps) {
+  const fromState = useFromState();
   if (totalCount === 0) {
     return <EmptyState title="No comments yet" size="compact" />;
   }
@@ -26,7 +28,7 @@ export function CommentList({ comments, totalCount, postId }: CommentListProps) 
         ))}
       </ul>
       {postId && hiddenCount > 0 && (
-        <Link to={`/posts/${postId}`} className={styles.viewAll}>
+        <Link to={`/posts/${postId}`} state={fromState} className={styles.viewAll}>
           View all {pluralize(totalCount, 'comment')}
         </Link>
       )}

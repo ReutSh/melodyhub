@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useFromState } from '../../hooks/useFromState';
 import type { MediaAttachment, MediaType } from '../../types';
 import { formatDuration } from '../../utils/format';
 import { Icon } from '../Icon';
@@ -25,13 +26,14 @@ function labelOf(media: MediaAttachment): string {
 
 /** A grid of thumbnails (2, then 3, then 4 columns). Each tile opens the post it belongs to. */
 export function Gallery({ items }: GalleryProps) {
+  const fromState = useFromState();
   return (
     <ul className={styles.grid}>
       {items.map((media) => {
         const thumbnail = thumbnailOf(media);
         return (
           <li key={media.id} className={styles.cell}>
-            <Link to={`/posts/${media.postId}`} className={styles.tile} aria-label={labelOf(media)}>
+            <Link to={`/posts/${media.postId}`} state={fromState} className={styles.tile} aria-label={labelOf(media)}>
               {thumbnail ? (
                 <ImageViewer src={thumbnail} alt="" width={400} height={400} fit="cover" />
               ) : (

@@ -93,6 +93,11 @@ A missing **cover** shows a soft green-and-gold gradient at the same size.
 
 Router state lives in `history.state`, so a refresh keeps the context.
 
+**Implementation notes**:
+- **No previous entry:** on the first entry of a session (`location.key === 'default'`), a click follows the `href` instead of going back, because there's nothing in the app to go back to.
+- **Malformed state:** router state from history is validated (`readFrom` in `src/utils/navigation.ts`). Anything malformed, or a non-app path, counts as "no context".
+- **Scroll position:** screens load their data again on Back/Forward, so React Router's `<ScrollRestoration>` alone restores too early, while the page is still a short skeleton. `useScrollRestoreWhenReady(ready)` records positions while a loaded screen is scrolled, keeps them in `sessionStorage` (so they survive a refresh), and restores them once the screen's data has loaded.
+
 **After publishing an opportunity**, the form navigates to the new opportunity with `replace: true`, passing the form's own `from` (if it had one). Because the form's history entry is replaced, going back lands on the page the user came from, which matches the label. If the form was opened directly, there's no `from`, so the link falls back to "Back to the feed".
 
 ## 6. Micro-animations and feedback

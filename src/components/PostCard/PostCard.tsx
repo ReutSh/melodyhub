@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router';
+import { useFromState } from '../../hooks/useFromState';
 import type { PostWithDetails } from '../../types';
 import { cx } from '../../utils/cx';
 import { pluralize } from '../../utils/format';
@@ -20,6 +21,8 @@ export interface PostCardProps {
 
 export function PostCard({ post, variant }: PostCardProps) {
   const nameId = useId();
+  // Tells the post page where its Back link should return to.
+  const fromState = useFromState();
   const compact = variant === 'compact';
   const postPath = `/posts/${post.id}`;
   const commentsLabel = pluralize(post.commentCount, 'comment');
@@ -34,7 +37,7 @@ export function PostCard({ post, variant }: PostCardProps) {
       {compact && (
         // "Stretched link": covers the card, so clicking anywhere opens the post.
         // Links, buttons and media sit above it and keep their own behavior.
-        <Link to={postPath} className={styles.stretchedLink}>
+        <Link to={postPath} state={fromState} className={styles.stretchedLink}>
           <span className="visually-hidden">Open post by {post.author.name}</span>
         </Link>
       )}
@@ -62,7 +65,7 @@ export function PostCard({ post, variant }: PostCardProps) {
         <LikeButton count={post.likeCount} />
         <ShareButton count={post.shareCount} canShare={post.canShare} />
         {compact ? (
-          <Link to={postPath} className={styles.commentCount}>
+          <Link to={postPath} state={fromState} className={styles.commentCount}>
             <Icon name="comment" />
             <span>{commentsLabel}</span>
           </Link>
