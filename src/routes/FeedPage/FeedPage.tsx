@@ -1,8 +1,10 @@
+import { BackLabelProvider } from '../../components/BackLabelProvider';
 import { EmptyState } from '../../components/EmptyState';
 import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
 import { getFeed } from '../../services';
 import styles from './FeedPage.module.css';
 
@@ -11,31 +13,34 @@ export function FeedPage() {
   useDocumentTitle('Feed');
   // getFeed is a stable module function, so it can be passed to useAsync without useCallback.
   const feed = useAsync(getFeed);
+  useScrollRestoreWhenReady(feed.status === 'success');
 
   // Let the route's errorElement show the error, inside the layout (specs/stage-1.md §10).
   if (feed.status === 'error') throw feed.error;
 
   // The <ol> has role="list" because Safari drops list semantics when list-style is none.
   return (
-    <section className={styles.feed} aria-labelledby="feed-title">
-      <header className={styles.header}>
-        <h1 id="feed-title">Feed</h1>
-        <p className={styles.subtitle}>New music, rehearsals and collabs from the community.</p>
-      </header>
+    <BackLabelProvider label="the feed">
+      <section className={styles.feed} aria-labelledby="feed-title">
+        <header className={styles.header}>
+          <h1 id="feed-title">Feed</h1>
+          <p className={styles.subtitle}>New music, rehearsals and collabs from the community.</p>
+        </header>
 
-      {feed.status === 'loading' ? (
-        <Skeleton variant="post" count={3} label="Loading the feed…" />
-      ) : feed.data.length === 0 ? (
-        <EmptyState title="No posts yet" message="When musicians share their work, you’ll see it here." />
-      ) : (
-        <ol className={styles.list} role="list" aria-label="Posts, newest first">
-          {feed.data.map((post) => (
-            <li key={post.id}>
-              <PostCard post={post} variant="compact" />
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+        {feed.status === 'loading' ? (
+          <Skeleton variant="post" count={3} label="Loading the feed…" />
+        ) : feed.data.length === 0 ? (
+          <EmptyState title="No posts yet" message="When musicians share their work, you’ll see it here." />
+        ) : (
+          <ol className={styles.list} role="list" aria-label="Posts, newest first">
+            {feed.data.map((post) => (
+              <li key={post.id}>
+                <PostCard post={post} variant="compact" />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </BackLabelProvider>
   );
 }

@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router';
-import { Icon } from '../../components/Icon';
+import { useParams } from 'react-router';
+import { BackLabelProvider } from '../../components/BackLabelProvider';
+import { BackLink } from '../../components/BackLink';
 import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
 import { getPostById } from '../../services';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './PostPage.module.css';
@@ -16,6 +18,7 @@ export function PostPage() {
   const result = useAsync(loadPost);
   // undefined while loading, null when there's no such post.
   const post = result.data;
+  useScrollRestoreWhenReady(result.status === 'success');
 
   let title = 'Post'; // while loading
   if (post) title = `${post.author.name}’s post`;
@@ -31,20 +34,20 @@ export function PostPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <Link to="/feed" className={styles.back}>
-        <Icon name="back" />
-        Back to the feed
-      </Link>
+    <BackLabelProvider label="this post">
+      <div className={styles.page}>
+        {/* Context-aware: back to wherever the post was opened from (specs/stage-1-improvements.md §5). */}
+        <BackLink />
 
-      {/* Visually hidden: the card's author line already shows the name. Present while loading too. */}
-      <h1 className="visually-hidden">{title}</h1>
+        {/* Visually hidden: the card's author line already shows the name. Present while loading too. */}
+        <h1 className="visually-hidden">{title}</h1>
 
-      {post ? (
-        <PostCard post={post} variant="full" />
-      ) : (
-        <Skeleton variant="post" count={1} label="Loading the post…" />
-      )}
-    </div>
+        {post ? (
+          <PostCard post={post} variant="full" />
+        ) : (
+          <Skeleton variant="post" count={1} label="Loading the post…" />
+        )}
+      </div>
+    </BackLabelProvider>
   );
 }
