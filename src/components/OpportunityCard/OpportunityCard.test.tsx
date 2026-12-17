@@ -1,0 +1,132 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { getOpportunityById } from '../../services';
+import { renderWithRouter } from '../../test/render';
+import type { OpportunityWithDetails } from '../../types';
+import { BackLabelProvider } from '../BackLabelProvider';
+import { OpportunityCard } from './OpportunityCard';
+import type { OpportunityCardProps } from './OpportunityCard';
+
+const TODAY = '2027-01-01';
+
+async function load(id: string): Promise<OpportunityWithDetails> {
+  const opportunity = await getOpportunityById(id);
+  if (!opportunity) throw new Error(`missing ${id}`);
+  return opportunity;
+}
+
+function renderCard(opportunity: OpportunityWithDetails, props: Partial<OpportunityCardProps> = {}) {
+  return renderWithRouter(
+    <BackLabelProvider label="the feed">
+      <OpportunityCard
+        opportunity={opportunity}
+        variant="compact"
+        currentUserId="u1"
+        onInterestChange={vi.fn()}
+        today={TODAY}
+        {...props}
+      />
+    </BackLabelProvider>,
+    { path: '/feed' },
+  );
+}
+
+/** The text of the facts list, one row per entry. */
+const facts = () =>
+  within(screen.getByRole('article'))
+    .getAllByRole('definition')
+    .map((dd) => dd.textContent);
+
+describe('OpportunityCard', () => {
+  it('compact gig: badge, title, facts and the call to action', async () => {
+    renderCard(await load('o9'), { currentUserId: 'u2' });
+    const card = screen.getByRole('article', { name: /^Twelve horn players/ });
+    expect(within(card).getByText('Gig')).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^Twelve horn players/);
+    expect(facts()).toEqual([
+      'Sat, Feb 27 · 7:30–10:30 PM',
+      'Warehouse 9, Jaffa Port, Tel Aviv-Yafo',
+      expect.stringMatching(/^21 musicianstrumpet/),
+      'Paid · ₪1,200 per musician',
+    ]);
+    expect(within(card).getByRole('list', { name: 'Instruments and roles' }).children).toHaveLength(8);
+    expect(within(card).getByRole('button', { name: 'I’m interested' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(card).getByText('2 interested')).toBeInTheDocument();
+  });
+
+  it('compact: the stretched link opens the opportunity and remembers where Back goes', async () => {
+    const { user, router } = renderCard(await load('o3'));
+    await user.click(screen.getByRole('link', { name: 'Open opportunity: Remote: vocalist for a lo-fi EP' }));
+    expect(router.state.location.pathname).toBe('/opportunities/o3');
+    expect(router.state.location.state).toEqual({ from: { pathname: '/feed', search: '', label: 'the feed' } });
+  });
+
+  it('a replacement leads with its pay and names the replaced role', async () => {
+    renderCard(await load('o7'));
+    expect(facts()).toEqual([
+      'Paid · £300 per performance',
+      'Fri, Feb 12 · 9:00–10:30 PM',
+      'The Deaf Institute, Manchester',
+      '1 replacement · Drums',
+    ]);
+    expect(screen.getByRole('button', { name: 'Apply to sub' })).toBeInTheDocument();
+  });
+
+  it('a jam with no roles welcomes all instruments and shows its fee and genres', async () => {
+    renderCard(await load('o5'));
+    expect(facts()).toEqual([
+      'Mon, Jan 11 · 7:00–10:00 PM',
+      'Rehearsal room 4, Berlin-Neukölln',
+      '8 participants · All instruments welcome',
+      'Fee · €10',
+      'metalprogressive',
+    ]);
+    expect(screen.getByRole('list', { name: 'Genres' })).toBeInTheDocument();
+    // Lena (u1) already joined this one.
+    expect(screen.getByRole('button', { name: 'You’re in' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a collaboration without a date reads "Flexible dates" and is unpaid', async () => {
+    renderCard(await load('o3'));
+    expect(facts()).toEqual(['Flexible dates', 'Remote', expect.stringMatching(/^1 collaborator/), 'Unpaid', 'lo-fiR&Bneo-soul']);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+  });
+
+  it('after the date: a "Date passed" badge, and the button is replaced by text', async () => {
+    renderCard(await load('o5'), { today: '2027-01-12' });
+    expect(screen.getByText('Date passed')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('This date has passed · 3 interested')).toBeInTheDocument();
+  });
+
+  it('the author sees their response count instead of the button', async () => {
+    renderCard(await load('o1'), { currentUserId: 'u1' });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Your opportunity · 2 interested')).toBeInTheDocument();
+  });
+
+  it('saves responses through the screen’s function, with the opportunity id', async () => {
+    const onInterestChange = vi.fn(() => Promise.resolve({ interested: true, count: 3 }));
+    const { user } = renderCard(await load('o1'), { currentUserId: 'u2', onInterestChange });
+    await user.click(screen.getByRole('button', { name: 'I’m interested' }));
+    expect(onInterestChange).toHaveBeenCalledWith('o1', true);
+  });
+
+  it('full: the title is the h1, with contact links and the original gig details', async () => {
+    renderCard(await load('o7'), { variant: 'full' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sub drummer for two shows in February');
+    expect(screen.queryByRole('link', { name: /^Open opportunity/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Original gig details' })).toBeInTheDocument();
+    expect(screen.getByText(/14-song set/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+44 161 555 0123' })).toHaveAttribute('href', 'tel:+441615550123');
+  });
+
+  it('full: email contact, and the message note', async () => {
+    const { unmount } = renderCard(await load('o2'), { variant: 'full' });
+    expect(screen.getByRole('link', { name: 'sam.folk@example.com' })).toHaveAttribute('href', 'mailto:sam.folk@example.com');
+    unmount();
+    renderCard(await load('o3'), { variant: 'full' });
+    expect(screen.getByText('Message Kofi Mensah on MelodyHub')).toBeInTheDocument();
+    expect(screen.getByText(/Messaging arrives in a later stage/)).toBeInTheDocument();
+  });
+});
