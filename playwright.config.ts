@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4173;
+// A port only the tests use, so a manual `npm run preview` (4173) is never tested by mistake.
+const PORT = 4174;
 
 /**
  * Browser tests (npm run test:e2e) against the production build.
@@ -20,7 +21,7 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run preview -- --port ${String(PORT)} --strictPort`,
     url: `http://localhost:${String(PORT)}/feed`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 180_000,
   },
 });

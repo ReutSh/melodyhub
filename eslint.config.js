@@ -63,7 +63,7 @@ export default defineConfig([
 
   // Tests may use mock data and services directly, as fixtures.
   {
-    files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
+    files: ['src/**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-imports': 'off',
     },
