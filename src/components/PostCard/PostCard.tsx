@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { useFromState } from '../../hooks/useFromState';
 import { Link } from 'react-router';
+import { useFromState } from '../../hooks/useFromState';
 import type { PostWithDetails } from '../../types';
 import { cx } from '../../utils/cx';
 import { pluralize } from '../../utils/format';

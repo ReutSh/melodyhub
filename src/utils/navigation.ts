@@ -8,10 +8,24 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  */
 export function readFrom(state: unknown): FromLocation | undefined {
   if (!isRecord(state) || !isRecord(state.from)) return undefined;
-  const { pathname, search, label } = state.from;
-  if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//')) return undefined;
+  const { pathname, search = '', label } = state.from;
+  if (typeof pathname !== 'string' || typeof search !== 'string') return undefined;
+  if (!isAppPath(pathname, search)) return undefined;
   if (typeof label !== 'string' || label.trim() === '') return undefined;
-  return { pathname, search: typeof search === 'string' ? search : '', label };
+  return { pathname, search, label };
+}
+
+const BASE = 'https://app.invalid';
+
+/** A path inside this app: starts with a single "/", a search that is empty or starts with "?", and no way to reach another origin. */
+function isAppPath(pathname: string, search: string): boolean {
+  if (!pathname.startsWith('/') || pathname.startsWith('//') || pathname.includes('\\')) return false;
+  if (search !== '' && !search.startsWith('?')) return false;
+  try {
+    return new URL(pathname + search, BASE).origin === BASE;
+  } catch {
+    return false;
+  }
 }
 
 /** True for a plain left click; modified and middle clicks keep the browser's own link behavior. */

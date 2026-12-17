@@ -35,7 +35,7 @@ No other runtime dependencies without the project owner's approval. In particula
 |---|---|---|
 | `/` | → redirect to `/feed` | `<Navigate to="/feed" replace />` |
 | `/feed` | **Feed** | A list of posts, newest first. Each shows the author (avatar and name, linking to their profile), text, media, timestamp, a few comments (the first 2), and like and share counts. Clicking a post opens it (the card links to `/posts/:postId`). Media controls, the author link and buttons don't trigger that navigation. |
-| `/posts/:postId` | **Post** | The full post: all media, all comments, and like and share counts. A Share button that respects `canShare`. A back link to the feed. |
+| `/posts/:postId` | **Post** | The full post: all media, all comments, and like and share counts. A Share button that respects `canShare`. A back link: context-aware since [stage-1-improvements §5](stage-1-improvements.md#5-context-aware-back-link). |
 | `/users/:userId` | **Profile** | Name, avatar, cover image, bio, instruments, genres and location. A **media gallery** of all media from the user's posts, and the user's posts (newest first). |
 | `*` | **Not Found** | A friendly message and a link back to `/feed`. |
 

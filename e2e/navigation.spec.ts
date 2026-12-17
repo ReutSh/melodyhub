@@ -62,6 +62,35 @@ test('a refresh keeps the context, and Back still returns to the profile', async
   await expect(page).toHaveURL(/\/users\/u5$/);
 });
 
+test('after a refresh, Back still returns to the same place in the feed', async ({ page }) => {
+  await page.goto('/feed');
+  await waitForScreen(page);
+  const scrollY = await scrollTo(page, 'main ol > li:nth-child(6)');
+  await page.locator('main ol > li:nth-child(6) article').getByRole('link', { name: /comment/ }).first().click();
+  await expect(backLink(page)).toHaveText('Back to the feed');
+  await page.reload();
+  await waitForScreen(page);
+  await backLink(page).click();
+  await expect(page).toHaveURL(/\/feed$/);
+  await waitForScreen(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollY - 50);
+});
+
+test('Back from one profile to another restores the scroll position (same screen, new data)', async ({ page }) => {
+  await page.goto('/users/u5');
+  await waitForScreen(page);
+  const last = '[aria-labelledby=posts-title] li:last-child article';
+  const scrollY = await scrollTo(page, last);
+  expect(scrollY).toBeGreaterThan(200);
+  await page.locator(last).locator('ul a[href^="/users/"]:not([href="/users/u5"])').filter({ hasText: /\w/ }).first().click();
+  await expect(page).not.toHaveURL(/\/users\/u5$/);
+  await waitForScreen(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/users\/u5$/);
+  await waitForScreen(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrollY - 50);
+});
+
 test('a direct link has no context and falls back to the feed', async ({ page }) => {
   await page.goto('/posts/p8');
   await waitForScreen(page);

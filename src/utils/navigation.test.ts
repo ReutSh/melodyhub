@@ -22,6 +22,10 @@ describe('readFrom', () => {
     ['no pathname', { from: { label: 'the feed' } }],
     ['a relative pathname', { from: { pathname: 'feed', label: 'the feed' } }],
     ['a protocol-relative pathname (another site)', { from: { pathname: '//evil.example', label: 'x' } }],
+    ['a search that turns the URL protocol-relative', { from: { pathname: '/', search: '/evil.example', label: 'x' } }],
+    ['a search that is not a query string', { from: { pathname: '/feed', search: '#top', label: 'x' } }],
+    ['a backslash path some browsers treat as protocol-relative', { from: { pathname: '/\\evil.example', label: 'x' } }],
+    ['a non-string search', { from: { pathname: '/feed', search: 1, label: 'x' } }],
     ['no label', { from: { pathname: '/feed' } }],
     ['a blank label', { from: { pathname: '/feed', label: '  ' } }],
   ])('ignores %s', (_, state) => {

@@ -51,18 +51,33 @@ describe('BackLink', () => {
     expect(router.state.historyAction).toBe('POP');
   });
 
+  it('on the first entry of a session (nothing to go back to), a plain click follows the href', async () => {
+    const { router, user } = renderAt([{ pathname: '/posts/p8', state: FROM_PROFILE }]);
+    await user.click(screen.getByRole('link', { name: 'Back to Aiko Tanaka’s profile' }));
+    expect(router.state.location.pathname).toBe('/users/u5');
+    expect(router.state.historyAction).toBe('PUSH');
+  });
+
   it('a modified click is left to the browser (e.g. open in a new tab)', () => {
     const { router } = renderAt([{ pathname: '/users/u5' }, { pathname: '/posts/p8', state: FROM_PROFILE }]);
     const link = screen.getByRole('link', { name: 'Back to Aiko Tanaka’s profile' });
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
-    fireEvent(link, event);
+    // Runs after React's handler: record whether the app cancelled the click, then stop jsdom
+    // from attempting a real page navigation, which it doesn't implement.
+    let cancelledByApp: boolean | undefined;
+    const record = (event: Event) => {
+      cancelledByApp = event.defaultPrevented;
+      event.preventDefault();
+    };
+    window.addEventListener('click', record);
+    fireEvent(link, new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true }));
+    window.removeEventListener('click', record);
     // React Router also ignores modified clicks, so nothing navigates in the app.
+    expect(cancelledByApp).toBe(false);
     expect(router.state.location.pathname).toBe('/posts/p8');
-    expect(event.defaultPrevented).toBe(false);
   });
 
-  it('ignores malformed state and falls back to the feed', () => {
-    renderAt([{ pathname: '/posts/p8', state: { from: { pathname: 'https://evil.example', label: 'x' } } }]);
+  it('ignores state that would point outside the app, and falls back to the feed', () => {
+    renderAt([{ pathname: '/posts/p8', state: { from: { pathname: '/', search: '/evil.example', label: 'x' } } }]);
     expect(screen.getByRole('link', { name: 'Back to the feed' })).toHaveAttribute('href', '/feed');
   });
 });
