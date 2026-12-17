@@ -6,6 +6,11 @@ dist/
 dist-ssr/
 *.local
 
+# Test output
+test-results/
+playwright-report/
+blob-report/
+
 # Environment
 .env
 .env.*
