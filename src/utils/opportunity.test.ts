@@ -96,5 +96,6 @@ describe('dates and times', () => {
     expect(isPastOpportunity({ eventDate: '2027-01-08' }, '2027-01-09')).toBe(true);
     expect(isPastOpportunity({ eventDate: '2027-01-09' }, '2027-01-09')).toBe(false);
     expect(isPastOpportunity({}, '2030-01-01')).toBe(false);
+    expect(isPastOpportunity({ eventDate: '' }, '2030-01-01')).toBe(false);
   });
 });

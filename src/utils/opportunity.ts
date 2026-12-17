@@ -156,5 +156,6 @@ export function formatEventWhen(
 
 /** True when the event date is before today (local). Opportunities without a date never pass. */
 export function isPastOpportunity(opportunity: Pick<Opportunity, 'eventDate'>, today = todayLocal()): boolean {
-  return opportunity.eventDate !== undefined && opportunity.eventDate < today;
+  const { eventDate } = opportunity;
+  return eventDate !== undefined && eventDate !== '' && eventDate < today;
 }

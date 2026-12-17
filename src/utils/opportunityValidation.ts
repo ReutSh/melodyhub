@@ -78,7 +78,7 @@ export const LIMITS = {
   location: { max: 120 },
   tag: { max: 40 },
   tags: { max: 20 },
-  replacedRole: { max: 60 },
+  replacedRole: { max: 40 },
   musicians: { min: 1, max: 50 },
   amount: { max: 1_000_000 },
 } as const;
@@ -112,12 +112,14 @@ function checkText(errors: OpportunityErrors, field: OpportunityField, value: st
 function checkAmount(errors: OpportunityErrors, field: OpportunityField, amount: number, label: string) {
   if (!Number.isFinite(amount) || amount <= 0) errors[field] = `Enter ${label} greater than 0.`;
   else if (amount > LIMITS.amount.max) errors[field] = `Enter ${label} up to 1,000,000.`;
-  else if (Math.round(amount * 100) !== amount * 100) errors[field] = `Use at most 2 decimal places.`;
+  // Compare in cents with a tolerance: 19.99 * 100 is 1998.9999999999998 in floating point.
+  else if (Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6) errors[field] = 'Use at most 2 decimal places.';
 }
 
-function checkTags(errors: OpportunityErrors, field: 'roles' | 'genres', tags: string[], min: number, emptyMessage: string) {
-  if (tags.length < min) errors[field] = emptyMessage;
-  else if (tags.length > LIMITS.tags.max) errors[field] = `List up to ${String(LIMITS.tags.max)}.`;
+function checkTags(errors: OpportunityErrors, field: 'roles' | 'genres', tags: string[], min: number) {
+  const noun = field === 'roles' ? 'instruments or roles' : 'genres';
+  if (tags.length < min) errors[field] = field === 'roles' ? 'List at least one instrument or role.' : 'List at least one genre.';
+  else if (tags.length > LIMITS.tags.max) errors[field] = `List up to ${String(LIMITS.tags.max)} ${noun}.`;
   else if (tags.some((tag) => tag.trim().length > LIMITS.tag.max)) errors[field] = `Keep each one to ${String(LIMITS.tag.max)} characters or fewer.`;
 }
 
@@ -167,18 +169,23 @@ export function validateOpportunityInput(input: OpportunityInput, today: string)
     const role = input.replacedRole.trim();
     if (!role) errors.replacedRole = 'Say which instrument or role needs a sub.';
     else if (role.length > LIMITS.replacedRole.max) errors.replacedRole = `Keep it to ${String(LIMITS.replacedRole.max)} characters or fewer.`;
+    if (input.roles.length !== 1 || input.roles[0] !== input.replacedRole) {
+      errors.roles = 'A replacement lists only the role being replaced.';
+    }
     checkText(errors, 'originalGigDetails', input.originalGigDetails, 'description of the original gig', LIMITS.originalGigDetails.min, LIMITS.originalGigDetails.max);
   } else {
-    checkTags(errors, 'roles', input.roles, config.minRoles, 'List at least one instrument or role.');
+    checkTags(errors, 'roles', input.roles, config.minRoles);
   }
   if (input.type === 'collaboration' || input.type === 'jam') {
-    checkTags(errors, 'genres', input.genres, config.minGenres, 'List at least one genre.');
+    checkTags(errors, 'genres', input.genres, config.minGenres);
   }
 
-  // Pay
+  // Pay. The casts widen what the types already forbid: input may come from outside TypeScript, as on a server.
   const { compensation } = input;
   if (input.type === 'replacement' && !(compensation as { paid: boolean }).paid) {
     errors.amount = 'Replacements are always paid: add the amount.';
+  } else if (input.type === 'jam' && (compensation as { paid: boolean }).paid) {
+    errors.paid = 'Jam sessions aren’t paid. Add a participation fee instead, if there is one.';
   } else if (compensation.paid) {
     checkAmount(errors, 'amount', compensation.amount, 'an amount');
     if (!CURRENCIES.includes(compensation.currency)) errors.currency = 'Choose a currency.';
@@ -223,8 +230,10 @@ export function parseOpportunityDraft(draft: OpportunityDraft, today: string): P
   const type = draft.type;
 
   // Fields the typed input can't express on its own (choices left blank, unparseable numbers).
-  const musiciansNeeded = draft.musiciansNeeded.trim() === '' ? Number.NaN : Number(draft.musiciansNeeded.trim());
-  if (draft.musiciansNeeded.trim() === '') errors.musiciansNeeded = 'Enter how many musicians you need.';
+  // Digits only: Number() would also accept "1e1" or "0x1A".
+  const musiciansText = draft.musiciansNeeded.trim();
+  const musiciansNeeded = /^\d+$/.test(musiciansText) ? Number(musiciansText) : Number.NaN;
+  if (musiciansText === '') errors.musiciansNeeded = 'Enter how many musicians you need.';
 
   let contact: ContactMethod = { method: 'message' };
   if (draft.contactMethod === 'email' || draft.contactMethod === 'phone') {
@@ -236,8 +245,9 @@ export function parseOpportunityDraft(draft: OpportunityDraft, today: string): P
     errors.contactMethod = 'Choose how people should contact you.';
   }
 
+  // Only gigs and collaborations ask; a replacement is always paid and a jam never is.
   const paidRequired = type === 'replacement';
-  const paid = paidRequired || draft.paid === 'yes';
+  const paid = paidRequired || ((type === 'gig' || type === 'collaboration') && draft.paid === 'yes');
   if (!paidRequired && (type === 'gig' || type === 'collaboration') && draft.paid === '') {
     errors.paid = 'Say whether it’s paid.';
   }

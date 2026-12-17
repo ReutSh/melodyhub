@@ -327,13 +327,15 @@ One page with two steps on the same screen:
 **Rules**, with friendly messages:
 
 - Required fields are present, and text is trimmed.
-- Title 5–100 characters. Description 20–2000.
+- Title 5–100 characters. Description 20–2000. Original gig details 10–1000. Location up to 120 characters. Up to 20 instruments or roles and 20 genres, each up to 40 characters (the replaced role too).
 - The date is a real calendar date and not before today (local time). Times are valid `HH:mm`. The end time, if given, is after the start time.
 - Musicians needed is a whole number from 1 to 50.
 - Amounts are positive numbers up to 1,000,000 with at most 2 decimals.
 - Email contacts look like `name@domain.tld`. Phone contacts have 7–15 digits (spaces, `+`, `-` and parentheses allowed).
 - The role and genre minimums are those in §8.1.
-- **A replacement can't be published without compensation**: amount, currency and basis are required, and `paid` is always true.
+- **A replacement can't be published without compensation**: amount, currency and basis are required, and `paid` is always true. Its `roles` are exactly `[replacedRole]`.
+- **A jam is never paid**: its `compensation` is always unpaid; a cost to join goes in `participationFee`.
+- Only the chosen type's fields are read and validated: values left over from switching type are ignored.
 
 **Behavior**:
 

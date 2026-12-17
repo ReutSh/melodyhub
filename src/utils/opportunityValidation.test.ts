@@ -91,6 +91,11 @@ describe('parseOpportunityDraft: conditional fields', () => {
     expect(input.compensation).toEqual({ paid: false }); // a gig's pay isn't carried into a jam
   });
 
+  it('ignores pay fields left from a gig after switching to a jam, even invalid ones', () => {
+    const leftover: OpportunityDraft = { ...drafts.gig, type: 'jam', genres: 'funk', paid: 'yes', amount: 'abc', currency: '', basis: '' };
+    expect(parseOpportunityDraft(leftover, TODAY)).toMatchObject({ ok: true, input: { compensation: { paid: false } } });
+  });
+
   it('hides pay amounts when unpaid: no amount, currency or basis is needed', () => {
     expect(errorsOf({ ...drafts.gig, paid: 'no', amount: '', currency: '', basis: '' })).toEqual({});
   });
@@ -163,7 +168,7 @@ describe('validation rules', () => {
 
   it('musicians needed: a whole number from 1 to 50', () => {
     expect(field({ ...drafts.gig, musiciansNeeded: '' }, 'musiciansNeeded')).toBe('Enter how many musicians you need.');
-    for (const bad of ['0', '51', '1.5', 'two', '-3']) {
+    for (const bad of ['0', '51', '1.5', 'two', '-3', '1e1', '0x1A', '+5']) {
       expect(field({ ...drafts.gig, musiciansNeeded: bad }, 'musiciansNeeded'), bad).toBe('Enter a whole number from 1 to 50.');
     }
     expect(field({ ...drafts.gig, musiciansNeeded: '50' }, 'musiciansNeeded')).toBeUndefined();
@@ -174,7 +179,10 @@ describe('validation rules', () => {
     expect(field({ ...drafts.gig, amount: '1000000.01' }, 'amount')).toBe('Enter an amount up to 1,000,000.');
     expect(field({ ...drafts.gig, amount: '10.555' }, 'amount')).toBe('Use at most 2 decimal places.');
     expect(field({ ...drafts.gig, amount: '$10' }, 'amount')).toBe('Enter the amount as a number, like 250 or 99.50.');
-    expect(field({ ...drafts.gig, amount: '99.50' }, 'amount')).toBeUndefined();
+    // Amounts that aren't exact in binary floating point still count as 2 decimals.
+    for (const ok of ['99.50', '19.99', '0.29', '1.1', '4.35', '0.07', '999999.99']) {
+      expect(field({ ...drafts.gig, amount: ok }, 'amount'), ok).toBeUndefined();
+    }
     expect(field({ ...drafts.jam, feeAmount: 'free' }, 'feeAmount')).toBe('Enter the fee as a number, like 10.');
     expect(field({ ...drafts.jam, feeCurrency: '' }, 'feeCurrency')).toBe('Choose a currency.');
   });
@@ -203,7 +211,7 @@ describe('validation rules', () => {
     expect(field({ ...drafts.replacement, originalGigDetails: 'short' }, 'originalGigDetails')).toBe(
       'Make the description of the original gig at least 10 characters.',
     );
-    expect(field({ ...drafts.gig, roles: Array.from({ length: 21 }, (_, i) => `r${String(i)}`).join(',') }, 'roles')).toBe('List up to 20.');
+    expect(field({ ...drafts.gig, roles: Array.from({ length: 21 }, (_, i) => `r${String(i)}`).join(',') }, 'roles')).toBe('List up to 20 instruments or roles.');
   });
 
   it('location: required, with a hint for collaborations', () => {
@@ -222,6 +230,13 @@ describe('validateOpportunityInput (the server-side check)', () => {
   it('rejects an unpaid replacement even if the type system is bypassed', () => {
     const input = { ...inputOf(drafts.replacement), compensation: { paid: false } } as unknown as OpportunityInput;
     expect(validateOpportunityInput(input, TODAY).amount).toBe('Replacements are always paid: add the amount.');
+  });
+
+  it('rejects a paid jam, and a replacement whose roles aren’t the replaced role', () => {
+    const paidJam = { ...inputOf(drafts.jam), compensation: { paid: true, amount: 5, currency: 'USD', basis: 'hourly' } } as unknown as OpportunityInput;
+    expect(validateOpportunityInput(paidJam, TODAY).paid).toBe('Jam sessions aren’t paid. Add a participation fee instead, if there is one.');
+    const replacement: OpportunityInput = { ...inputOf(drafts.replacement), roles: ['bass', 'keys'] };
+    expect(validateOpportunityInput(replacement, TODAY).roles).toBe('A replacement lists only the role being replaced.');
   });
 
   it('rejects an unknown type or contact method', () => {
