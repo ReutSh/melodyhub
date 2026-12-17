@@ -33,6 +33,7 @@ The specs are the source of truth for what gets built.
 | [`specs/stage-1.md`](specs/stage-1.md) | What we build now: stack, routes, entities, mocks, services, components, branch plan, acceptance criteria |
 | [`specs/stage-1-improvements.md`](specs/stage-1-improvements.md) | The Stage 1 follow-up pass: edge-case data, fallback avatars, context-aware navigation, micro-animations, optimistic UI, musician opportunities and automated tests |
 | [`specs/stage-1-checks.md`](specs/stage-1-checks.md) | The Stage 1 verification record: every requirement, how it was checked, and PASS, FAIL or NOT TESTED |
+| [`specs/research/messaging-opportunities-calendar.md`](specs/research/messaging-opportunities-calendar.md) | Cost research for real-time messaging, voice and video calls and calendar UI, with recommendations |
 | [`CLAUDE.md`](CLAUDE.md) | Standing instructions and the work cycle for the coding agent |
 
 ## Tech stack
@@ -74,7 +75,8 @@ melodyhub/
 │   ├── product.md             # full product spec (all stages)
 │   ├── stage-1.md             # current stage spec
 │   ├── stage-1-improvements.md # Stage 1 follow-up pass
-│   └── stage-1-checks.md      # Stage 1 verification record
+│   ├── stage-1-checks.md      # Stage 1 verification record
+│   └── research/              # cost and technology research
 ├── .claude/
 │   └── agents/
 │       └── code-reviewer.md   # read-only review subagent
