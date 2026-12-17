@@ -1,18 +1,25 @@
 import { Link, NavLink } from 'react-router';
-import { HomeIcon, LogoMark, ProfileIcon } from './icons';
+import type { FromState } from '../../types';
+import { HomeIcon, LogoMark, PlusIcon, ProfileIcon } from './icons';
 import styles from './NavBar.module.css';
 
 export interface NavBarProps {
   /** The signed-in user; the Profile tab links to their profile. */
   currentUserId: string;
+  /** Router state for the Create link, so the form's Back link returns to the current screen. */
+  createState?: FromState;
 }
+
+export const CREATE_OPPORTUNITY_PATH = '/opportunities/new';
 
 /**
  * Site header with the logo and main navigation.
- * Below 768px the links become a fixed bottom tab bar; from 768px they sit in the top bar.
- * The layout switch is CSS-only.
+ * Below 768px the links become a fixed bottom tab bar, with Create as the middle tab; from 768px
+ * they sit in the top bar, and Create becomes a highlighted button at the end.
+ * The two Create links are shown one at a time with CSS (display: none hides the other from
+ * assistive tech too), so the order is right in each layout.
  */
-export function NavBar({ currentUserId }: NavBarProps) {
+export function NavBar({ currentUserId, createState }: NavBarProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -29,10 +36,26 @@ export function NavBar({ currentUserId }: NavBarProps) {
                 <span>Feed</span>
               </NavLink>
             </li>
+            <li className={styles.createTab}>
+              <NavLink to={CREATE_OPPORTUNITY_PATH} state={createState} className={styles.link}>
+                <span className={styles.createIcon}>
+                  <PlusIcon className={styles.icon} />
+                </span>
+                <span>
+                  Create<span className="visually-hidden"> an Opportunity</span>
+                </span>
+              </NavLink>
+            </li>
             <li>
               <NavLink to={`/users/${currentUserId}`} className={styles.link}>
                 <ProfileIcon className={styles.icon} />
                 <span>Profile</span>
+              </NavLink>
+            </li>
+            <li className={styles.createButtonItem}>
+              <NavLink to={CREATE_OPPORTUNITY_PATH} state={createState} className={styles.createButton}>
+                <PlusIcon className={styles.icon} />
+                <span>Create an Opportunity</span>
               </NavLink>
             </li>
           </ul>

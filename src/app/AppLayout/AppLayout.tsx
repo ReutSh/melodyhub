@@ -1,7 +1,11 @@
+import { useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { NavBar } from '../../components/NavBar';
+import { ScreenLabelReporterContext } from '../../hooks/backLabelContext';
 import { CURRENT_USER_ID } from '../../services';
+import type { FromState } from '../../types';
+import { readFrom } from '../../utils/navigation';
 import styles from './AppLayout.module.css';
 
 /** Moves focus to <main> without adding a "#main" history entry. */
@@ -10,18 +14,36 @@ function skipToMain(event: MouseEvent<HTMLAnchorElement>): void {
   document.getElementById('main')?.focus();
 }
 
+const CREATE_PATH = '/opportunities/new';
+
 /** The shell around every screen: skip link, NavBar and the routed content. */
 export function AppLayout() {
+  const location = useLocation();
+  const { pathname, search } = location;
+  const state: unknown = location.state;
+  // The screen on show reports its Back label (BackLabelProvider), so the NavBar's Create link
+  // can tell the form where "Back" goes, like links inside screens do.
+  const [screenLabel, setScreenLabel] = useState<string>();
+  const createState = useMemo((): FromState | undefined => {
+    if (screenLabel) return { from: { pathname, search, label: screenLabel } };
+    // Already on the form (it has no label of its own): keep the context it was opened with.
+    if (pathname === CREATE_PATH) {
+      const from = readFrom(state);
+      return from ? { from } : undefined;
+    }
+    return undefined;
+  }, [screenLabel, pathname, search, state]);
+
   return (
-    <>
+    <ScreenLabelReporterContext value={setScreenLabel}>
       <a href="#main" className={styles.skipLink} onClick={skipToMain}>
         Skip to content
       </a>
-      <NavBar currentUserId={CURRENT_USER_ID} />
+      <NavBar currentUserId={CURRENT_USER_ID} createState={createState} />
       <main id="main" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
       <ScrollRestoration />
-    </>
+    </ScreenLabelReporterContext>
   );
 }

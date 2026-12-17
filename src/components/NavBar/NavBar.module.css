@@ -47,7 +47,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   height: var(--tabbar-height);
   padding: 0;
   list-style: none;
@@ -101,6 +101,59 @@
   height: 1.5rem;
 }
 
+/* Mobile: Create is the middle tab, with its icon in a gold circle. */
+.createIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-block: -0.25rem;
+  color: var(--color-text);
+  background-color: var(--color-accent);
+  border-radius: var(--radius-full);
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.createIcon .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.createButtonItem {
+  display: none;
+}
+
+.createButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-brand);
+  text-decoration: none;
+  white-space: nowrap;
+  background-color: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+/* The current page: a gold ring, as the button already stands out. */
+.createButton[aria-current='page'] {
+  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
+}
+
+.createButton:active,
+.link:active .createIcon {
+  transform: scale(0.97);
+}
+
 /* Tablet and up: the links move into the top bar. */
 @media (min-width: 768px) {
   .nav {
@@ -135,6 +188,20 @@
   .link[aria-current='page']::before {
     content: none;
   }
+
+  .createTab {
+    display: none;
+  }
+
+  .createButtonItem {
+    display: block;
+    margin-inline-start: var(--space-2);
+  }
+
+  .createButton .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 }
 
 @media (min-width: 768px) and (hover: hover) {
@@ -146,8 +213,18 @@
     background-color: var(--color-brand-soft);
   }
 
+  .createButton:hover {
+    background-color: var(--color-brand-hover);
+  }
+
   .icon {
     width: 1.25rem;
     height: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link:active .createIcon {
+    transform: none;
   }
 }
