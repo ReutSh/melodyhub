@@ -18,6 +18,22 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-target);
+  padding-inline: var(--space-3);
+  margin-inline-start: calc(var(--space-3) * -1);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+@media (hover: hover) {
+  .viewAll:hover {
+    background-color: var(--color-bg);
+  }
+}
+
+.viewAll:active {
+  transform: scale(0.97);
 }

@@ -51,6 +51,14 @@
   color: var(--color-text-muted);
   text-decoration: none;
   border-radius: var(--radius-full);
+  transition:
+    color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+a.commentCount:active {
+  transform: scale(0.97);
 }
 
 .comments {
@@ -94,12 +102,16 @@
 
 .compact {
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--easing-standard);
+  transition:
+    border-color var(--duration-medium) var(--easing-standard),
+    box-shadow var(--duration-medium) var(--easing-standard);
 }
 
 @media (hover: hover) {
+  /* Hover lift: a gold border and a slightly deeper shadow. */
   .compact:hover {
     border-color: var(--color-accent);
+    box-shadow: var(--shadow-md);
   }
 
   a.commentCount:hover {
