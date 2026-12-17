@@ -41,6 +41,7 @@ The specs are the source of truth for what gets built.
 | Routing | [React Router](https://reactrouter.com) 8, as a single-page app with a URL per screen |
 | Styling | CSS Modules, mobile-first, with global design tokens |
 | Linting | ESLint (typescript-eslint strict type-checked, react-hooks, react-refresh) |
+| Testing | [Vitest](https://vitest.dev) + Testing Library for unit and component tests, [Playwright](https://playwright.dev) + axe-core for browser tests |
 | Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
 | Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#4-mobile--desktop-strategy)) |
 
@@ -55,6 +56,8 @@ npm run lint         # ESLint
 npm run typecheck    # tsc -b (type-check only, no output)
 npm run build        # production build into dist/
 npm run preview      # serve the production build locally
+npm test             # unit and component tests (Vitest)
+npm run test:e2e     # browser tests (Playwright; needs Google Chrome installed)
 ```
 
 ## Folder structure
@@ -69,6 +72,7 @@ melodyhub/
 ├── .claude/
 │   └── agents/
 │       └── code-reviewer.md   # read-only review subagent
+├── e2e/                       # Playwright browser tests
 ├── public/                    # static assets
 └── src/
     ├── main.tsx               # entry point
@@ -80,6 +84,7 @@ melodyhub/
     ├── types/                 # TypeScript interfaces for the entities
     ├── hooks/                 # shared React hooks
     ├── utils/                 # small pure helpers (formatting, class names)
+    ├── test/                  # shared test setup and helpers (unit tests sit next to their code)
     └── styles/                # global CSS and design tokens
 ```
 
@@ -92,7 +97,7 @@ melodyhub/
   - `fix/<name>` for bug fixes
 - Commit in small steps using [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `style:`, `test:`.
 - Before opening a PR:
-  1. Run `npm run lint`, `npm run typecheck`, and `npm run build`. All three must pass.
+  1. Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e`. All must pass.
   2. Run the `code-reviewer` subagent and fix what it finds.
 - Open a PR with `gh pr create`. The description says what changed and how it maps to the spec.
 - A PR is merged only after the project owner approves it.
