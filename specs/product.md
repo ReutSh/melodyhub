@@ -202,7 +202,7 @@ Legend: green = Stage 1, blue = Stage 2, amber = Stage 3+. The Stage 3 Events sc
 | `/opportunities/:opportunityId/edit` | Edit opportunity | 1 | `opportunityId` | Yes (organizer only) |
 | `/opportunities/:opportunityId/manage` | Manage participants | 1 | `opportunityId`; query `tab` (`pending` \| `confirmed` \| `waitlisted` \| `declined`) | Yes (organizer only) |
 | `/me` | Redirect to my profile | 1 | — | Stage 2+: yes |
-| `/me/calendar` | My Calendar | 1 | `view`, `date`, `label` (`applied` \| `registered` \| `going` \| `saved` \| `waitlisted`), `when` (`upcoming` \| `past`) | Stage 2+: yes |
+| `/me/calendar` | My Calendar | 1 | `view`, `date`, `label` (`applied` \| `accepted` \| `registered` \| `going` \| `waitlisted` \| `declined` \| `saved`, [§14](#14-calendars)), `when` (`upcoming` \| `past`) | Stage 2+: yes |
 | `/messages` | Messages inbox | 1 | — | Stage 2+: yes |
 | `/messages/:conversationId` | Conversation | 1 | `conversationId` | Stage 2+: yes (participants only) |
 | `/settings/privacy` | Privacy & Sharing | 1 (messaging and calls part), 2 (all) | — | Stage 2+: yes |
@@ -295,16 +295,17 @@ Types are TypeScript-style. `id` is a string, and timestamps are ISO-8601 string
 | Field | Type | Notes |
 |---|---|---|
 | id, authorId, title, description, createdAt, updatedAt | | The author is the **organizer** |
-| format | `'in_person' \| 'online'` | New. Replaces the "Remote" location convention |
-| location | string? | Required when in person (venue and city) |
-| onlineUrl | string? | Optional when online |
-| startsAt, endsAt | string? (UTC ISO) | Required for every type except collaboration. Replace `eventDate`, `startTime` and `endTime` ([§16](#16-time-and-dates)) |
+| format | `'in_person' \| 'online' \| 'hybrid'` | New. Replaces the "Remote" location convention: a location of "Remote" becomes `online`, and one like "Manchester, UK (or remote)" becomes `hybrid` with the location "Manchester, UK". The "Online" filter matches `online` and `hybrid` |
+| location | string? | Required when in person or hybrid (venue and city) |
+| onlineUrl | string? | Optional when online or hybrid |
+| startsAt, endsAt | string? (UTC ISO) | Required for every type except collaboration. Replace `eventDate`, `startTime` and `endTime` ([§16](#16-time-and-dates)). A postponement with no new date keeps the old `startsAt` and sets `statusNote.dateTba` |
 | timeZone | string? (IANA) | Required with `startsAt`: where it happens |
-| deadline | string? (UTC ISO) | When responses close |
+| deadline | string? (UTC ISO) | When responses close. Entered as a date and time in the opportunity's `timeZone` (the time defaults to 23:59); must be before `startsAt` when there is one |
 | musiciansNeeded / capacity | number / number \| null | `musiciansNeeded` (1–50) for the four musician types; `capacity` for events (`null` = no limit). Both are "spots" |
 | waitlistEnabled | boolean | |
 | status | `'open' \| 'full' \| 'waitlist' \| 'postponed' \| 'cancelled'` | [§13.3](#133-statuses) |
-| statusNote | `{ changedAt; reason?; previousStartsAt?; dateTba? }`? | The notice shown for postponed and cancelled |
+| statusSource | `'auto' \| 'organizer'` | Who set the status. Automatic rules only change `auto` statuses ([§13.3](#133-statuses)) |
+| statusNote | `{ changedAt; reason?; previousStartsAt?; dateTba? }`? | The notice shown for postponed and cancelled. `dateTba: true` means "new date to be announced" |
 | roles, genres, compensation, contact, … | | Per type, as before. **Event** adds `eventKind: 'show' \| 'workshop' \| 'open_mic'` and an optional `price` (`{ amount, currency }`; information only, no ticketing) |
 
 **Participation** (Stage 1): `id`, `opportunityId`, `userId`, `kind: 'application' | 'registration' | 'rsvp'`, `status: 'pending' | 'confirmed' | 'waitlisted' | 'declined' | 'withdrawn'`, `message?` (up to 500 characters), `createdAt`, `updatedAt`. Unique on (`opportunityId`, `userId`). Replaces the Stage 1 `OpportunityInterest`.
@@ -329,9 +330,17 @@ Types are TypeScript-style. `id` is a string, and timestamps are ISO-8601 string
 
 **Report** (Stage 1 mock): `id`, `reporterId`, `target: { type: 'user'; userId } | { type: 'message'; messageId }`, `reason: 'spam' | 'harassment' | 'inappropriate' | 'impersonation' | 'other'`, `note?`, `createdAt`, `status: 'open' | 'reviewed'`.
 
-**Connection** (above) is also read in Stage 1, as **read-only mock data**, so "connections only" and message requests can work. Creating connections stays in Stage 2.
+**Connection** (above) is also read in Stage 1, as **read-only mock data**, so "connections only" and message requests can work. Creating connections stays in Stage 2. **Pending the owner's approval** ([stage-1 §14.1](stage-1.md#141-scope-and-key-decisions)).
 
 ### ER diagram
+
+Mermaid ER diagrams can't colour entities, so their stages are listed here:
+
+| Stage | Entities |
+|---|---|
+| **1** (mock data in the browser) | USER, POST, MEDIA_ATTACHMENT, COMMENT, LIKE, SHARE, OPPORTUNITY, PARTICIPATION, SAVED_ITEM, CONVERSATION, CONVERSATION_MEMBER, MESSAGE, CALL, BLOCK, REPORT, and CONNECTION (read-only) |
+| **2** (stored on the server) | Everything above, plus NOTIFICATION, and writable CONNECTION |
+| **3+** | CHANNEL, CHANNEL_MEMBER, FEEDBACK_REQUEST; group conversations (`CONVERSATION.kind = 'group'`) |
 
 ```mermaid
 erDiagram
@@ -619,7 +628,7 @@ One-to-one conversations between musicians, with voice and video calls. Group co
   - a preview of the last message: its text, or "Photo", "Voice message · 0:12", "Video call · 2:14", "Missed voice call"
   - when it was sent
   - an **unread badge** with the count
-- Unread rows are bold. The Messages tab in the navigation shows the total unread count.
+- Unread rows are bold. The Messages tab in the navigation shows the total: unread messages in accepted conversations, plus one for each pending request.
 - **Message requests**: conversations started by someone you're not connected to sit in a separate "Requests" group above the list until you accept them (§12.3).
 
 **Conversation** (`/messages/:conversationId`)
@@ -637,7 +646,7 @@ One-to-one conversations between musicians, with voice and video calls. Group co
   - My latest message shows **Sending… → Sent → Read**. "Read" means they've opened the conversation since it arrived.
   - A failed send shows "Not sent · Retry".
 - **Composer:** a text field (Enter sends, Shift+Enter adds a new line), **Add photo** and **Record voice message**. Opening a conversation marks it read.
-- **Starting a conversation:** "Message" on a profile, or "Message {name}" on an opportunity whose contact method is `message`. Either opens the existing conversation or creates one.
+- **Starting a conversation:** "Message" on a profile, or "Message {name}" on an opportunity whose contact method is `message`. Either opens the existing conversation or creates one. This replaces the opportunity page's note "Messaging arrives in a later stage…" (stage-1-improvements §8.4).
 
 ### 12.2 Calls
 
@@ -658,7 +667,7 @@ One-to-one conversations between musicians, with voice and video calls. Group co
 - **Settings** (Settings → Privacy & Sharing, `/settings/privacy`):
   - **Who can message me**: Everyone / Connections only / Nobody. Default **Everyone**, with non-connections landing in Requests.
   - **Who can call me**: Everyone / Connections only / Nobody. Default **Connections only**.
-  - **Nobody** still allows replies in conversations you started.
+  - **Nobody:** no one can start a new conversation or call you. Conversations **you** started keep working both ways.
 - **Message requests**: a first message from someone you're not connected to is a request.
   - The sender can send **one** message until the recipient accepts.
   - The recipient can **Accept**, **Delete** or **Block**. Accepting moves the conversation into the inbox and allows calls if their call setting permits.
@@ -713,7 +722,7 @@ Each type has one action. What it creates depends on whether the organizer choos
 
 | Type | Button | Creates | Confirmation |
 |---|---|---|---|
-| Gig | **Apply** (was "I’m interested") | application | Organizer approves, declines or waitlists |
+| Gig | **Apply** (was "I’m interested"; **pending the owner's approval**) | application | Organizer approves, declines or waitlists |
 | Collaboration | **Apply** | application | Organizer decides |
 | Replacement | **Apply to sub** | application | Organizer decides |
 | Jam session | **Join the jam** | registration | Automatic; waitlisted when full |
@@ -726,25 +735,34 @@ Each type has one action. What it creates depends on whether the organizer choos
   - **waitlisted**
   - **declined**
   - **withdrawn**: the person cancelled their own application or registration
-- **Button text follows the status:** "Applied · Pending", "Confirmed", "Waitlisted", "Going". A secondary action withdraws: "Withdraw application", "Unregister", "Not going".
+- **Button text follows the status** (it replaces the old "Interested", "Applied" and "You’re in"):
+
+  | Kind | No response | pending | confirmed | waitlisted | declined | Withdraw action |
+  |---|---|---|---|---|---|---|
+  | application | Apply / Apply to sub | Applied · Pending | Accepted | Waitlisted | Not selected (no button) | Withdraw application |
+  | registration | Join the jam / Register | — | You’re in / Registered | Waitlisted | — | Unregister |
+  | rsvp | RSVP | — | Going | Waitlisted | — | Not going |
+
+  When the status is `waitlist`, the "no response" button reads "Join the waitlist". Registrations and RSVPs are never pending or declined.
+- **Withdrawing** sets the status to `withdrawn`. You can respond again later while the opportunity still accepts responses.
 - **Applications** can include a short message to the organizer (optional, up to 500 characters).
 - **Save** is separate: a bookmark toggle on every card and page, allowed together with participation or without it. Saved items appear in My Calendar (§14).
 - **Your own opportunities** show **Manage** and **Edit** instead of the action (§13.5).
 
 ### 13.3 Statuses
 
-`status` is stored on the opportunity. The service also updates it as spots fill, and the organizer can set it.
+`status` is stored on the opportunity with `statusSource`. The service updates **automatic** statuses (`open`, `full`, `waitlist`) as spots fill and empty. A status the organizer set (Mark as full, Postpone, Cancel) is never changed automatically; Reopen hands it back to the automatic rules.
 
 | Status | Set by | Looks like | New responses | Existing participants | Calendars |
 |---|---|---|---|---|---|
 | **open** | Default; also the organizer ("Reopen") | No badge. "3 spots left" when a capacity is set | Allowed until the deadline | — | Shown normally |
-| **full** | Automatic when confirmed people reach the capacity and there's no waitlist; or the organizer | "Full" (neutral badge); the action is replaced by "Full" | Blocked | Kept. If someone withdraws, it reopens automatically | Shown normally |
+| **full** | Automatic when confirmed people reach the capacity and there's no waitlist; or the organizer | "Full" (neutral badge); the action is replaced by "Full" | Blocked | Kept. If someone withdraws, an automatic Full reopens; a Full the organizer set stays until they reopen it | Shown normally |
 | **waitlist** | Automatic when full and the waitlist is on; or the organizer | "Waitlist open" (gold badge); the action becomes "Join the waitlist" | Go in as **waitlisted** | Kept. When a confirmed registration is withdrawn, the first waitlisted registration is promoted automatically (applications: the organizer promotes) | Waitlisted items are labelled "Waitlisted" |
-| **postponed** | The organizer, with a new date or "date to be announced" | "Postponed" badge and a notice: "Moved from Fri, Jan 9 to Fri, Jan 23" or "New date to be announced" | Allowed if a new date is set; paused while the date is to be announced | Kept, and notified. They can withdraw | Shown at the new date with the notice. With no date yet, listed under "Date to be announced" |
-| **cancelled** | The organizer, with an optional reason. Final | "Cancelled" (red badge), title crossed out, notice "Cancelled by the organizer on Jan 2: {reason}" | Blocked; the action is hidden | Kept as a record and notified. They can remove it from My Calendar | **Crossed out** with the notice. `.ics` files carry `STATUS:CANCELLED` |
+| **postponed** | The organizer, with a new date or "date to be announced" | "Postponed" badge and a notice: "Moved from Sat, Jan 9 to Sat, Jan 23" or "New date to be announced" | Allowed if a new date is set; paused while the date is to be announced | Kept, and notified. They can withdraw | Shown at the new date with the notice. With no date yet, listed under "Date to be announced" |
+| **cancelled** | The organizer, with an optional reason. Final | "Cancelled" (red badge), title crossed out, notice "Cancelled by the organizer on Jan 2: {reason}" | Blocked; the action is hidden | Kept as a record and notified. "Remove from My Calendar" withdraws and unsaves | **Crossed out** with the notice. `.ics` files carry `STATUS:CANCELLED` |
 
 - **Past items** (the date has passed) keep the existing "Date passed" treatment, whatever their status.
-- **Deadline:** an optional `deadline` closes new responses ("Applications closed"). Until then cards show "Apply by Fri, Jan 3". Deadlines are calendar items (§14).
+- **Deadline:** an optional `deadline` closes new responses ("Applications closed"). Until then cards show "Apply by Sun, Jan 3". Deadlines are calendar items (§14).
 - **Changing the date** of an opportunity that has participants counts as a postponement: the status becomes `postponed`, the old date is kept for the notice, and participants are notified (§15).
 
 ### 13.4 List (`/opportunities`)
@@ -784,16 +802,31 @@ One reusable `Calendar` component receives its items through props (stage-1 §14
 | **Route** | `/opportunities/calendar` | `/me/calendar` |
 | **Shows** | Every opportunity with a date, and every deadline | Only what I applied to, registered or RSVPed for, or saved |
 | **Views** | Month, week and agenda (a list grouped by day). **Agenda is the default on phones**, month from 768px | Agenda split into **Upcoming** and **Past**; month and week also available |
-| **Filters** | The same as the hub (§13.4), in the URL | By **label**: Applied, Registered, Going, Saved, Waitlisted |
+| **Filters** | The same as the hub (§13.4), in the URL | By **label** (table below) |
 | **Items** | Type colour and icon, title, time, status | The same, plus a label chip, and the status of my participation |
 
-- **Deadlines** are items of their own: "Deadline: Apply for {title}" at the deadline's time.
+**My Calendar labels.** Each item gets one label from my participation, or "Saved" if I only saved it. The same set is used by the filter chips, the `label` URL parameter and the `CalendarItem` type:
+
+| Participation kind × status | Label |
+|---|---|
+| application · pending | **Applied** (`applied`) |
+| application · confirmed | **Accepted** (`accepted`) |
+| registration · confirmed | **Registered** (`registered`) |
+| rsvp · confirmed | **Going** (`going`) |
+| any · waitlisted | **Waitlisted** (`waitlisted`) |
+| application · declined | **Not selected** (`declined`) |
+| withdrawn, or none, but saved | **Saved** (`saved`) |
+| withdrawn and not saved | Not in My Calendar |
+
+The "Saved" filter shows everything I saved, whatever its label.
+
+- **Deadlines** are items of their own: "Deadline: Apply for {title}" at the deadline's time. The general calendar shows every deadline. My Calendar shows the deadlines of items I **saved but haven't responded to**.
 - **Status changes show clearly:**
   - **cancelled:** the item is crossed out with "Cancelled" and the notice
   - **postponed:** at the new date with "Moved from …"; with no date yet, under "Date to be announced"
   - **declined:** "Not selected"
   - **waitlisted:** a "Waitlisted" label
-- **Leaving an item** (withdrawing or unregistering, and not saved) removes it from My Calendar.
+- **Leaving an item** (withdrawing or unregistering, and not saved) removes it from My Calendar. "Remove from My Calendar" on a cancelled item does both.
 - **Navigation:** previous and next period, "Today", and a date picker. The view and date live in the URL (`?view=month&date=2027-01-15`).
 - **Times** are shown in the viewer's time zone (§16).
 
@@ -825,7 +858,9 @@ These actions create notifications for the Notifications screen (Stage 2). **Spe
 | … cancelled | {title} was cancelled | Participants and savers | `/opportunities/:id` |
 | A deadline is 48 hours away | Applications for {title} close on {date} | People who saved it and haven't responded | `/opportunities/:id` |
 | An event starts in 24 hours | Reminder: {title} tomorrow at {time} | Confirmed participants | `/opportunities/:id` |
-| `applyToOpportunity` / a registration | New applicant: {name} applied to {title} / {name} registered | The organizer | `/opportunities/:id/manage` |
+| `respondToOpportunity` (an application or registration) | New applicant: {name} applied to {title} / {name} registered | The organizer | `/opportunities/:id/manage` |
+
+**"Participants"** means people with a pending, confirmed or waitlisted participation. Each person is notified once, even if they also saved it. The organizer's confirmation dialogs count people the same way.
 
 In Stage 2 these come from server-side events (database triggers or the API), not the client, so they can't be faked. Time-based ones (deadlines, reminders) need a scheduled job.
 
@@ -837,4 +872,4 @@ In Stage 2 these come from server-side events (database triggers or the API), no
 - **Display: the viewer's local time**, through `Intl.DateTimeFormat`. When an in-person event's zone differs from the viewer's, the page also shows the local time there: "Sat, Jan 9 · 8:00 PM your time (2:00 AM in Berlin)".
 - **Day boundaries** (calendar grids, "today", deadlines that end a day) are computed in the viewer's zone.
 - **`.ics` files** carry each item's zone (`TZID` plus `VTIMEZONE`, §14.1).
-- **Stage 1 migration:** opportunities currently store a local `eventDate`, `startTime` and `endTime` with no zone. They move to `startsAt` / `endsAt` / `timeZone` (stage-1 §14.2).
+- **Stage 1 migration** (**pending the owner's approval**, stage-1 §14.1): opportunities currently store a local `eventDate`, `startTime` and `endTime` with no zone. They move to `startsAt` / `endsAt` / `timeZone` (stage-1 §14.2).
