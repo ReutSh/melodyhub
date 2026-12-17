@@ -75,3 +75,33 @@ test('with reduced motion, nothing animates, including the loading skeleton', as
   await waitForScreen(page);
   expect(await countMoving()).toBe(0);
 });
+
+test('every Tab stop on the create form has a visible focus ring, date and time segments included', async ({ page }) => {
+  await page.goto('/opportunities/new');
+  await waitForScreen(page);
+  await page.getByRole('radio', { name: /^Gig/ }).check();
+  await page.getByRole('radio', { name: 'Yes, it’s paid' }).check();
+  await page.getByRole('heading', { level: 1 }).click(); // start tabbing from the top
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      // A date or time input that has focus but doesn't match :focus means its calendar or clock icon
+      // (inside the browser's own shadow tree) has it: Chrome draws its own ring there (checked by screenshot).
+      if (el.matches('input[type=date], input[type=time]') && !el.matches(':focus')) return null;
+      const ring = (style: CSSStyleDeclaration) => style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+      // The type cards' radios are invisible: the card around them shows the ring.
+      const card = el.matches('input[type=radio]') ? el.closest('label') : null;
+      const visible = ring(getComputedStyle(el)) || (card !== null && ring(getComputedStyle(card)));
+      return { id: el.id || el.textContent.trim().slice(0, 30), visible };
+    });
+    if (!stop) continue;
+    seen.add(stop.id);
+    if (!stop.visible) problems.push(stop.id);
+  }
+  expect(seen.has('opportunity-eventDate') && seen.has('opportunity-startTime'), 'reached the date and time inputs').toBe(true);
+  expect(problems).toEqual([]);
+});
