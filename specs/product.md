@@ -330,7 +330,7 @@ Types are TypeScript-style. `id` is a string, and timestamps are ISO-8601 string
 
 **Report** (Stage 1 mock): `id`, `reporterId`, `target: { type: 'user'; userId } | { type: 'message'; messageId }`, `reason: 'spam' | 'harassment' | 'inappropriate' | 'impersonation' | 'other'`, `note?`, `createdAt`, `status: 'open' | 'reviewed'`.
 
-**Connection** (above) is also read in Stage 1, as **read-only mock data**, so "connections only" and message requests can work. Creating connections stays in Stage 2. **Pending the owner's approval** ([stage-1 §14.1](stage-1.md#141-scope-and-key-decisions)).
+**Connection** (above) is also read in Stage 1, as **read-only mock data**, so "connections only" and message requests can work. Creating connections stays in Stage 2. Approved by the owner ([stage-1 §14.1](stage-1.md#141-scope-and-key-decisions)).
 
 ### ER diagram
 
@@ -722,7 +722,7 @@ Each type has one action. What it creates depends on whether the organizer choos
 
 | Type | Button | Creates | Confirmation |
 |---|---|---|---|
-| Gig | **Apply** (was "I’m interested"; **pending the owner's approval**) | application | Organizer approves, declines or waitlists |
+| Gig | **Apply** (was "I’m interested"; approved by the owner) | application | Organizer approves, declines or waitlists |
 | Collaboration | **Apply** | application | Organizer decides |
 | Replacement | **Apply to sub** | application | Organizer decides |
 | Jam session | **Join the jam** | registration | Automatic; waitlisted when full |
@@ -872,4 +872,4 @@ In Stage 2 these come from server-side events (database triggers or the API), no
 - **Display: the viewer's local time**, through `Intl.DateTimeFormat`. When an in-person event's zone differs from the viewer's, the page also shows the local time there: "Sat, Jan 9 · 8:00 PM your time (2:00 AM in Berlin)".
 - **Day boundaries** (calendar grids, "today", deadlines that end a day) are computed in the viewer's zone.
 - **`.ics` files** carry each item's zone (`TZID` plus `VTIMEZONE`, §14.1).
-- **Stage 1 migration** (**pending the owner's approval**, stage-1 §14.1): opportunities currently store a local `eventDate`, `startTime` and `endTime` with no zone. They move to `startsAt` / `endsAt` / `timeZone` (stage-1 §14.2).
+- **Stage 1 migration** (approved by the owner, stage-1 §14.1): opportunities currently store a local `eventDate`, `startTime` and `endTime` with no zone. They move to `startsAt` / `endsAt` / `timeZone` (stage-1 §14.2).

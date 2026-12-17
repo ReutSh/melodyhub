@@ -4,6 +4,8 @@ A follow-up pass on Stage 1. It builds on [`stage-1.md`](stage-1.md), which stay
 
 Still frontend-only. "Saving" means the in-memory mock store in `src/services/`: changes last until the page reloads. Stage 2 replaces the store with API calls behind the same service functions.
 
+> **Changed by [stage-1 §14.2](stage-1.md#142-demo-foundation):** the store is now also saved in the browser (`localStorage`), so changes survive a reload until "Reset demo data".
+
 ## 1. Scope
 
 1. Mock data edge cases (§3).
