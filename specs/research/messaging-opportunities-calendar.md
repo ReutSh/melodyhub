@@ -19,10 +19,12 @@ The same assumptions are used for every option, so the numbers compare. "Active 
 |---|---|---|---|
 | **Messages sent** (20 per user per day, 1:1) | 60k / month | 600k / month | 6M / month |
 | **Peak concurrent connections** (10% of MAU) | 10 | 100 | 1,000 |
-| **Media in messages** (10% of messages carry a 1 MB file, each downloaded twice) | 60 MB stored, 120 MB egress per month | 600 MB, 1.2 GB | 6 GB, 12 GB |
+| **Media in messages** (5% of messages carry a file averaging 300 KB: a downscaled photo or a short voice message; each downloaded twice) | 3,000 files: 0.9 GB stored, 1.8 GB egress per month | 9 GB, 18 GB | 90 GB, 180 GB |
 | **Calls** (20% of users make 4 calls a month; 1:1, 10 min, half voice, half 720p video) | 80 calls, 1,600 participant-minutes | 800 calls, 16,000 | 8,000 calls, 160,000 |
 
-Typing indicators and read receipts add about 2 lightweight events per message, so a chat message is about **3 real-time events**. Services that bill both the publish and each delivery (Supabase, Ably) count about **6 billed messages per chat message** in a 1:1 chat.
+Typing indicators and read receipts add about 2 lightweight events per message, so a chat message is about **3 real-time events**. Services that bill both the publish and each delivery (Supabase, Ably) count about **6 billed messages per chat message** in a 1:1 chat when only the recipient is subscribed, and **9** if the sender's own client is subscribed too; both cases are shown where it matters.
+
+**Stored media accumulates:** the stored figures are added again every month, so storage costs grow over time while egress stays roughly flat.
 
 ## 2. Real-time messaging
 
@@ -30,10 +32,10 @@ Typing indicators and read receipts add about 2 lightweight events per message, 
 
 | Option | 100 MAU | 1k MAU | 10k MAU | Lock-in | Also needed |
 |---|---|---|---|---|---|
-| **Supabase** (Postgres + Auth + Storage + Realtime) | **$0** (free projects pause after a week idle) | **$25** | **≈ $108** | Low | Nothing: database, auth and storage included |
-| **Firebase** (Firestore + Realtime Database + Cloud Storage) | **≈ $0** (pay-as-you-go plan required for storage) | **≈ $2** | **≈ $30** | High | Nothing |
+| **Supabase** (Postgres + Auth + Storage + Realtime) | **$0** for about a month, then **$25** (media passes Free's 1 GB) | **$25** | **≈ $108–153**, plus ≈ $2 more each month as media accumulates | Low | Nothing: database, auth and storage included |
+| **Firebase** (Firestore + Realtime Database + Cloud Storage) | **≈ $0** (pay-as-you-go plan required for storage) | **≈ $2**, plus storage beyond 5 GB-months | **≈ $30**, plus media storage and egress beyond the free amounts (rates not verified) | High | Nothing |
 | **Ably** (Pub/Sub, Ably Chat) | **$0** | **$29–35** | **$249–300** | Medium | Database, storage, a token server |
-| **Stream Chat** | **$0** | **$0** (at the free plan's caps) | **≈ $900–1,100** | High | A token server |
+| **Stream Chat** | **$0** | **$399–499** (over the free plan's API-call and bandwidth caps) | **≈ $1,000–1,100** | High | A token server |
 | **Socket.IO** on our own server | **≈ $0–4** | **≈ $4–7** | **≈ $25** | Low | Database, auth, storage; we build everything |
 
 ### Supabase
@@ -53,9 +55,9 @@ Typing indicators and read receipts add about 2 lightweight events per message, 
 "Each broadcast message counts as one message sent plus one message per subscribed client" ([how messages are counted](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages)).
 
 **Estimated cost:**
-- **100 MAU: $0.** 60k × 6 = 360k billed messages, under 2M. Storage and egress are within Free. Free projects pause after a week with no activity.
-- **1k MAU: $25.** 3.6M messages is over Free's 2M but under Pro's 5M. The message rows (≈ 300 MB a month, an estimate) would also outgrow the 500 MB free database in about two months.
-- **10k MAU: ≈ $108.** $25 + (36M − 5M) × $2.50/M = $77.50, plus (1,000 − 500) connections × $10/1k = $5. Storage and egress fit in Pro. Database disk past 8 GB is $0.125/GB, and a larger compute size may be needed (not verified).
+- **100 MAU: $0, for about a month.** 60k × 6 = 360k billed messages, under 2M, and egress (1.8 GB) is within 5 GB. But media adds 0.9 GB a month, so storage passes Free's 1 GB in the second month: then Pro, **$25**. Free projects also pause after a week with no activity.
+- **1k MAU: $25.** 3.6M messages is over Free's 2M but under Pro's 5M. Media (9 GB stored a month, 18 GB egress) fits Pro's 100 GB and 250 GB for about 11 months, then $0.0213 per extra GB stored.
+- **10k MAU: ≈ $108–153.** $25 + (36M − 5M) × $2.50/M = $77.50, plus (1,000 − 500) connections × $10/1k = $5, ≈ **$108**. If senders are subscribed too (9 billed messages per chat message): (54M − 5M) × $2.50/M = $122.50, ≈ **$153**. Media egress (180 GB) fits Pro's 250 GB. Storage fits 100 GB in the first month, then adds 90 GB a month (≈ $1.90 a month more each month). Database disk past 8 GB is $0.125/GB, and a larger compute size may be needed (not verified).
 
 **Lock-in: low.** It's Postgres (export with `pg_dump`), and the Realtime server is Apache-2.0 and self-hostable ([GitHub](https://github.com/supabase/realtime)).
 
@@ -75,9 +77,9 @@ Typing indicators and read receipts add about 2 lightweight events per message, 
 - **Cloud Storage** (buckets in the three US regions): free for the first 5 GB-months, 100 GB a month downloaded, 5K uploads and 50K downloads.
 
 **Estimated cost**, modelling 3 Firestore writes and 6 reads per chat message, with typing over the Realtime Database:
-- **100 MAU: ≈ $0.** 180k writes and 360k reads fit in the free amounts. Blaze must still be enabled for storage.
-- **1k MAU: ≈ $2.** (1.8M − 0.6M writes) × $0.9/M + (3.6M − 1.5M reads) × $0.3/M.
-- **10k MAU: ≈ $27–30.** Writes ≈ $15.70, reads ≈ $10.40, stored data ≈ $1 and growing.
+- **100 MAU: ≈ $0.** 180k writes and 360k reads fit in the free amounts, and 0.9 GB of media a month fits the free 5 GB-months for a few months. Blaze must still be enabled for storage.
+- **1k MAU: ≈ $2**, from (1.8M − 0.6M writes) × $0.9/M + (3.6M − 1.5M reads) × $0.3/M. Media (9 GB a month) passes the free 5 GB-months in the first month; the Cloud Storage price per GB beyond it wasn't verified.
+- **10k MAU: ≈ $27–30 for the database**: writes ≈ $15.70, reads ≈ $10.40, stored data ≈ $1 and growing. **Plus media:** 90 GB more stored each month and 180 GB downloaded, against free amounts of 5 GB-months and 100 GB; those rates weren't verified.
 - **Caveat:** this is the estimate most sensitive to the data model. Unread badges and listeners on the conversation list can multiply reads.
 
 **Lock-in: high.** The data model and security rules are proprietary and can't be self-hosted. Data can be exported, but the rewrite is the real cost.
@@ -116,8 +118,8 @@ A **Maker program** gives $100 a month of credit to teams of fewer than 5 with u
 
 **Estimated cost:**
 - **100 MAU: $0** on Build.
-- **1k MAU: $0**, but exactly at Build's 1,000 MAU and 100-connection caps.
-- **10k MAU: ≈ $900–1,100.** $399 + 500 extra connections × $0.99 = $495, plus ≈ 16M extra API calls × $7/M ≈ $112, plus stored-message overage after the first month.
+- **1k MAU: $399–499.** Build is free only within 1M API calls and 10 GB of bandwidth. At 3 calls per chat message (send, read, typing), 600k messages make ≈ 1.8M calls, and media egress is 18 GB, so Start is needed. (How Stream counts API calls wasn't verified; if typing and reads don't count, calls fit, but bandwidth still doesn't.)
+- **10k MAU: ≈ $1,000–1,100.** $399, plus 500 extra connections × $0.99 = $495 (so $894), plus ≈ 16M extra API calls × $7/M ≈ $112 (6M messages × 3 calls = 18M, minus 2M included): ≈ **$1,006**, plus stored-message overage after the first month. Media is stored on Stream's CDN; bandwidth overage rates weren't verified.
 
 **Lock-in: high.** Messages live in Stream's database, and the React SDK is under Stream's own Source Code License, which ties its use to Stream's service ([license](https://raw.githubusercontent.com/GetStream/stream-chat-react/master/LICENSE)). Not open source.
 
@@ -267,10 +269,10 @@ Temporal ships in Chrome, Edge and Android WebView 144, Firefox 139, and **Safar
 
 | Feature | Recommendation | Cost at 100 / 1k / 10k MAU | Why |
 |---|---|---|---|
-| **Real-time messaging** | **Supabase** (Realtime + Postgres + Auth + Storage) | $0 / $25 / ≈ $108 | One choice covers the database, auth, media storage and realtime; it's open source and Postgres, so lock-in is low; typing and presence are built in. **Watch:** push notifications need an Edge Function + FCM, and per-delivery billing grows at 10k MAU. Send typing events only while a conversation is open |
-| Runner-up | Firebase | ≈ $0 / $2 / $30 | Cheapest, best push (FCM), but high lock-in and a document data model that doesn't suit the relational data we have (opportunities, participations, follows) |
+| **Real-time messaging** | **Supabase** (Realtime + Postgres + Auth + Storage) | $0–25 / $25 / ≈ $108–153, plus ≈ $2 more a month as media accumulates | One choice covers the database, auth, media storage and realtime; it's open source and Postgres, so lock-in is low; typing and presence are built in. **Watch:** push notifications need an Edge Function + FCM, and per-delivery billing grows at 10k MAU. Send typing events only while a conversation is open |
+| Runner-up | Firebase | ≈ $0 / $2 / $30, plus media storage and egress beyond the free amounts | Cheapest, best push (FCM), but high lock-in and a document data model that doesn't suit the relational data we have (opportunities, participations, follows) |
 | **Calls, interim** (Stage 2) | **meet.jit.si links**, opened in the browser | $0 | No media server or backend work. The caller signs in once as moderator. A pasted Google Meet link (24 h for 1:1) is the fallback. Avoid Zoom (40 min) and Whereby (30 min) |
-| **Calls, real** (decision gate, earliest Stage 3) | **LiveKit Cloud**, then self-hosted LiveKit if costs grow | $0 / $50 / ≈ $137 (self-hosted ≈ €20–40) | Cheapest managed option at these volumes, lowest lock-in (the same open-source server self-hosts with no client changes), first-class React and native SDKs, group calls later at no extra design cost. Daily (≈ $360 at 10k) is the fallback. Agora and Twilio cost 3–5× more |
+| **Calls, real** (decision gate, earliest Stage 3) | **LiveKit Cloud**, then self-hosted LiveKit if costs grow | $0 / $50 / ≈ $137 (self-hosted ≈ €17–36) | Cheapest managed option at these volumes, lowest lock-in (the same open-source server self-hosts with no client changes), first-class React and native SDKs, group calls later at no extra design cost. Daily (≈ $360 at 10k) is the fallback. Agora and Twilio cost 3–5× more |
 | **Calendar UI** | **Build our own** `Calendar` on `date-fns` + `@date-fns/tz` | $0 (MIT) | Agenda-first on phones, our tokens, our crossed-out and label styling, full control of accessibility, a small bundle. Fallback if building takes too long: FullCalendar v7, MIT parts only |
 | **`.ics`** | **`ical-generator`** + `@touch4it/ical-timezones`, with `TZID` + `VTIMEZONE` | $0 (MIT, ISC) | Small, writes real time zones, and the same library generates the Stage 2 subscribable feed on the server |
 
