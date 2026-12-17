@@ -154,7 +154,7 @@ Screens get data **only** through services. **Only `src/services/` may import fr
 
 | Function | Returns | Notes |
 |---|---|---|
-| `getFeed()` | `Promise<PostWithDetails[]>` | Newest first. Each post has its first 2 comments |
+| `getFeed()` | `Promise<PostWithDetails[]>` | Newest first. Each post has its first 2 comments. **Changed by [stage-1-improvements §8.2](stage-1-improvements.md#82-mock-data-services-and-feed):** moves to `feed.ts` and returns `FeedItem[]` (posts and opportunities) |
 | `getPostById(postId)` | `Promise<PostWithDetails \| null>` | All comments, oldest first. `null` if not found |
 | `getUserById(userId)` | `Promise<User \| null>` | `null` if not found |
 | `getPostsByUser(userId)` | `Promise<PostWithDetails[]>` | Newest first, each with its first 2 comments (like the feed). `[]` for an unknown user |
@@ -194,9 +194,9 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 | `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number`, `fit?: 'contain' \| 'cover'` | `MediaAttachment`, `Gallery`, `PostCard` (photo grid) |
 | `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated) | `PostCard` |
 | `CommentItem` | `comment: CommentWithAuthor` | `CommentList` |
-| `LikeButton` | `count: number`, `initiallyLiked?: boolean` (toggles locally only) | `PostCard` |
-| `ShareButton` | `count: number`, `canShare: boolean`. Also exports `SHARING_DISABLED_MESSAGE` | `PostCard` |
-| `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string`. With `alt=""` and `to`, the link is hidden from assistive tech and the Tab order, because the name link next to it does the same job | `PostHeader`, `CommentItem`, Profile |
+| `LikeButton` | `count: number`, `initiallyLiked?: boolean` (toggles locally only). **Changed by [stage-1-improvements §7](stage-1-improvements.md#7-optimistic-ui)** | `PostCard` |
+| `ShareButton` | `count: number`, `canShare: boolean`. Also exports `SHARING_DISABLED_MESSAGE`. **Changed by [stage-1-improvements §7](stage-1-improvements.md#7-optimistic-ui)** | `PostCard` |
+| `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string`. With `alt=""` and `to`, the link is hidden from assistive tech and the Tab order, because the name link next to it does the same job. **Changed by [stage-1-improvements §4](stage-1-improvements.md#4-fallback-avatars-and-covers)** | `PostHeader`, `CommentItem`, Profile |
 | `Gallery` | `items: MediaAttachment[]`. A grid of square **thumbnail tiles** (a photo, or the poster for audio and video, with a duration badge). Each tile **links to its post**, where the media plays | Profile |
 | `Timestamp` | `iso: string` (relative text, e.g. "3h ago", inside `<time dateTime>` with the full date as a tooltip) | `PostHeader`, `CommentItem` |
 | `Skeleton` | `variant: 'post' \| 'profile'`, `count?: number`, `label?: string` | All screens (loading). A `Spinner` was planned too, but every loading state uses skeletons, so it was removed as unused |
@@ -283,7 +283,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 
 ### 7. `feature/post-page`
 - `/posts/:postId` with the full post, all media and all comments.
-- A "Back to the feed" link (`<Link to="/feed">`) sits above the post and stays visible while loading. The page's one `<h1>` is visually hidden ("<Author>’s post", or "Post" while loading), because the card's author line already shows the name.
+- A "Back to the feed" link (`<Link to="/feed">`; made context-aware by [stage-1-improvements §5](stage-1-improvements.md#5-context-aware-back-link)) sits above the post and stays visible while loading. The page's one `<h1>` is visually hidden ("<Author>’s post", or "Post" while loading), because the card's author line already shows the name.
 - A failed load is thrown to the route's `errorElement`, as on the feed.
 - ✅ `/posts/9999` shows not-found inside the layout. The share button is disabled with a tooltip on posts whose author has sharing disabled (unless the post overrides it with `allow`).
 

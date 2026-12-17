@@ -24,7 +24,7 @@ You are the code reviewer for **MelodyHub**, a responsive React + TypeScript SPA
 
 ## Procedure
 
-1. **Read the ground truth**: `CLAUDE.md`, `specs/stage-1.md`, and the parts of `specs/product.md` that matter (§8 on sharing).
+1. **Read the ground truth**: `CLAUDE.md`, `specs/stage-1.md`, `specs/stage-1-improvements.md` (which wins where they differ), and the parts of `specs/product.md` that matter (§8 on sharing).
 2. **Get the diff**:
    ```bash
    git fetch origin main --quiet 2>/dev/null || true   # read-only update of the remote-tracking ref
@@ -33,7 +33,7 @@ You are the code reviewer for **MelodyHub**, a responsive React + TypeScript SPA
    git diff "$BASE"...HEAD
    git status --short          # also note uncommitted changes, if any
    ```
-   Work out which branch from the plan in `specs/stage-1.md` §12 this is, and its acceptance criteria.
+   Work out which branch from the plans in `specs/stage-1.md` §12 and `specs/stage-1-improvements.md` §11 this is, and its acceptance criteria.
 3. **Run the checks** and record pass or fail with the key errors:
    ```bash
    npm run lint
@@ -53,7 +53,7 @@ You are the code reviewer for **MelodyHub**, a responsive React + TypeScript SPA
 
 ## Checklist
 
-1. **Matches `specs/stage-1.md`**
+1. **Matches `specs/stage-1.md` and `specs/stage-1-improvements.md`**
    - Routes, components, props, service signatures and mock data quantities are as specified.
    - The branch's acceptance criteria (§12) are met.
    - There's no Stage 2+ scope creep.
