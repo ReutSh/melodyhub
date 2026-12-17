@@ -26,7 +26,6 @@
 
 .identity {
   display: flex;
-  /* On the narrowest phones the name drops below the photo instead of squeezing beside it. */
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
@@ -47,7 +46,8 @@
   display: grid;
   /* minmax(0, 1fr): a long unbroken name can't widen the column (break-word doesn't shrink min-content). */
   grid-template-columns: minmax(0, 1fr);
-  flex: 1 1 9rem;
+  /* Phones: the name gets its own full-width line below the photo, so long words fit whole. */
+  flex: 1 1 100%;
   min-width: 0;
   padding-top: var(--space-3);
 }
@@ -60,13 +60,12 @@
 }
 
 .name {
-  /* Phones: sized so long words (e.g. "Extraordinarily") fit beside the photo; larger from 768px. */
+  /* Phones: sized so a long word like "Konstantinopoulou" fits whole at 320px; larger from 768px. */
   font-size: var(--font-size-xl);
   line-height: var(--line-height-tight);
   /* A flex item in .nameRow: may shrink below its longest word. */
   min-width: 0;
-  /* Long words break with a hyphen where the language allows, and only mid-word as a last resort. */
-  hyphens: auto;
+  /* Words break mid-word only as a last resort, when one alone is wider than the column. */
   overflow-wrap: break-word;
 }
 
@@ -183,8 +182,14 @@
 }
 
 @media (min-width: 768px) {
+  /* Wider screens: the name sits beside the photo. */
   .identity {
+    flex-wrap: nowrap;
     padding-inline: var(--space-5);
+  }
+
+  .names {
+    flex-basis: 0;
   }
 
   .name {
