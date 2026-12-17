@@ -108,9 +108,8 @@ export async function setPostShared(postId: string, shared: boolean): Promise<{ 
   return { shared, count: store.shares.filter((share) => share.postId === postId).length };
 }
 
-/** All posts, newest first, each with its first comments. */
-export async function getFeed(): Promise<PostWithDetails[]> {
-  await delay();
+/** All posts, newest first, each with its first comments. Synchronous: getFeed (feed.ts) adds the latency. */
+export function listFeedPosts(): PostWithDetails[] {
   return [...posts].sort(byNewest).map((post) => toPostWithDetails(post, FEED_COMMENT_PREVIEW));
 }
 

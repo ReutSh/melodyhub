@@ -1,13 +1,14 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getFeed, getPostById } from '../../services';
+import { postsOf } from '../../test/feed';
 import { renderWithRouter } from '../../test/render';
 import { PostCard } from './PostCard';
 
 const noop = { onLikeChange: vi.fn(), onShareChange: vi.fn() };
 
 async function feedPost(id: string) {
-  const post = (await getFeed()).find((candidate) => candidate.id === id);
+  const post = postsOf(await getFeed()).find((candidate) => candidate.id === id);
   if (!post) throw new Error(`missing ${id}`);
   return post;
 }

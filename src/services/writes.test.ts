@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as delayModule from './delay';
 import { CURRENT_USER_ID, getFeed, getPostById, setPostLiked, setPostShared } from '.';
+import { postsOf } from '../test/feed';
 import { resetStore, store } from './store';
 
 async function post(id: string) {
@@ -34,7 +35,7 @@ describe('write services', () => {
 
   it('the feed reflects saved changes, so counts stay in sync across screens', async () => {
     await setPostLiked('p6', true);
-    const inFeed = (await getFeed()).find((candidate) => candidate.id === 'p6');
+    const inFeed = postsOf(await getFeed()).find((candidate) => candidate.id === 'p6');
     expect(inFeed?.likedByCurrentUser).toBe(true);
     expect(inFeed?.likeCount).toBe((await post('p6')).likeCount);
   });

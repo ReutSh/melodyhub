@@ -379,7 +379,7 @@ Each branch follows the `CLAUDE.md` work cycle. Branches 3–5 are independent o
 3. `feature/edge-cases-and-avatars`: §3 and §4.
 4. `feature/navigation-context`: §5.
 5. `feature/optimistic-ui-and-motion`: §6 and §7.
-6. `feature/opportunities-data`: §8.1 and §8.2 (types, mocks, services, validation and the feed service), with unit tests.
+6. `feature/opportunities-data`: §8.1 and §8.2 (types, mocks, services, validation and the feed service), with unit tests. `FeedPage` keeps showing posts only until branch 7 renders every feed item.
 7. `feature/opportunities-ui`: the feed rendering from §8.2, §8.3–§8.5 and the NavBar entry, with component and e2e tests.
 8. `docs/stage-1-checks`: §10, run against the merged code.
 
