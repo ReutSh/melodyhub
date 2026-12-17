@@ -361,7 +361,7 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
   - **Lena Park** (musician, `u1`)
   - **Marisol Vega** (organizer, new user `u11`: a promoter who runs The Lantern Room, a Brooklyn venue)
   - "Other users…" lists everyone else.
-- **Switching user** re-mounts the route tree (a `key` on the router provider) without a page reload. The URL stays; every screen reloads its data as the new user. A short status message announces "Now viewing as Marisol Vega".
+- **Switching user** re-mounts the route tree (a `key` on the router provider) without a page reload. The URL stays; every screen reloads its data as the new user. A short status message inside the dialog (the page behind it is inert) announces "Now viewing as Marisol Vega".
 
 **Relative mock dates**
 - Mock files don't contain fixed dates. They describe each date relative to "now": `daysFromNow(5, '20:00', 'America/New_York')` for opportunities, `ago({ hours: 3 })` for messages and posts.
@@ -381,8 +381,9 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
   - clears the key, re-seeds from today, and re-mounts the route tree
   - sets the user back to Lena
   - announces "Demo data reset"
-- **Storage limits:** photos sent in messages are stored as downscaled data URLs (longest side 1280px, JPEG, about 300 KB at most). If the browser's storage is full, the send fails with "Not sent: there's no space left to save this photo on this device." The dev tools also show "Storage is full" next to Reset. (The message itself doesn't mention the dev tools, because it also exists in builds without them.)
+- **Storage limits:** photos sent in messages are stored as downscaled data URLs (longest side 1280px, JPEG, about 300 KB at most). If the browser's storage is full, the send fails with "Not sent: there's no space left to save this photo on this device." The dev tools also show "Storage is full or turned off" next to Reset. (The message itself doesn't mention the dev tools, because it also exists in builds without them.)
 - **Not supported:** two tabs at once (the last write wins).
+- **A save still in progress during a reset** is dropped (a new opportunity is refused), so nothing from the old data reaches the new copy.
 - Unit tests use an in-memory adapter instead of `localStorage`.
 
 **Time zones** (product §16)

@@ -23,7 +23,7 @@ On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a to
 
 Likes, shares, responses and new opportunities update instantly and are saved in your browser (there's no backend yet), so they survive a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
 
-**Demo tools** (in `npm run dev`, or a build made with `VITE_DEMO_TOOLS=true npm run build`): the **Demo** button in the bottom-left corner lets you view the app as another user (Lena Park, a musician, or Marisol Vega, an organizer) and **reset the demo data** to a fresh copy dated from today. A normal production build leaves them out, and `npm run build` checks that.
+**Demo tools** (in `npm run dev`, or a build made with `VITE_DEMO_TOOLS=true npm run build`): the **Demo** button in the bottom-left corner lets you view the app as another user (Lena Park, a musician, or Marisol Vega, an organizer) and **reset the demo data** to a fresh copy dated from today. A normal production build leaves them out, and `npm run build` checks that. The saved copy isn't refreshed when the mock files change: after editing `src/mocks/` (or switching branches), use **Reset demo data**.
 
 If a save fails, the button goes back to how it was and says so. To try that, start the app with some saves failing on purpose: `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev` (0 to 1, the share of saves that fail).
 
