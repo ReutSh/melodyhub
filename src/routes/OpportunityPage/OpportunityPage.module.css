@@ -1,0 +1,32 @@
+/* Margins rather than a grid gap, so the empty status region takes no space. */
+.page > * + * {
+  margin-top: var(--space-4);
+}
+
+.page > .status:empty {
+  margin-top: 0;
+}
+
+.published {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+  border-radius: var(--radius-md);
+  animation: appear var(--duration-slow) var(--easing-standard);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

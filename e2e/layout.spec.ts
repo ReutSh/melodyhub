@@ -1,6 +1,20 @@
 import { expect, hasHorizontalScroll, test, waitForScreen } from './fixtures';
 
-const SCREENS = ['/feed', '/posts/p5', '/posts/p17', '/posts/p18', '/users/u5', '/users/u6', '/users/u8', '/users/u9', '/users/u10', '/nope'];
+const SCREENS = [
+  '/feed',
+  '/posts/p5',
+  '/posts/p17',
+  '/posts/p18',
+  '/users/u5',
+  '/users/u6',
+  '/users/u8',
+  '/users/u9',
+  '/users/u10',
+  '/opportunities/o7',
+  '/opportunities/o9',
+  '/opportunities/new',
+  '/nope',
+];
 
 for (const width of [320, 375, 768, 1440]) {
   test(`no horizontal scroll at ${String(width)}px`, async ({ page }) => {

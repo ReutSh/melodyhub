@@ -1,0 +1,368 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+/* Error summary: focused after a failed submit (tabindex="-1"), links jump to each field. */
+.summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-md);
+}
+
+.summary:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.summaryTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger);
+}
+
+.summaryList {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-5);
+}
+
+.summaryList a {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Steps */
+.stepTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-regular);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  background-color: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
+/* Step 1: four large radio cards. */
+.legend {
+  padding: 0;
+}
+
+.typeGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.typeCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+}
+
+.typeCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  cursor: pointer;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--duration-fast) var(--easing-standard),
+    background-color var(--duration-fast) var(--easing-standard),
+    box-shadow var(--duration-fast) var(--easing-standard);
+}
+
+/* The radio stays in the page and focusable, but the whole card shows its state. */
+.typeInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.typeCard:has(.typeInput:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.typeCardChecked {
+  background-color: var(--color-brand-soft);
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 1px var(--color-brand);
+}
+
+/* Forced colors flatten backgrounds and shadows: show the choice with a thick system-colored border. */
+@media (forced-colors: active) {
+  .typeCardChecked {
+    border: 3px solid Highlight;
+  }
+}
+
+.typeIcon {
+  grid-row: span 2;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-accent-text);
+}
+
+.typeName {
+  font-weight: var(--font-weight-bold);
+}
+
+.typeDescription {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+  .typeCard:hover {
+    border-color: var(--color-accent);
+  }
+
+  .typeCardChecked:hover {
+    border-color: var(--color-brand);
+  }
+}
+
+.placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Step 2: the fields fade and slide in when the type changes. */
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  animation: fade-in var(--duration-slow) var(--easing-standard);
+}
+
+.fadeIn {
+  animation: fade-in var(--duration-medium) var(--easing-standard);
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.groupTitle {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Fields that sit side by side from tablet up (date and times, amount and currency). */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .row {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    align-items: start;
+  }
+
+  .group {
+    padding: var(--space-5);
+  }
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.optional {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--duration-fast) var(--easing-standard);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid='true'] {
+  border: 2px solid var(--color-danger);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+}
+
+.errorIcon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1rem;
+}
+
+.tagPreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.tagPreview li {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+  border-radius: var(--radius-full);
+}
+
+.choiceGroup {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.note {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-brand);
+}
+
+.actions {
+  display: grid;
+  justify-items: start;
+}
+
+/* Stays in the page while empty (a live region), taking no space until it has text. */
+.publishError:not(:empty) {
+  margin-top: var(--space-3);
+}
+
+.submit {
+  min-height: var(--touch-target);
+  padding-inline: var(--space-6);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-on-brand);
+  background-color: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+.submit[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+@media (hover: hover) {
+  .submit:not([aria-disabled='true']):hover {
+    background-color: var(--color-brand-hover);
+  }
+}
+
+.publishError {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-danger);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

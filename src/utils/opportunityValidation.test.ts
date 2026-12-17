@@ -208,6 +208,8 @@ describe('validation rules', () => {
     expect(field({ ...drafts.jam, genres: '' }, 'genres')).toBe('List at least one genre.');
     expect(field({ ...drafts.jam, roles: '' }, 'roles')).toBeUndefined();
     expect(field({ ...drafts.replacement, replacedRole: '' }, 'replacedRole')).toBe('Say which instrument or role needs a sub.');
+    // A missing replaced role is reported once, on the field the form shows, not also on `roles`.
+    expect(field({ ...drafts.replacement, replacedRole: '' }, 'roles')).toBeUndefined();
     expect(field({ ...drafts.replacement, originalGigDetails: 'short' }, 'originalGigDetails')).toBe(
       'Make the description of the original gig at least 10 characters.',
     );

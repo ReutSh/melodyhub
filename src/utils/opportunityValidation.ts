@@ -169,7 +169,8 @@ export function validateOpportunityInput(input: OpportunityInput, today: string)
     const role = input.replacedRole.trim();
     if (!role) errors.replacedRole = 'Say which instrument or role needs a sub.';
     else if (role.length > LIMITS.replacedRole.max) errors.replacedRole = `Keep it to ${String(LIMITS.replacedRole.max)} characters or fewer.`;
-    if (input.roles.length !== 1 || input.roles[0] !== input.replacedRole) {
+    // Only once there's a role: a missing one is reported on its own field, which the form shows.
+    if (role && (input.roles.length !== 1 || input.roles[0]?.trim() !== role)) {
       errors.roles = 'A replacement lists only the role being replaced.';
     }
     checkText(errors, 'originalGigDetails', input.originalGigDetails, 'description of the original gig', LIMITS.originalGigDetails.min, LIMITS.originalGigDetails.max);
