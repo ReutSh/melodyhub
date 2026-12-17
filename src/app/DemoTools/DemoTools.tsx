@@ -1,4 +1,4 @@
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import {
   DEFAULT_USER_ID,
   getCurrentUserId,
@@ -27,7 +27,7 @@ const formatSeededAt = (iso: string): string =>
  * import behind that check, so a normal production build doesn't contain it.
  * It lives outside the router, so it stays open while the screens re-mount as the new user.
  */
-export default function DemoTools() {
+export function DemoTools() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const switcherId = useId();
@@ -36,6 +36,29 @@ export default function DemoTools() {
   const storageFull = useSyncExternalStore(subscribeToStorageStatus, isStorageFull);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const announceTimer = useRef<number | undefined>(undefined);
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  // Where focus goes after the reset buttons swap, so it never falls back to the page body.
+  const [focusAfterSwap, setFocusAfterSwap] = useState<'cancel' | 'reset'>();
+
+  useEffect(() => {
+    if (focusAfterSwap === 'cancel') cancelButtonRef.current?.focus();
+    if (focusAfterSwap === 'reset') resetButtonRef.current?.focus();
+  }, [focusAfterSwap, confirmingReset]);
+
+  useEffect(() => () => {
+    window.clearTimeout(announceTimer.current);
+  }, []);
+
+  /** Clears the status first, so the same message twice in a row is still read out. */
+  const announce = (message: string) => {
+    setAnnouncement('');
+    window.clearTimeout(announceTimer.current);
+    announceTimer.current = window.setTimeout(() => {
+      setAnnouncement(message);
+    }, 100);
+  };
 
   const users = listUsers();
   const personas = PERSONAS.flatMap(({ id, role }) => {
@@ -46,6 +69,8 @@ export default function DemoTools() {
 
   const open = () => {
     setConfirmingReset(false);
+    setFocusAfterSwap(undefined);
+    setAnnouncement('');
     dialogRef.current?.showModal();
   };
   const close = () => {
@@ -55,13 +80,14 @@ export default function DemoTools() {
   const switchUser = (userId: string) => {
     setCurrentUserId(userId);
     const name = users.find((user) => user.id === userId)?.name ?? userId;
-    setAnnouncement(`Now viewing as ${name}`);
+    announce(`Now viewing as ${name}`);
   };
 
   const reset = () => {
     resetDemoData();
     setConfirmingReset(false);
-    setAnnouncement('Demo data reset');
+    setFocusAfterSwap('reset');
+    announce('Demo data reset');
   };
 
   return (
@@ -69,10 +95,6 @@ export default function DemoTools() {
       <button type="button" className={styles.trigger} aria-haspopup="dialog" onClick={open}>
         Demo
       </button>
-      {/* Announced outside the dialog too, so the message is heard after it closes. */}
-      <p role="status" className="visually-hidden">
-        {announcement}
-      </p>
       <dialog
         ref={dialogRef}
         className={styles.dialog}
@@ -90,6 +112,10 @@ export default function DemoTools() {
           </button>
         </div>
         <p className={styles.note}>For trying the demo. Not part of MelodyHub, and not in normal production builds.</p>
+        {/* Inside the dialog: while it's open, everything outside is inert and not read out. */}
+        <p role="status" className="visually-hidden">
+          {announcement}
+        </p>
 
         <section className={styles.section}>
           <label htmlFor={switcherId} className={styles.label}>
@@ -134,7 +160,7 @@ export default function DemoTools() {
           <p className={styles.note}>Data generated on {formatSeededAt(seededAt)}.</p>
           {storageFull && (
             <p className={styles.warning} role="alert">
-              Storage is full: new changes aren’t being saved. Reset to free space.
+              Storage is full or turned off: new changes aren’t saved in this browser. Resetting may free space.
             </p>
           )}
           {confirmingReset ? (
@@ -145,10 +171,12 @@ export default function DemoTools() {
                   Reset demo data
                 </button>
                 <button
+                  ref={cancelButtonRef}
                   type="button"
                   className={styles.secondary}
                   onClick={() => {
                     setConfirmingReset(false);
+                    setFocusAfterSwap('reset');
                   }}
                 >
                   Cancel
@@ -157,10 +185,13 @@ export default function DemoTools() {
             </div>
           ) : (
             <button
+              ref={resetButtonRef}
               type="button"
               className={styles.secondary}
               onClick={() => {
                 setConfirmingReset(true);
+                // The safe choice gets focus.
+                setFocusAfterSwap('cancel');
               }}
             >
               Reset demo data…

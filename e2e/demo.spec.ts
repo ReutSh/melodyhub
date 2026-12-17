@@ -36,7 +36,8 @@ test.describe('with the demo tools', () => {
     const switcher = dialog(page).getByRole('combobox', { name: 'Viewing as' });
     await expect(switcher).toHaveValue('u1');
     await switcher.selectOption({ label: 'Marisol Vega (organizer)' });
-    await expect(page.getByRole('status').filter({ hasText: 'Now viewing as Marisol Vega' })).toBeAttached();
+    // Read out from inside the dialog: the page behind a modal dialog is inert.
+    await expect(dialog(page).getByRole('status')).toHaveText('Now viewing as Marisol Vega');
     // The dialog stays open while the screens re-mount behind it.
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Escape');
@@ -80,7 +81,8 @@ test.describe('with the demo tools', () => {
     await dialog(page).getByRole('button', { name: 'Cancel' }).click();
     await dialog(page).getByRole('button', { name: 'Reset demo data…' }).click();
     await dialog(page).getByRole('button', { name: 'Reset demo data', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Demo data reset' })).toBeAttached();
+    await expect(dialog(page).getByRole('status')).toHaveText('Demo data reset');
+    await expect(dialog(page).getByRole('button', { name: 'Reset demo data…' })).toBeFocused();
     await page.keyboard.press('Escape');
 
     await expect(likeButton(page)).toHaveAttribute('aria-pressed', 'false');

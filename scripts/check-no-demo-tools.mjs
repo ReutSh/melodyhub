@@ -2,12 +2,15 @@
 // Runs after `vite build` in `npm run build`; skipped for builds made with VITE_DEMO_TOOLS=true.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadEnv } from 'vite';
 
 const MARKER = 'Demo tools'; // the dialog's title, which appears nowhere else
 const outDir = process.argv[2] ?? 'dist';
 
-if (process.env.VITE_DEMO_TOOLS === 'true') {
-  console.log(`check-no-demo-tools: skipped (VITE_DEMO_TOOLS=true)`);
+// Read the flag the way `vite build` does: the shell, then .env, .env.production and their .local files.
+const env = loadEnv('production', process.cwd(), 'VITE_');
+if (env.VITE_DEMO_TOOLS === 'true') {
+  console.log('check-no-demo-tools: skipped (VITE_DEMO_TOOLS=true)');
   process.exit(0);
 }
 

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_NOW } from '../../test/demo';
 import { getCurrentUserId, getSessionVersion, resetDemoData, setCurrentUserId, subscribeToSession } from '../session';
-import { getPostById, setPostLiked } from '../posts';
-import { setOpportunityInterest } from '../opportunities';
+import { getPostById, setPostLiked, setPostShared } from '../posts';
+import { createOpportunity, setOpportunityInterest } from '../opportunities';
 import { DEFAULT_USER_ID, isStorageFull, store, switchDemoStorage } from '../store';
 import { DEMO_STORAGE_KEY, memoryStorage, readSnapshot, type DemoStorage } from './persistence';
 import { seedDemoData } from './seed';
@@ -31,15 +31,17 @@ describe('demo persistence', () => {
     expect(store.posts).toEqual(seedDemoData(MOCK_NOW).posts);
   });
 
-  it('keeps likes and opportunity responses across a reload', async () => {
+  it('keeps likes, shares and opportunity responses across a reload', async () => {
     const storage = memoryStorage();
     reload(storage, MOCK_NOW);
-    // p6 has no like from Lena; o3 has no response from her.
+    // p6 has no like from Lena, p3 no share; o3 has no response from her.
     await setPostLiked('p6', true);
+    await setPostShared('p3', true);
     await setOpportunityInterest('o3', true);
 
     reload(storage);
     expect((await getPostById('p6'))?.likedByCurrentUser).toBe(true);
+    expect((await getPostById('p3'))?.sharedByCurrentUser).toBe(true);
     expect(store.opportunityInterests.some((row) => row.opportunityId === 'o3' && row.userId === DEFAULT_USER_ID)).toBe(true);
   });
 
@@ -68,6 +70,36 @@ describe('demo persistence', () => {
     vi.mocked(storage.setItem).mockRestore();
     await setPostLiked('p6', false);
     expect(isStorageFull()).toBe(false);
+  });
+});
+
+describe('writes during a reset', () => {
+  it('a like saved while the demo is reset doesn’t land in the new data, even when it fails', async () => {
+    const pending = setPostLiked('p6', true);
+    resetDemoData(MOCK_NOW);
+    await pending;
+    expect(store.likes.some((like) => like.postId === 'p6' && like.userId === DEFAULT_USER_ID)).toBe(false);
+  });
+
+  it('an opportunity published while the demo is reset is refused', async () => {
+    const before = store.opportunities.length;
+    const pending = createOpportunity(
+      {
+        type: 'collaboration',
+        title: 'Co-writer for a folk album',
+        description: 'Two songs, remote sessions, credits shared.',
+        location: 'Remote',
+        musiciansNeeded: 1,
+        roles: ['songwriting'],
+        genres: ['folk'],
+        compensation: { paid: false },
+        contact: { method: 'message' },
+      },
+      MOCK_NOW,
+    );
+    resetDemoData(MOCK_NOW);
+    await expect(pending).rejects.toThrow('reset');
+    expect(store.opportunities).toHaveLength(before);
   });
 });
 

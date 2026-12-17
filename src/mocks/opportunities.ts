@@ -3,7 +3,7 @@ import type { Opportunity } from '../types';
 
 /**
  * Musician opportunities (specs/stage-1-improvements.md §8.2): at least 2 of each type,
- * events in Jan–Mar 2027. Includes a paid and an unpaid gig, a remote collaboration, a jam
+ * events over the next three months (dates relative to now, specs/stage-1.md §14.2). Includes a paid and an unpaid gig, a remote collaboration, a jam
  * with a fee, a replacement with long gig details, and one with a long title and description.
  */
 export function buildOpportunities(t: DemoClock): Opportunity[] {
@@ -115,7 +115,7 @@ export function buildOpportunities(t: DemoClock): Opportunity[] {
       replacedRole: 'drums',
       roles: ['drums'],
       originalGigDetails:
-        'Two shows: 12 Feb (Manchester) and 13 Feb (Leeds). 14-song set, about 75 minutes, no click. One full rehearsal on 10 Feb, 6–10 PM. Backline kit provided; bring your own cymbals and snare. Travel and a hotel night in Leeds are covered. Dress code: all black. Load-in 6 PM, soundcheck 7 PM.',
+        'Two shows on consecutive nights: Manchester first, then Leeds. 14-song set, about 75 minutes, no click. One full rehearsal two days before the first show, 6–10 PM. Backline kit provided; bring your own cymbals and snare. Travel and a hotel night in Leeds are covered. Dress code: all black. Load-in 6 PM, soundcheck 7 PM.',
       compensation: { paid: true, amount: 300, currency: 'GBP', basis: 'per-performance' },
       contact: { method: 'phone', value: '+44 161 555 0123' },
       createdAt: t.ago({ days: 1, hours: 1, minutes: 30 }),
@@ -142,7 +142,7 @@ export function buildOpportunities(t: DemoClock): Opportunity[] {
       id: 'o9',
       type: 'gig',
       authorId: 'u9',
-      title: 'Twelve horn players, eight strings and one very patient upright bassist for a winter concert',
+      title: 'Twelve horn players, eight strings and one very patient upright bassist for a season-opening concert',
       description:
         'The Collective is putting on its biggest show yet: a full evening of new arrangements for horns, strings and rhythm section, in a converted warehouse with very good acoustics and very bad heating. We need twelve horn players (trumpets, trombones, saxophones and two French horns), eight string players, and an upright bassist who can read and keep their cool.\n\nRehearsals run across three evenings in the two weeks before the show. Parts are sent a month ahead, and you will get recordings of every chart. Expect a mix of big band, chamber pop and film music, with a few surprises.\n\nWe pay per musician and cover dinner on every rehearsal night. Bring layers.',
       ...t.schedule(73, '19:30', '22:30', 'Asia/Jerusalem'),

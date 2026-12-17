@@ -38,7 +38,7 @@ function buildPostRecords(t: DemoClock): PostRecord[] {
     {
       id: 'p5',
       authorId: 'u5',
-      text: 'First rehearsal in the big hall for the winter concert. Brahms 4 and a lot of pencil marks. Feel free to share this one — come hear us on the 20th!',
+      text: 'First rehearsal in the big hall for the season-opening concert. Brahms 4 and a lot of pencil marks. Feel free to share this one — come hear us at the concert!',
       sharingOverride: 'allow',
       createdAt: t.ago({ days: 6, minutes: 55 }),
     },
@@ -52,7 +52,7 @@ function buildPostRecords(t: DemoClock): PostRecord[] {
     {
       id: 'p7',
       authorId: 'u7',
-      text: 'A little clip from Saturday at The Deaf Institute. Thank you Manchester, you were LOUD. "Static Hearts" live 👇',
+      text: 'A little clip from our weekend show at The Deaf Institute. Thank you Manchester, you were LOUD. "Static Hearts" live 👇',
       sharingOverride: 'inherit',
       createdAt: t.ago({ days: 7, hours: 10, minutes: 20 }),
     },

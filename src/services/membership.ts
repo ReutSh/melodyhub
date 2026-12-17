@@ -1,6 +1,6 @@
 import { simulateWrite } from './delay';
 import { getCurrentUserId } from './session';
-import { saveStore } from './store';
+import { getStoreGeneration, saveStore } from './store';
 
 interface MembershipRow {
   userId: string;
@@ -43,6 +43,9 @@ export interface SetMembershipOptions<T extends MembershipRow> {
 export async function setMembership<T extends MembershipRow>(options: SetMembershipOptions<T>): Promise<{ on: boolean; count: number }> {
   const { key, read, write, isTarget, make } = options;
   const userId = getCurrentUserId();
+  // A reset during the save replaces the data: the write must not land in the new copy.
+  const generation = getStoreGeneration();
+  const stale = () => getStoreGeneration() !== generation;
   const mine = (row: T) => isTarget(row) && row.userId === userId;
   const apply = (on: boolean) => {
     const others = read().filter((row) => !mine(row));
@@ -51,7 +54,7 @@ export async function setMembership<T extends MembershipRow>(options: SetMembers
   };
 
   // Per user: two users' writes on one target are separate memberships.
-  const trackerKey = `${key}:${userId}`;
+  const trackerKey = `${key}:${userId}:${String(generation)}`;
   const tracker = trackers.get(trackerKey) ?? { confirmed: read().some(mine), latest: 0, pending: 0 };
   nextWrite += 1;
   const id = nextWrite;
@@ -64,7 +67,7 @@ export async function setMembership<T extends MembershipRow>(options: SetMembers
     await simulateWrite();
     tracker.confirmed = options.on;
   } catch (error) {
-    if (tracker.latest === id) apply(tracker.confirmed);
+    if (tracker.latest === id && !stale()) apply(tracker.confirmed);
     throw error;
   } finally {
     tracker.pending -= 1;

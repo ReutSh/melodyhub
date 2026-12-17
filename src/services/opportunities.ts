@@ -1,10 +1,10 @@
-import type { Opportunity, OpportunityInput, OpportunityWithDetails, User } from '../types';
+import type { DistributiveOmit, Opportunity, OpportunityInput, OpportunityWithDetails, User } from '../types';
 import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
 import { zonedToUtc } from '../utils/time';
 import { delay, simulateWrite } from './delay';
 import { setMembership } from './membership';
 import { getCurrentUserId } from './session';
-import { saveStore, store } from './store';
+import { getStoreGeneration, saveStore, store } from './store';
 
 const byNewest = (a: Opportunity, b: Opportunity): number => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
@@ -106,6 +106,26 @@ function normalize(input: OpportunityInput): OpportunityInput {
   }
 }
 
+interface StoredSchedule {
+  startsAt: string;
+  endsAt?: string;
+  timeZone: string;
+}
+
+/**
+ * The stored row: the input's fields (without its local date and times), plus the UTC schedule and the server's
+ * fields. Every type but a collaboration must have a schedule; that's checked here, not assumed.
+ */
+function toStoredOpportunity(
+  fields: DistributiveOmit<Opportunity, 'id' | 'authorId' | 'createdAt' | 'startsAt' | 'endsAt' | 'timeZone'>,
+  schedule: StoredSchedule | undefined,
+  meta: { id: string; authorId: string; createdAt: string },
+): Opportunity {
+  if (fields.type === 'collaboration') return { ...fields, ...schedule, ...meta };
+  if (!schedule) throw new Error(`A ${fields.type} needs a date and a start time`);
+  return { ...fields, ...schedule, ...meta };
+}
+
 /**
  * Publishes an opportunity as the current user. Validates like a server would, and rejects
  * with OpportunityValidationError (carrying the field errors) when the input is invalid.
@@ -113,6 +133,7 @@ function normalize(input: OpportunityInput): OpportunityInput {
  */
 export async function createOpportunity(input: OpportunityInput, now: Date = new Date()): Promise<OpportunityWithDetails> {
   const authorId = getCurrentUserId();
+  const generation = getStoreGeneration();
   await simulateWrite();
   const normalized = normalize(input);
   const errors = validateOpportunityInput(normalized, now);
@@ -128,15 +149,17 @@ export async function createOpportunity(input: OpportunityInput, now: Date = new
           ...(endTime ? { endsAt: zonedToUtc(eventDate, endTime, timeZone) } : {}),
           timeZone,
         }
-      : {};
+      : undefined;
+  if (getStoreGeneration() !== generation) {
+    // The demo was reset during the save: this opportunity belongs to the data that was thrown away.
+    throw new Error('The demo data was reset while publishing');
+  }
   created += 1;
-  const opportunity = {
-    ...fields,
-    ...schedule,
+  const opportunity = toStoredOpportunity(fields, schedule, {
     id: `o-new-${Date.now().toString(36)}-${String(created)}`,
     authorId,
     createdAt: new Date().toISOString(),
-  } as Opportunity;
+  });
   store.opportunities.push(opportunity);
   saveStore();
   return toOpportunityWithDetails(opportunity);

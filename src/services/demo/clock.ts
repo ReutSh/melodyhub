@@ -46,7 +46,9 @@ export function createDemoClock(now: Date): DemoClock {
     daysFromNow,
     schedule,
     scheduleOnWeekday: (weekday, minDays, start, end, timeZone) => {
-      const [year, month, day] = parseDateParts(addDaysToDate(todayIn(timeZone, now), minDays)) ?? [1970, 1, 1];
+      const parts = parseDateParts(addDaysToDate(todayIn(timeZone, now), minDays));
+      if (!parts) throw new RangeError(`Invalid zone: ${timeZone}`);
+      const [year, month, day] = parts;
       const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
       return schedule(minDays + ((weekday - dayOfWeek + 7) % 7), start, end, timeZone);
     },

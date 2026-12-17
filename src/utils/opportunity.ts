@@ -101,8 +101,8 @@ export interface WhenOptions {
   viewerZone?: string;
 }
 
-/** Remote opportunities have no venue clock worth showing. */
-const isRemote = (location: string): boolean => location.trim().toLowerCase() === 'remote';
+/** Remote opportunities ("Remote", "Remote (Zoom)") have no venue clock worth showing. */
+const isRemote = (location: string): boolean => /^remote\b/i.test(location.trim());
 
 /**
  * "Sat, Jan 9 · 8:00–11:00 PM" in the viewer's time zone, with the year when it isn't this year,

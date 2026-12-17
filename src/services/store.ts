@@ -24,6 +24,8 @@ function defaultStorage(): DemoStorage {
 }
 
 let storage: DemoStorage = defaultStorage();
+/** Bumped whenever the store is replaced, so writes started before can tell they're stale. */
+let generation = 0;
 let storageFull = false;
 const storageListeners = new Set<() => void>();
 
@@ -72,8 +74,14 @@ export function subscribeToStorageStatus(listener: () => void): () => void {
   return () => storageListeners.delete(listener);
 }
 
+/** Which copy of the data the store holds; changes on every reset or storage switch. */
+export function getStoreGeneration(): number {
+  return generation;
+}
+
 /** Replaces the store with a fresh seed from `now`, as Lena, and saves it. */
 export function resetStore(now: Date = new Date()): void {
+  generation += 1;
   Object.assign(store, fresh(now));
   saveStore();
 }
@@ -84,6 +92,7 @@ export function resetStore(now: Date = new Date()): void {
  */
 export function switchDemoStorage(adapter: DemoStorage, now: Date = new Date()): boolean {
   storage = adapter;
+  generation += 1;
   const { state, seeded } = loadOrSeed(now);
   Object.assign(store, state);
   if (seeded) saveStore();
