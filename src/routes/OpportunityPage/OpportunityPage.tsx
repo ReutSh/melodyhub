@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { BackLabelProvider } from '../../components/BackLabelProvider';
+import { BackLink } from '../../components/BackLink';
+import { Icon } from '../../components/Icon';
+import { OpportunityCard } from '../../components/OpportunityCard';
+import { Skeleton } from '../../components/Skeleton';
+import { useAsync } from '../../hooks/useAsync';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
+import { CURRENT_USER_ID, getOpportunityById, setOpportunityInterest } from '../../services';
+import { readFrom } from '../../utils/navigation';
+import { NotFoundPage } from '../NotFoundPage';
+import styles from './OpportunityPage.module.css';
+
+/** Router state the create form adds when it opens the new opportunity (specs/stage-1-improvements.md §8.5). */
+const isPublishedState = (state: unknown): boolean =>
+  typeof state === 'object' && state !== null && (state as { published?: unknown }).published === true;
+
+/** /opportunities/:opportunityId: one opportunity with its contact and details (specs/stage-1-improvements.md §8.3). */
+export function OpportunityPage() {
+  const { opportunityId = '' } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const loadOpportunity = useCallback(() => getOpportunityById(opportunityId), [opportunityId]);
+  const result = useAsync(loadOpportunity);
+  // undefined while loading, null when there's no such opportunity.
+  const opportunity = result.data;
+  useScrollRestoreWhenReady(result.status === 'success');
+
+  // Read once: the flag is cleared from history below, so a refresh doesn't show the message again.
+  const [published] = useState(() => isPublishedState(location.state));
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const loaded = Boolean(opportunity);
+
+  // Clear the flag once, keeping the Back context, so a refresh or Back/Forward doesn't announce it again.
+  const clearedRef = useRef(false);
+  useEffect(() => {
+    if (!published || clearedRef.current) return;
+    clearedRef.current = true;
+    const from = readFrom(location.state);
+    void navigate(`${location.pathname}${location.search}`, { replace: true, state: from ? { from } : null });
+  }, [published, location, navigate]);
+
+  useEffect(() => {
+    if (published && loaded) headingRef.current?.focus();
+  }, [published, loaded]);
+
+  let title = 'Opportunity'; // while loading
+  if (opportunity) title = opportunity.title;
+  else if (opportunity === null) title = 'Not found';
+  // Set every title here: this effect runs after NotFoundPage's and would overwrite it.
+  useDocumentTitle(title);
+
+  if (result.status === 'error') throw result.error;
+
+  if (opportunity === null) {
+    return <NotFoundPage thing="opportunity" />;
+  }
+
+  return (
+    <BackLabelProvider label="this opportunity">
+      <div className={styles.page}>
+        <BackLink />
+
+        {/* Always in the page (empty and zero-height until needed), so the message is announced. */}
+        <div className={styles.status} role="status">
+          {published && loaded && (
+            <p className={styles.published}>
+              <Icon name="check" />
+              Your opportunity is published
+            </p>
+          )}
+        </div>
+
+        {opportunity ? (
+          <OpportunityCard
+            opportunity={opportunity}
+            variant="full"
+            currentUserId={CURRENT_USER_ID}
+            onInterestChange={setOpportunityInterest}
+            headingRef={headingRef}
+          />
+        ) : (
+          <>
+            {/* The card's title becomes the h1 once loaded. */}
+            <h1 className="visually-hidden">{title}</h1>
+            <Skeleton variant="post" count={1} label="Loading the opportunity…" />
+          </>
+        )}
+      </div>
+    </BackLabelProvider>
+  );
+}

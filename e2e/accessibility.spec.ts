@@ -1,6 +1,21 @@
 import { axeViolations, expect, test, waitForScreen } from './fixtures';
 
-const SCREENS = ['/feed', '/posts/p2', '/posts/p17', '/users/u5', '/users/u1', '/users/u8', '/users/u10', '/posts/9999', '/nope'];
+const SCREENS = [
+  '/feed',
+  '/posts/p2',
+  '/posts/p17',
+  '/users/u5',
+  '/users/u1',
+  '/users/u8',
+  '/users/u10',
+  '/posts/9999',
+  '/opportunities/o3',
+  '/opportunities/o5',
+  '/opportunities/o7',
+  '/opportunities/new',
+  '/opportunities/nope',
+  '/nope',
+];
 
 for (const width of [375, 1440]) {
   for (const url of SCREENS) {

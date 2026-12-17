@@ -1,6 +1,6 @@
 import { expect, test, waitForScreen } from './fixtures';
 
-test('shows a loading skeleton, then every post newest first', async ({ page }) => {
+test('shows a loading skeleton, then every post and opportunity newest first', async ({ page }) => {
   // Hold the clock, so the skeleton stays up until the test moves time past the mock latency.
   await page.clock.install();
   await page.goto('/feed');
@@ -8,9 +8,15 @@ test('shows a loading skeleton, then every post newest first', async ({ page }) 
   await page.clock.runFor(700);
   await waitForScreen(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
-  const posts = page.getByRole('list', { name: 'Posts, newest first' }).locator(':scope > li > article');
-  await expect(posts).toHaveCount(18);
-  const dates = await posts.locator('header time').evaluateAll((times) => times.map((t) => t.getAttribute('datetime') ?? ''));
+  const items = page.getByRole('list', { name: 'Posts and opportunities, newest first' }).locator(':scope > li > article');
+  // 18 posts and 10 opportunities.
+  await expect(items).toHaveCount(28);
+  await expect(items.filter({ has: page.getByRole('heading', { level: 2 }) })).toHaveCount(10);
+  // A post's time is in its header; an opportunity's is in its footer.
+  const dates = await items.evaluateAll((articles) =>
+    articles.map((article) => (article.querySelector(':scope > header time') ?? article.querySelector('footer time'))?.getAttribute('datetime') ?? ''),
+  );
+  expect(dates.every(Boolean)).toBe(true);
   expect([...dates].sort().reverse()).toEqual(dates);
 });
 

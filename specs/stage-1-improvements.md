@@ -268,7 +268,12 @@ Formatting helpers in the same file:
 | `/opportunities/new` | **Create an Opportunity** |
 | `/opportunities/:opportunityId` | **Opportunity**: the full opportunity, with the context-aware Back link (§5) |
 
-Unknown IDs show Not Found inside the layout, like posts. Titles: "Create an Opportunity", "{title}" (or "Opportunity" while loading), and "Not found".
+Unknown IDs show Not Found inside the layout, like posts. Titles: "Create an Opportunity", "{title}" (or "Opportunity" while loading), and "Not found". The opportunity page's Back label for pages opened from it is "this opportunity".
+
+**Implementation notes** (branch 7):
+- **NavBar entry**: two links to the form, shown one at a time with CSS: the middle tab below 768px, and a filled button after Profile from 768px. `display: none` hides the other from assistive tech too, so each layout has one link, in a sensible order. Both are named "Create an Opportunity".
+- **Its Back context**: the NavBar sits outside each screen's `BackLabelProvider`, so the provider also reports its label to `AppLayout` (`ScreenLabelReporterContext`), which passes the Create link its router state. On the form itself, the link keeps the form's own context.
+- **Own opportunities**: the author sees "Your opportunity · N interested" instead of the button; the service rejects responding to your own.
 
 ### 8.4 Opportunity card (`OpportunityCard`, variants `compact` and `full`)
 

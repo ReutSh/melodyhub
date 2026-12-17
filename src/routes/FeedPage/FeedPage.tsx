@@ -1,21 +1,39 @@
 import { BackLabelProvider } from '../../components/BackLabelProvider';
 import { EmptyState } from '../../components/EmptyState';
+import { OpportunityCard } from '../../components/OpportunityCard';
 import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getFeed, setPostLiked, setPostShared } from '../../services';
-import type { FeedItem, PostWithDetails } from '../../types';
+import { CURRENT_USER_ID, getFeed, setOpportunityInterest, setPostLiked, setPostShared } from '../../services';
+import type { FeedItem } from '../../types';
 import styles from './FeedPage.module.css';
 
-/**
- * Posts only, until the opportunity card arrives with the opportunities UI
- * (specs/stage-1-improvements.md §11, branch 7), which renders every feed item.
- */
-const feedPosts = (items: FeedItem[]): PostWithDetails[] => items.flatMap((item) => (item.kind === 'post' ? [item.post] : []));
+/** One feed entry. The `never` check makes TypeScript flag a new kind that isn't rendered. */
+function FeedEntry({ item }: { item: FeedItem }) {
+  switch (item.kind) {
+    case 'post':
+      return <PostCard post={item.post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />;
+    case 'opportunity':
+      return (
+        <OpportunityCard
+          opportunity={item.opportunity}
+          variant="compact"
+          currentUserId={CURRENT_USER_ID}
+          onInterestChange={setOpportunityInterest}
+        />
+      );
+    default: {
+      const unknownKind: never = item;
+      throw new Error(`Unknown feed item: ${JSON.stringify(unknownKind)}`);
+    }
+  }
+}
 
-/** /feed: every post, newest first (specs/stage-1.md §3, §12.6). */
+const itemKey = (item: FeedItem): string => (item.kind === 'post' ? `post-${item.post.id}` : `opportunity-${item.opportunity.id}`);
+
+/** /feed: posts and opportunities, newest first (specs/stage-1.md §3, specs/stage-1-improvements.md §8.2). */
 export function FeedPage() {
   useDocumentTitle('Feed');
   // getFeed is a stable module function, so it can be passed to useAsync without useCallback.
@@ -24,7 +42,6 @@ export function FeedPage() {
 
   // Let the route's errorElement show the error, inside the layout (specs/stage-1.md §10).
   if (feed.status === 'error') throw feed.error;
-  const posts = feed.status === 'success' ? feedPosts(feed.data) : [];
 
   // The <ol> has role="list" because Safari drops list semantics when list-style is none.
   return (
@@ -37,13 +54,13 @@ export function FeedPage() {
 
         {feed.status === 'loading' ? (
           <Skeleton variant="post" count={3} label="Loading the feed…" />
-        ) : posts.length === 0 ? (
-          <EmptyState title="No posts yet" message="When musicians share their work, you’ll see it here." />
+        ) : feed.data.length === 0 ? (
+          <EmptyState title="Nothing here yet" message="When musicians share their work or post an opportunity, you’ll see it here." />
         ) : (
-          <ol className={styles.list} role="list" aria-label="Posts, newest first">
-            {posts.map((post) => (
-              <li key={post.id}>
-                <PostCard post={post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />
+          <ol className={styles.list} role="list" aria-label="Posts and opportunities, newest first">
+            {feed.data.map((item) => (
+              <li key={itemKey(item)}>
+                <FeedEntry item={item} />
               </li>
             ))}
           </ol>

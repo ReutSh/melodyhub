@@ -24,9 +24,9 @@ export const test = base.extend<{ consoleErrors: string[] }>({
 
 export { expect };
 
-/** Waits until a screen has loaded its data (an article, a section heading, or a not-found page). */
+/** Waits until a screen has loaded its data (an article, a section heading, a form, or a not-found page). */
 export async function waitForScreen(page: Page): Promise<void> {
-  await page.locator('main article, main h2, #not-found-title').first().waitFor();
+  await page.locator('main article, main h2, main form, #not-found-title').first().waitFor();
 }
 
 /** WCAG 2.0–2.2 A/AA plus best practices. */

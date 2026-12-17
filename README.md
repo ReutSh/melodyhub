@@ -12,10 +12,12 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 
 | Screen | URL | Try |
 |---|---|---|
-| Feed | `/feed` (`/` redirects here) | Click a card to open the post. Play audio or video, or like a post, without leaving the feed |
+| Feed | `/feed` (`/` redirects here) | Posts and musician opportunities, newest first. Click a card to open it. Play audio or video, like a post or respond to an opportunity without leaving the feed |
 | Post | `/posts/:postId` | `/posts/p1` for all comments, two of them timestamped, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
 | Profile | `/users/:userId` | `/users/u1` for your own profile, `/users/u5` for a profile with sharing off and a 4-item gallery |
-| Not found | any other URL | `/posts/9999`, `/users/9999` or `/nope` |
+| Opportunity | `/opportunities/:opportunityId` | `/opportunities/o7` for a replacement with long gig details, `/opportunities/o5` for a jam with a fee, `/opportunities/o1` for one of your own (no button, just the response count) |
+| Create an Opportunity | `/opportunities/new` | The **Create** tab (phones) or the **Create an Opportunity** button (tablet and up). Pick a type: the fields change with it. Publishing opens the new opportunity, which also tops the feed until you reload |
+| Not found | any other URL | `/posts/9999`, `/users/9999`, `/opportunities/nope` or `/nope` |
 
 On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
 
