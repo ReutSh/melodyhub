@@ -1,0 +1,268 @@
+# Stage 1 verification record
+
+The official record of what was checked in Stage 1, how, and with what result ([stage-1-improvements §10](stage-1-improvements.md#10-specsstage-1-checksmd)).
+
+## Rules
+
+- **PASS** means a test or a recorded manual check ran against the code below and gave the expected result. Nothing is PASS on the strength of code review alone.
+- **FAIL** means the check ran and the behavior is wrong. Each FAIL has a note.
+- **NOT TESTED** means nothing has checked it yet, usually because the environment wasn't available.
+- **How verified** names the test (`file › test name`), or describes the manual check.
+
+## What was verified
+
+| | |
+|---|---|
+| **Code** | Branch `docs/stage-1-checks` at `ad7c9b8`: `main` at `86632a0` (PRs #1–#19), plus this branch's two tests, one refactor and the profile long-name fix (see [Issues found](#issues-found-during-this-pass)) |
+| **Date** | 2026-12-17 |
+| **Machine** | macOS (Darwin 24.6), Node 24.21, Google Chrome (Playwright `channel: 'chrome'`) |
+| **Builds** | Production build served by `vite preview`, plus a second build with `VITE_SIMULATE_FAILURE_RATE=1` (every save fails), for rollback tests |
+
+## Results at a glance
+
+| Check | Result |
+|---|---|
+| `npm run lint` | PASS: no errors or warnings |
+| `npm run typecheck` | PASS: no errors |
+| `npm test` (Vitest) | PASS: **262 / 262** tests in 27 files |
+| `npm run build` | PASS |
+| `npm run test:e2e` (Playwright) | PASS: **99 / 99**, none flaky or skipped (one full run, 4 workers) |
+| Manual sweep (script) | PASS: **48 / 48** screen-and-width combinations (12 screens × 320, 375, 768 and 1440px) |
+| Motion script | PASS: **9 / 9** hover, press and animation checks |
+| Mock media URLs | PASS: **43 / 43** load |
+
+| Requirement rows (sections A–K) | PASS | FAIL | NOT TESTED |
+|---|---|---|---|
+| Totals | 100 | 1 | 3 |
+
+The single FAIL is minor (E.11, details in [N.1](#n-known-issues-and-limits)). Section N gives the details of every FAIL and NOT TESTED row, and adds two NOT TESTED areas with no row above: other browsers and real devices (N.2), and real network conditions (N.6).
+
+### About the manual sweep
+
+A Playwright script, kept outside the repo, ran in Chrome against the production build. The screens were `/feed`, `/posts/p1`, `/posts/p17`, `/users/u5`, `/users/u8`, `/users/u9`, `/users/u10`, `/opportunities/o7`, `/opportunities/o9`, `/opportunities/new` (Replacement chosen, then submitted empty so every error shows), `/opportunities/nope` and `/nope`. For each screen at 320, 375, 768 and 1440px it checked:
+
+- exactly one `h1`, with no skipped heading levels
+- the document title
+- no visible text under 12px
+- no horizontal scroll
+- after 45 Tab presses, a visible focus ring (an outline of at least 2px) on every stop
+- no console errors
+
+### About the motion script
+
+A second script, also outside the repo, ran in Chrome at 1440px against the dev server. It hovered, pressed and clicked, then read the computed styles and `document.getAnimations()`:
+
+- compact post and opportunity cards change border and shadow on hover
+- the comment link changes color on hover
+- the comment link and the like button scale to 0.97 while pressed
+- the like pop and count slide, the share check pop, and the opportunity CTA pop all run
+- the form's fields fade in when a type is chosen
+
+Screenshots were also reviewed by eye at 320, 375 and 1440px for the feed, the long-content opportunity (o9), the replacement page (o7), the create form, and the long-name profiles (u8, u9).
+
+---
+
+## A. Tooling and code health
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| A.1 | Lint | No errors | `npm run lint` | PASS | typescript-eslint `strictTypeChecked`, react-hooks, react-refresh |
+| A.2 | Type safety | Strict TypeScript, no `any` | `npm run typecheck`, and `grep` for `any` in `src` | PASS | |
+| A.3 | Production build | Builds with no errors | `npm run build` | PASS | Main JS is 417 kB (130 kB gzip) |
+| A.4 | Only services read mocks | Components and routes never import `src/mocks` | ESLint `no-restricted-imports` (A.1) | PASS | Test files are exempt by design |
+| A.5 | No stray logging | No `console.*` in app code | `grep -rnE "console\.(log\|warn\|error\|info\|debug)" src`, excluding tests | PASS | No matches |
+| A.6 | No dead code | No unused modules or exports | Script listing exports nothing else imports | PASS | It found a duplicated path constant and an export only used in its own file. Both were fixed in this pass (`2522120`). What's left are exported prop and helper types, which is the usual convention |
+| A.7 | `npm run dev` works | The dev server serves the app | Used for screenshots in this pass (port 5173) | PASS | |
+
+## B. Stage 1 branch criteria ([stage-1 §12](stage-1.md#12-branch-plan--acceptance-criteria))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| B.1 | Scaffold: scripts, tokens, global styles, folders | `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`; tokens and global CSS; the README's folder layout | Read `package.json` and listed `src` | PASS | |
+| B.2 | Types and mocks meet every quantity rule | 6+ users, 15+ posts, a media mix, 2+ users with sharing off, consistent counts | `src/mocks/mocks.test.ts › meets the quantity requirements`, `› keeps counts consistent with the related records`, `› only references existing users and posts`, `› has unique ids in every collection` | PASS | Now 10 users and 18 posts |
+| B.3 | Every mock media URL loads | All images, audio and video respond | Collected every URL from the mock modules and fetched each with `curl` | PASS | 43 of 43 returned 200 or 206 |
+| B.4 | Services return copies, with latency; unknown ids give `null` | Mutating a result never changes the data; 300–700 ms delay | `services.test.ts › returns deep copies, so callers cannot change the mock data`, `› getPostById returns all comments oldest first, or null`, `› getUserById returns the user or null`; `delay.test.ts › resolves after 300 ms at the lowest random value`, `› resolves by 700 ms at the highest random value` | PASS | |
+| B.5 | `canShare` rule | Post override first, then the author's setting | `sharing.test.ts` (6 cases); `services.test.ts › computes canShare from the post override and the author` | PASS | |
+| B.6 | `useAsync` | Loading, then success or error; never stale data | `useAsync.test.tsx` (5 tests) | PASS | |
+| B.7 | `/` redirects to `/feed` | | `routing.spec.ts › / redirects to /feed` | PASS | |
+| B.8 | Unknown URLs and ids show Not Found inside the layout | | `routing.spec.ts › unknown URLs show Not Found inside the layout`; `opportunities.spec.ts › an unknown opportunity shows Not Found inside the layout`; axe runs on `/posts/9999`, `/opportunities/nope`, `/nope` | PASS | |
+| B.9 | Deep links, refresh, Back and Forward | Work with no full reload | `routing.spec.ts › deep links and refresh work`, `› client-side navigation, Back and Forward, without a full reload` | PASS | |
+| B.10 | Responsive navigation | A bottom tab bar under 768px, a top bar from 768px | `routing.spec.ts › navigation is a bottom tab bar on phones and a top bar from 768px` | PASS | |
+| B.11 | Active tab and skip link | The current tab is marked; the skip link focuses `main` | `routing.spec.ts › the active tab is marked, and the skip link focuses main`; `profile.spec.ts › your own profile has the "You" badge and the Profile tab is current` | PASS | |
+| B.12 | Components are props-only | No service or mock imports in `src/components` | ESLint rule (A.4) | PASS | |
+| B.13 | Disabled share button | `aria-disabled`, focusable, with a keyboard-reachable tooltip | `ShareButton.test.tsx › is aria-disabled, focusable, described by the tooltip, and never saves`, `› Escape dismisses the tooltip, and focus shows it again`; `post.spec.ts` share tests for p1, p2, p5 and p14 | PASS | |
+| B.14 | Feed: loading skeleton, then the list | Skeleton with `role="status"`, then the items | `feed.spec.ts › shows a loading skeleton, then every post and opportunity newest first` | PASS | |
+| B.15 | Feed: empty state | Shown when there's nothing | `src/routes/screenStates.test.tsx › the feed shows "Nothing here yet" when there are no posts or opportunities` | PASS | Added in this pass |
+| B.16 | Load errors show inside the layout | Error screen with "Try again" and a way back, nav still usable | `screenStates.test.tsx › %s: a failed load shows the error screen, with a way back` for the feed, a post, a profile and an opportunity | PASS | Added in this pass. Checked at component level (React Router `errorElement`), not in the browser |
+| B.17 | Feed cards | Author link, text, media, time, up to 2 comments, counts; a click opens the post; media and buttons don't | `feed.spec.ts › clicking a card opens the post; the author link opens the profile`, `› media controls and the like button do not open the post`; `PostCard.test.tsx` (6 tests) | PASS | |
+| B.18 | Post page | Full post, every comment oldest first, one visually hidden h1 | `post.spec.ts › shows the full post with every comment, oldest first`; `PostCard.test.tsx › full: every comment under a "Comments" heading, and no link to itself`; sweep (one h1) | PASS | |
+| B.19 | Profile page | Header, gallery, posts; the gallery has 2, 3 and 4 columns | `profile.spec.ts › shows the header, the gallery and the posts`; `layout.spec.ts › the gallery has 2, 3 and 4 columns at 375, 768 and 1440px` | PASS | |
+| B.20 | Profile to profile | Never shows the previous person's name | `profile.spec.ts › moving to another profile never shows the previous name` | PASS | |
+| B.21 | Document titles | One per screen | Sweep (titles recorded); `opportunities.spec.ts` title checks | PASS | For example "Feed · MelodyHub", "Lena Park’s post · MelodyHub", "Create an Opportunity · MelodyHub", "Not found · MelodyHub" |
+
+## C. Edge cases in the mock data ([improvements §3](stage-1-improvements.md#3-mock-data-edge-cases))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| C.1 | Very long names | They wrap in headings and truncate (with an ellipsis and the full name kept) in one-line spots | `mocks.test.ts › has very long names`; `edge-cases.spec.ts › a long name wraps in the profile heading and truncates in one-line places, with the full name kept`; screenshots of u8 and u9 at 320 and 375px | PASS | This pass fixed mid-word splits on phones ([Issues found](#issues-found-during-this-pass)) |
+| C.2 | Long post text | Paragraphs kept; long URLs and titles never overflow | `mocks.test.ts › has an 800+ character post with paragraphs, and one with a long unbroken URL`; `edge-cases.spec.ts › the 800+ character post keeps its paragraphs, and long URLs and titles never overflow` | PASS | |
+| C.3 | Users without a profile photo | Initials avatar | `mocks.test.ts › has at least 2 users without a photo, one of them long-named`; `edge-cases.spec.ts › a profile without photo or cover shows initials and a gradient cover` | PASS | |
+| C.4 | A completely empty profile | Header and both empty states, with no empty boxes | `mocks.test.ts › has a completely empty profile with no activity`; `edge-cases.spec.ts › a completely empty profile shows the header and both empty states, and nothing empty`; axe on `/users/u10` | PASS | |
+| C.5 | Missing optional profile fields | No bio, location, cover, instruments or genres is handled cleanly | `mocks.test.ts › has users without location, cover or bio, and with empty instruments or genres`; C.4 test | PASS | |
+| C.6 | Posts with no comments | An empty state | `mocks.test.ts › has posts with no comments and a post with 30+ comments`; `post.spec.ts › a post with no comments shows the empty state`; `CommentList.test.tsx › shows an empty state when there are no comments` | PASS | |
+| C.7 | A post with many comments | The feed previews 2; the post page lists all of them | `edge-cases.spec.ts › a post with 30+ comments: the feed previews 2, the post page lists all of them` | PASS | p17 has 32 comments |
+| C.8 | Long titles and descriptions | Media titles end with an ellipsis (full title on hover); long opportunity titles and descriptions wrap | `edge-cases.spec.ts › a long track title ends with an ellipsis and keeps the full title on hover`; sweep and screenshots of o9 at 320 and 1440px | PASS | |
+| C.9 | No horizontal scroll anywhere | At 320, 375, 768 and 1440px | `layout.spec.ts › no horizontal scroll at 320px` (and 375, 768, 1440); sweep (48 of 48); `opportunities.spec.ts › the form has no horizontal scroll at 320px with every field shown` | PASS | |
+
+## D. Fallback avatars ([improvements §4](stage-1-improvements.md#4-fallback-avatars-and-covers))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| D.1 | Initials for one- and multi-word names | "Lena Park" → LP, "Björk" → B, emoji and accents kept whole | `avatar.test.ts` (9 name cases, plus `› never splits a letter made of several code points`) | PASS | |
+| D.2 | Empty or blank name | A generic person icon, never an empty accessible name | `avatar.test.ts › returns an empty string for an empty or blank name`; `Avatar.test.tsx › shows a person icon for an empty name`, `› treats an empty name with no label as decorative, so it never has an empty accessible name` | PASS | |
+| D.3 | A broken photo URL | Falls back to initials | `Avatar.test.tsx › switches to initials when the photo fails to load, and retries a new URL`; `edge-cases.spec.ts › a photo that fails to load falls back to initials` | PASS | |
+| D.4 | On-brand, readable colors | Four backgrounds, each at least 4.5:1 with the initials, stable per name | `avatar.test.ts › defines 4 backgrounds, each at least 4.5:1 with the initials color`, `› is stable for the same name and within range`, `› spreads names over every color` | PASS | |
+| D.5 | Same component everywhere | Feed, comments, profile and opportunity organizer use `Avatar` | `Avatar.test.tsx` (9 tests); screenshots of feed, profile and opportunity | PASS | |
+
+## E. Context-aware Back link ([improvements §5](stage-1-improvements.md#5-context-aware-back-link))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| E.1 | Opened from the feed | "Back to the feed" returns to the same scroll position | `navigation.spec.ts › opened from the feed: "Back to the feed" returns to the same place in the feed` | PASS | |
+| E.2 | Opened from a profile | "Back to {Name}’s profile" returns there | `navigation.spec.ts › opened from a profile: "Back to {name}’s profile" returns there, at the same scroll position`; `› opened from a gallery tile: Back returns to the profile`; `profile.spec.ts › a gallery tile opens its post, and Back returns to the profile` | PASS | |
+| E.3 | Not hardcoded | The destination comes from router state | `BackLink.test.tsx › with context, names the previous page and links to it`, `› keeps the search part of the previous URL`; `useFromState.test.tsx` (2 tests) | PASS | |
+| E.4 | Browser Back and Forward agree with the link | | `navigation.spec.ts › the Back link and the browser’s Back and Forward agree`; `BackLink.test.tsx › a plain click goes back in history instead of adding an entry` | PASS | |
+| E.5 | A direct link to a post | Falls back to the feed | `navigation.spec.ts › a direct link has no context and falls back to the feed`; `BackLink.test.tsx › without context (a direct link), goes to the feed`, `› on the first entry of a session (nothing to go back to), a plain click follows the href` | PASS | |
+| E.6 | Refresh | Keeps the context and the scroll position | `navigation.spec.ts › a refresh keeps the context, and Back still returns to the profile`, `› after a refresh, Back still returns to the same place in the feed` | PASS | |
+| E.7 | Modified clicks | Ctrl/Cmd-click opens the real URL in a new tab | `navigation.spec.ts › a modified click on the Back link opens the real URL in a new tab`; `navigation.test.ts` (7 click cases) | PASS | |
+| E.8 | Malformed or foreign state | Treated as no context | `navigation.test.ts` (13 `ignores …` cases); `BackLink.test.tsx › ignores state that would point outside the app, and falls back to the feed` | PASS | |
+| E.9 | Scroll position between profiles | Back from one profile to another restores the position | `navigation.spec.ts › Back from one profile to another restores the scroll position (same screen, new data)` | PASS | |
+| E.10 | Opportunities and the create form | The same context rules apply | `opportunities.spec.ts › opened from a profile, the form’s Back link returns there`, `› opened directly, the form’s Back link goes to the feed`, `› Create on the form itself keeps the form’s context`, `› opened from another opportunity: Back returns there, and the message stays with the new one only`; `OpportunityCard.test.tsx › compact: the stretched link opens the opportunity and remembers where Back goes`; `NavBar.test.tsx › passes the screen’s Back context to the form` | PASS | |
+| E.11 | Create clicked while a profile is still loading | "Back to {Name}’s profile" | Code reading, confirmed by the code-reviewer agent on PR #19 | **FAIL** | Minor, see [N.1](#n-known-issues-and-limits). The form's Back link reads "Back to the feed" in that brief window |
+
+## F. Micro-animations and feedback ([improvements §6](stage-1-improvements.md#6-micro-animations-and-feedback))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| F.1 | Like | The heart pops and fills; the count slides | `optimistic.spec.ts › a like shows immediately, before the save finishes, and the count stays right afterwards`; `LikeButton.test.tsx` (4 tests); motion script (pop and slide-up run) | PASS | |
+| F.2 | Share | The icon becomes a check, with a pop and an announcement | `optimistic.spec.ts › sharing an allowed post toggles, shows a check and announces it`; `ShareButton.test.tsx › is a toggle that shares immediately, announces it, and adopts the saved count`; motion script (pop runs) | PASS | |
+| F.3 | Comment links | Hover and press states | Motion script (color changes on hover, scale 0.97 while pressed) | PASS | |
+| F.4 | Cards and buttons | Compact cards get a gold border and deeper shadow on hover; buttons scale to 0.97 while pressed | Motion script (post and opportunity cards; the like button) | PASS | The hover "lift" is border and shadow, not movement, by design |
+| F.5 | Opportunity CTA | Switches to its active text with a pop | `InterestButton.test.tsx` (4 per-type tests); motion script (pop runs) | PASS | |
+| F.6 | Form | Type-specific fields fade in; a "published" confirmation | Motion script (fade-in runs); `opportunities.spec.ts` publishing tests (the `role="status"` message) | PASS | |
+| F.7 | Messages never move the layout | Error and status messages overlay the buttons | `optimistic.spec.ts › messages never move the buttons`, `› a share rolls back and an error replaces "Shared", without moving the buttons` | PASS | |
+| F.8 | Reduced motion | Nothing animates; states stay visible | `accessibility.spec.ts › with reduced motion, nothing animates, including the loading skeleton`; `optimistic.spec.ts › with reduced motion, liking doesn’t animate but still shows the liked state` | PASS | |
+| F.9 | Smooth on phones | Only `transform` and `opacity` animate | Read the CSS | NOT TESTED | Not measured on a real phone, see [N.4](#n-known-issues-and-limits) |
+
+## G. Optimistic UI ([improvements §7](stage-1-improvements.md#7-optimistic-ui))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| G.1 | Immediate update | The UI changes before the save finishes | `optimistic.spec.ts › a like shows immediately, before the save finishes, and the count stays right afterwards` (clock paused); `useOptimisticToggle.test.tsx › updates immediately, then adopts the server’s answer` | PASS | |
+| G.2 | Rollback with a message | A failed save restores the state and says so | `optimistic.spec.ts › when saving fails › a like rolls back and an error is announced`, `› a share rolls back…`; `opportunities.spec.ts › when saving fails › a response rolls back and an error is announced`; `useOptimisticToggle.test.tsx › rolls back and reports an error when saving fails, then clears the error` | PASS | Against the always-failing build |
+| G.3 | No duplicates or flicker | Last intent wins; at most one follow-up save | `optimistic.spec.ts › rapid taps end on the last choice, without flicker once the saves finish`; `useOptimisticToggle.test.tsx › last intent wins…`, `› sends the latest intent when it changed while a request was in flight` | PASS | |
+| G.4 | Counts stay in sync across screens | | `optimistic.spec.ts › a saved like is the same on the post page and back on the feed`; `writes.test.ts › the feed reflects saved changes, so counts stay in sync across screens` | PASS | |
+| G.5 | Overlapping saves | A failed older save never undoes a newer one | `opportunities.test.ts › overlapping saves: a failed older save doesn’t undo a newer one`, `› overlapping saves that both fail end at the last confirmed state`, `› a failed newer save rolls back to what the older one confirmed` | PASS | Shared helper, so it applies to likes and shares too |
+| G.6 | The "server" enforces sharing rules | Sharing a locked post is rejected; removing your own share is allowed | `writes.test.ts › setPostShared rejects sharing p2…`, `› removing your own share is allowed even when sharing is off`; `optimistic.spec.ts › a post that can’t be shared stays locked` | PASS | |
+| G.7 | Ready for a real API | The UI calls service functions only; screens pass them down as props | ESLint rule (A.4); `PostCard.test.tsx › saves likes and shares through the screen’s functions, with the post id`; `OpportunityCard.test.tsx › saves responses through the screen’s function, with the opportunity id` | PASS | |
+| G.8 | Leaving mid-save | The latest intent is still saved | `useOptimisticToggle.test.tsx › after unmount, still saves the latest intent (an undo made just before leaving isn’t lost)` | PASS | |
+
+## H. Musician Opportunities: data and services ([improvements §8.1–§8.2](stage-1-improvements.md#8-musician-opportunities))
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| H.1 | A dedicated model | A union of four types; compensation, contact and per-type fields; a replacement is always paid in the types | `npm run typecheck`; `opportunityValidation.test.ts › rejects an unpaid replacement even if the type system is bypassed` | PASS | |
+| H.2 | Mock data for all four types | 2+ of each, with the required edge cases | `opportunities.test.ts › cover every type at least twice, with the edge cases §8.2 asks for`, `› are all valid, with unique ids, real authors and events in Jan–Mar 2027` | PASS | 10 opportunities and 10 responses |
+| H.3 | Read services | Newest first, with author and response counts; `null` for unknown ids; deep copies | `opportunities.test.ts › getOpportunities returns every opportunity newest first, with author and responses`, `› getOpportunityById returns null for an unknown id`, `› returns deep copies, so callers cannot change the store` | PASS | |
+| H.4 | Create service | Validates like a server, rejects with field errors, keeps only the type's own fields | `opportunities.test.ts › publishes as the current user…`, `› rejects invalid input with field errors, and saves nothing`, `› stores what a server would…`, `› sets what the type decides…`, `› saves nothing when the save fails` | PASS | |
+| H.5 | Responses | Idempotent; you can't respond to your own | `opportunities.test.ts › adds and removes the current user’s response, idempotently`, `› rejects responding to your own opportunity, or to one that doesn’t exist` | PASS | |
+| H.6 | A merged feed | Posts and opportunities newest first; a new opportunity goes on top | `opportunities.test.ts › merges posts and opportunities newest first`, `› puts a newly created opportunity at the top`; `feed.spec.ts › shows a loading skeleton, then every post and opportunity newest first` | PASS | |
+| H.7 | Per-type wording and formatting | Badges, CTAs, pay, fees, dates | `opportunity.test.ts` (16 tests) | PASS | |
+
+## I. Musician Opportunities: UI ([improvements §8.3–§8.5](stage-1-improvements.md#83-routes), brief §7)
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| I.1 | "Create an Opportunity" in the navigation, desktop and mobile | A middle tab on phones, a highlighted button from 768px | `opportunities.spec.ts › mobile: the middle tab; desktop: a highlighted button at the end`; `NavBar.test.tsx › both Create links are named "Create an Opportunity" and open the form` | PASS | The app has no sidebar; the decision is in improvements §2 |
+| I.2 | Choose a type first | Four radio cards with descriptions; no fields until one is chosen | `OpportunityForm.test.tsx › shows four type cards with their descriptions, and no fields until one is chosen` | PASS | |
+| I.3 | Gig fields | Roles, a paid question; amount, currency and basis only when paid | `OpportunityForm.test.tsx › gig: roles and a paid question; pay fields appear only when paid` | PASS | |
+| I.4 | Collaboration fields | Optional date and time, "Project description", "Location, or Remote", genres | `OpportunityForm.test.tsx › collaboration: optional date and time, its own labels, and genres` | PASS | |
+| I.5 | Jam session fields | Optional instruments, genres, a participation fee instead of pay | `OpportunityForm.test.tsx › jam: optional instruments, genres, a fee instead of pay` | PASS | |
+| I.6 | Replacement fields | Replaced role, original gig details, pay always required ("Replacements are always paid", linked to the pay fields) | `OpportunityForm.test.tsx › replacement: the replaced role and gig details, and pay that is always required` | PASS | |
+| I.7 | A replacement can't be published without compensation | Blocked in the form, the validator and the service | `opportunityValidation.test.ts › a replacement can’t be published without compensation`; `opportunities.test.ts › rejects an unpaid replacement`; `OpportunityForm.test.tsx › on submit: every error…` | PASS | |
+| I.8 | Unpaid hides the pay fields | | `OpportunityForm.test.tsx › gig: roles and a paid question; pay fields appear only when paid`; `opportunityValidation.test.ts › hides pay amounts when unpaid…` | PASS | |
+| I.9 | Switching type | Other types' fields leave the page but keep their values; only the chosen type is validated | `OpportunityForm.test.tsx › keeps values from fields that were removed…`, `› only the chosen type’s fields are validated`; `opportunities.spec.ts › switching type keeps the values typed so far` | PASS | |
+| I.10 | Validation rules | Required fields; real dates, not in the past; valid times, end after start; 1–50 musicians; positive amounts with up to 2 decimals; email and phone formats; role and genre minimums | `opportunityValidation.test.ts` (26 tests) | PASS | See [O.1](#o-open-questions) on overnight events |
+| I.11 | Friendly messages, at the right time | Errors after leaving a field and on submit, with a focused summary linking to each field | `OpportunityForm.test.tsx › shows a field’s error once it has been left…`, `› radio groups show their error once left without a choice`, `› on submit: every error, and a focused summary…`; `opportunities.spec.ts › errors: a focused summary whose links reach each field` | PASS | |
+| I.12 | Publishing | "Publishing…" with `aria-disabled`; service errors shown the same way; a general message on failure | `OpportunityForm.test.tsx › shows "Publishing…" while saving…`, `› shows field errors the service returns…`, `› shows a general message…`; `opportunities.spec.ts › when saving fails › publishing fails with a message, and the form keeps everything` | PASS | |
+| I.13 | All four types end to end | Publish, see the confirmation and the facts, Back to where you started, the new item at the top of the feed | `opportunities.spec.ts › Gig: publish, confirm, then Back returns…` (and Collaboration, Jam session, Replacement) | PASS | |
+| I.14 | The confirmation appears once | Not again on Back, Forward or another opportunity | `opportunities.spec.ts › the published message isn’t shown again on Back/Forward`, `› opened from another opportunity…`, `› leaving while publishing doesn’t pull you back to the new opportunity` | PASS | |
+| I.15 | A distinct, scannable card | Type, title, organizer, date and time, location, number needed, roles, paid or unpaid with the amount, description | `OpportunityCard.test.tsx › compact gig…`, `› a replacement leads with its pay…`, `› a jam with no roles welcomes all instruments…`, `› a collaboration without a date reads "Flexible dates"…`; screenshots | PASS | |
+| I.16 | Type-specific call to action | "I’m interested", "Apply", "Join the jam", "Apply to sub" | `InterestButton.test.tsx` (4 per-type tests); `opportunities.spec.ts › opportunity cards open their page; the call to action and author link don’t` | PASS | The brief's "Apply / Contact" is "Apply"; contact details are on the opportunity page |
+| I.17 | Past dates and your own opportunities | A "Date passed" badge and no button; the author sees the response count | `OpportunityCard.test.tsx › after the date…`, `› the author sees their response count instead of the button`; `opportunities.spec.ts › after the event date: a "Date passed" badge, and no button` | PASS | |
+| I.18 | Opportunity page | Full card, contact links, original gig details; unknown ids show Not Found | `OpportunityCard.test.tsx › full: the title is the h1, with contact links and the original gig details`, `› full: email contact, and the message note`; `opportunities.spec.ts › an unknown opportunity shows Not Found inside the layout` | PASS | |
+
+## J. Accessibility
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| J.1 | Automated WCAG 2.0–2.2 AA and best practices | No axe violations | `accessibility.spec.ts` on 14 screens at 375 and 1440px; `opportunities.spec.ts › errors: a focused summary…` (form with errors) | PASS | Includes color contrast |
+| J.2 | One h1, landmarks, image alt | | `accessibility.spec.ts` (same runs); sweep (48 of 48, no skipped heading levels) | PASS | |
+| J.3 | Keyboard: visible focus everywhere | Every Tab stop has a focus ring, none hidden under the tab bar | `accessibility.spec.ts › every Tab stop on the feed has a visible focus ring and is not under the tab bar`, `› every Tab stop on the create form has a visible focus ring, date and time segments included`; sweep (45 Tab stops on each screen and width) | PASS | |
+| J.4 | Text size | No text under 12px | Sweep | PASS | |
+| J.5 | Live regions | Loading, errors, "Shared" and "published" are announced | Tests asserting `role="status"` or `role="alert"` content in F, G and I | PASS | Checked in the accessibility tree; see J.6 for listening with a screen reader |
+| J.6 | A real screen reader | Usable with VoiceOver or NVDA | | NOT TESTED | See [N.3](#n-known-issues-and-limits) |
+| J.7 | Forced colors (Windows High Contrast) | The chosen type card stays visible | A CSS rule was added (PR #19) | NOT TESTED | No Windows machine; see [N.5](#n-known-issues-and-limits) |
+
+## K. Responsive behavior and console
+
+| # | Requirement | Expected | How verified | Result | Notes |
+|---|---|---|---|---|---|
+| K.1 | Phone, tablet and desktop layouts | Usable and consistent at 320, 375, 768 and 1440px | `layout.spec.ts` (4 widths); sweep (48 of 48); screenshots | PASS | Chrome viewport sizes, not real devices |
+| K.2 | No console errors | On every screen, in every test | The auto fixture in `e2e/fixtures.ts` fails any e2e test that logs an error (99 tests); sweep | PASS | Errors from external placeholder media hosts are ignored by design |
+
+## L. Brief §8, testing checklist
+
+| # | Brief item | Result | Where |
+|---|---|---|---|
+| L.1 | Run the existing test suite | PASS | [Results at a glance](#results-at-a-glance) |
+| L.2 | Add tests for the new opportunity feature | PASS | H, I (unit, component and e2e) |
+| L.3 | Test all four opportunity types | PASS | I.3–I.6, I.13, I.16 |
+| L.4 | Test form validation and conditional fields | PASS | I.7–I.11 |
+| L.5 | Test fallback avatars | PASS | D |
+| L.6 | Test long names and long post content | PASS | C.1, C.2, C.8 |
+| L.7 | Test empty profiles and missing data | PASS | C.3–C.6 |
+| L.8 | Test optimistic UI, including rollback | PASS | G |
+| L.9 | Test navigation context from different screens | PASS | E.1–E.10 (E.11 is the one FAIL) |
+| L.10 | Verify browser Back and Forward | PASS | B.9, E.4, I.14 |
+| L.11 | Verify responsive behavior on mobile and desktop | PASS | K.1 (Chrome viewports; real devices in [N.2](#n-known-issues-and-limits)) |
+| L.12 | Check for console errors | PASS | K.2 |
+| L.13 | Check for horizontal scrolling and layout regressions | PASS | C.9 |
+
+## Issues found during this pass
+
+| Issue | What happened | Resolution |
+|---|---|---|
+| Long names split mid-word on phones | At 320 and 375px, u9's name ("The Extraordinarily Long-Winded…") was squeezed beside the photo and broken mid-word ("Extraord / inarily"). Nothing overflowed, so no test failed; it showed up in the screenshot review | Fixed (`ad7c9b8`): on phones the name is 1.5rem, drops below the photo when the column is too narrow, and words break only as a last resort. Re-checked: u8 and u9 at 320 and 375px, plus the full sweep |
+| Feed empty state and load errors not covered | These states were last checked with stubbed builds in Stage 1 | Unit tests added (`b7e047d`), see B.15 and B.16 |
+| Date and time inputs flagged as having no focus ring | The sweep flagged the step where a date or time input's calendar or clock icon has focus | **Not a defect.** A screenshot showed Chrome drawing its own ring on the icon, and the input's own ring shows on every date and time segment. The new e2e test (`fa1adb8`) covers the segments and skips only that browser-drawn step |
+| Duplicated constant and an export used only in its own file | Found by the unused-export scan | Removed (`2522120`) |
+
+## N. Known issues and limits
+
+| # | Item | Result | Details |
+|---|---|---|---|
+| N.1 | Create clicked while a profile is still loading | **FAIL** (minor) | The profile only reports its Back label once its data has loaded. During that 300–700 ms the form's Back link reads "Back to the feed" instead of "Back to {Name}’s profile". The link still works. Fix idea: report a label as soon as the profile name is known, or keep the previous context while it loads |
+| N.2 | Other browsers and real devices | NOT TESTED | Everything ran in desktop Google Chrome, with phone sizes emulated by viewport. Safari, Firefox, Edge, and real iOS and Android phones haven't been tried. An earlier attempt to open the dev server from a phone on the local network timed out |
+| N.3 | Screen readers by ear | NOT TESTED | Names, roles, live regions and focus are asserted in tests and by axe. Nobody has yet listened with VoiceOver or NVDA |
+| N.4 | Animation smoothness on low-end phones | NOT TESTED | Only `transform` and `opacity` animate, by design. Not measured on a device |
+| N.5 | Windows forced colors | NOT TESTED | A rule keeps the chosen type card visible, but there was no Windows machine to check it |
+| N.6 | Real network conditions | NOT TESTED | Latency (300–700 ms) and failures are simulated; there is no backend yet (Stage 2) |
+| N.7 | Persistence | By design | Likes, shares, responses and new opportunities live in memory and reset on reload, as specified for Stage 1 |
+
+## O. Open questions
+
+| # | Question | Current behavior |
+|---|---|---|
+| O.1 | Should overnight events (for example 22:00–01:00) be allowed, with an earlier end time meaning the next day? | The end time must be after the start time, as improvements §8.5 says. An overnight gig can be entered without an end time |
+| O.2 | Stage 2 sign-up: does "a password above 9 characters" mean at least 9 or at least 10? | Not built yet (Stage 2) |
