@@ -134,6 +134,7 @@ One file per entity: `users.ts`, `posts.ts`, `media.ts`, `comments.ts`, `likes.t
 - Realistic comments (at least 30 in total, some with `atSeconds`, e.g. "The bridge at 1:42 is gorgeous"). Some posts have 0 comments, to test the empty state.
 - Counts are consistent: `commentCount` equals the number of comments in the mocks, and so on for likes and shares.
 - Timestamps are spread over the last ~3 weeks.
+- **Edge cases** (long names and text, missing photos and optional fields, an empty profile, a 30+ comment thread) are added by [stage-1-improvements §3](stage-1-improvements.md#3-mock-data-edge-cases).
 
 **Placeholder media (all checked to load)**
 | Type | Source | Example |

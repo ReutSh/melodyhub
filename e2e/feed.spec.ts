@@ -9,7 +9,7 @@ test('shows a loading skeleton, then every post newest first', async ({ page }) 
   await waitForScreen(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
   const posts = page.getByRole('list', { name: 'Posts, newest first' }).locator(':scope > li > article');
-  await expect(posts).toHaveCount(16);
+  await expect(posts).toHaveCount(18);
   const dates = await posts.locator('header time').evaluateAll((times) => times.map((t) => t.getAttribute('datetime') ?? ''));
   expect([...dates].sort().reverse()).toEqual(dates);
 });
