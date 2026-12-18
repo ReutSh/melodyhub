@@ -7,6 +7,29 @@ export type {
   MediaType,
   VideoAttachment,
 } from './media';
+export type {
+  Block,
+  Call,
+  CallStatus,
+  CallType,
+  CallWithPeer,
+  Connection,
+  Conversation,
+  ConversationMember,
+  ConversationSummary,
+  ConversationWithDetails,
+  Message,
+  MessageAudio,
+  MessageDraft,
+  MessageImage,
+  MessageKind,
+  MessageWithDetails,
+  Permission,
+  PrivacyLevel,
+  PrivacySettings,
+  Report,
+  ReportReason,
+} from './messaging';
 export type { FromLocation, FromState } from './navigation';
 export type {
   CollaborationOpportunity,

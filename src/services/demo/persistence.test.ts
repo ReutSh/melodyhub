@@ -22,7 +22,7 @@ describe('demo persistence', () => {
   it('seeds and saves on the first visit, then loads the same data on the next', () => {
     const storage = memoryStorage();
     expect(reload(storage, MOCK_NOW)).toBe(true);
-    expect(readSnapshot(storage)).toMatchObject({ version: 1, seededAt: MOCK_NOW.toISOString(), currentUserId: DEFAULT_USER_ID });
+    expect(readSnapshot(storage)).toMatchObject({ version: 2, seededAt: MOCK_NOW.toISOString(), currentUserId: DEFAULT_USER_ID });
 
     // A visit a week later keeps the original dates instead of re-seeding.
     const weekLater = new Date(MOCK_NOW.getTime() + 7 * 86_400_000);

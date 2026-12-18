@@ -21,6 +21,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['jazz', 'neo-soul'],
       location: 'Brooklyn, NY',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 653, hours: 14, minutes: 40 }),
     },
     {
@@ -34,6 +36,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['hip-hop', 'lo-fi', 'R&B'],
       location: 'Atlanta, GA',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 760, hours: 11, minutes: 55 }),
     },
     {
@@ -47,6 +51,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['indie folk', 'singer-songwriter'],
       location: 'Austin, TX',
       allowSharing: false,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 542, hours: 18, minutes: 20 }),
     },
     {
@@ -60,6 +66,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['metal', 'progressive'],
       location: 'Berlin, Germany',
       allowSharing: true,
+      whoCanMessage: 'connections', // Lena isn't a connection: she can't message him
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 828, hours: 23, minutes: 48 }),
     },
     {
@@ -73,6 +81,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['classical', 'film score'],
       location: 'Vienna, Austria',
       allowSharing: false,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 685, hours: 1, minutes: 5 }),
     },
     {
@@ -86,6 +96,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['folk', 'celtic'],
       location: 'Galway, Ireland',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 894, hours: 16, minutes: 30 }),
     },
     {
@@ -99,6 +111,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['indie rock', 'shoegaze'],
       location: 'Manchester, UK',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 669, hours: 13 }),
     },
     {
@@ -110,6 +124,8 @@ export function buildUsers(t: DemoClock): User[] {
       instruments: ['cello', 'theremin'],
       genres: [],
       allowSharing: true,
+      whoCanMessage: 'nobody', // accepts no new conversations or calls
+      whoCanCall: 'nobody',
       createdAt: t.ago({ days: 499, hours: 23 }),
     },
     {
@@ -123,6 +139,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['big band', 'chamber pop', 'film music'],
       location: 'Tel Aviv-Yafo, Israel',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 429, hours: 13, minutes: 30 }),
     },
     {
@@ -133,6 +151,8 @@ export function buildUsers(t: DemoClock): User[] {
       instruments: [],
       genres: [],
       allowSharing: false,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 15, hours: 1 }),
     },
     {
@@ -147,6 +167,8 @@ export function buildUsers(t: DemoClock): User[] {
       genres: ['jazz', 'soul', 'singer-songwriter'],
       location: 'Brooklyn, NY',
       allowSharing: true,
+      whoCanMessage: 'everyone',
+      whoCanCall: 'connections',
       createdAt: t.ago({ days: 210 }),
     },
   ];
