@@ -502,6 +502,25 @@ export async function setOpportunitySaved(id: string, saved: boolean): Promise<{
   return { saved: on };
 }
 
+/**
+ * "Remove from My Calendar" (product §14): withdraws my participation, if any, and unsaves it, in one
+ * write. Offered on cancelled items, where there's nothing left to withdraw from on the page.
+ */
+export async function removeFromMyCalendar(id: string, now: Date = new Date()): Promise<void> {
+  const me = getCurrentUserId();
+  findOpportunity(id);
+  await write(() => {
+    const opportunity = findOpportunity(id);
+    for (const row of participationsOf(id)) {
+      if (row.userId !== me || row.status === 'withdrawn') continue;
+      row.status = 'withdrawn';
+      row.updatedAt = now.toISOString();
+    }
+    store.savedItems = store.savedItems.filter((s) => !(s.opportunityId === id && s.userId === me));
+    if (opportunity.status !== 'cancelled') applyRules(opportunity, now);
+  });
+}
+
 /** The card's writes, for screens to pass to OpportunityCard. */
 export const opportunityActions = {
   respond: (id: string, options: { message?: string }) => respondToOpportunity(id, options),

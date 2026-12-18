@@ -16,6 +16,7 @@ import {
   formatStatusNotice,
   isPastOpportunity,
   participationKindFor,
+  scheduledStart,
   STATUS_BADGES,
   statusAfterMyChange,
   typeLabel,
@@ -51,6 +52,8 @@ export interface OpportunityCardProps {
    * the reason to show, e.g. "Marisol Vega isn't accepting new messages".
    */
   onMessageAuthor?: () => Promise<void>;
+  /** Full variant: downloads this opportunity as an .ics file. Shown when it has a date or a deadline. */
+  onAddToCalendar?: () => Promise<void>;
 }
 
 const counted = (status: ParticipationStatus | undefined) => ({
@@ -185,7 +188,7 @@ function Contact({ contact, name, own, past, onMessage }: ContactProps) {
  * badges, the postponed or cancelled notice, when and where, spots, the deadline, then the action
  * (product §13.2) and Save. The organizer sees Manage and Edit instead.
  */
-export function OpportunityCard({ opportunity, variant, actions, headingRef, now: nowProp, viewerZone, onMessageAuthor }: OpportunityCardProps) {
+export function OpportunityCard({ opportunity, variant, actions, headingRef, now: nowProp, viewerZone, onMessageAuthor, onAddToCalendar }: OpportunityCardProps) {
   const titleId = useId();
   const fromState = useFromState();
   const [now] = useState(() => nowProp ?? new Date());
@@ -376,6 +379,7 @@ export function OpportunityCard({ opportunity, variant, actions, headingRef, now
           <div className={styles.actions}>
             {action}
             {!own && <SaveButton saved={opportunity.savedByMe} label={opportunity.title} onChange={(saved) => actions.setSaved(opportunity.id, saved)} />}
+            {!compact && onAddToCalendar && (scheduledStart(opportunity) ?? opportunity.deadline) && <AddToCalendar title={opportunity.title} onAdd={onAddToCalendar} />}
           </div>
         </footer>
 
@@ -389,5 +393,39 @@ export function OpportunityCard({ opportunity, variant, actions, headingRef, now
         )}
       </div>
     </article>
+  );
+}
+
+/** "Add to calendar": downloads an .ics file; says so when done, or that it failed. */
+function AddToCalendar({ title, onAdd }: { title: string; onAdd: () => Promise<void> }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.calendarButton}
+        aria-disabled={state === 'busy' ? 'true' : undefined}
+        onClick={() => {
+          if (state === 'busy') return;
+          setState('busy');
+          onAdd().then(
+            () => {
+              setState('done');
+            },
+            () => {
+              setState('failed');
+            },
+          );
+        }}
+      >
+        <Icon name="download" />
+        Add to calendar
+        <span className="visually-hidden">: {title}</span>
+      </button>
+      <span className={state === 'failed' ? styles.calendarError : styles.calendarStatus} role="status">
+        {state === 'done' && 'Downloaded. Open the file to add it to your calendar app.'}
+        {state === 'failed' && 'Couldn’t create the calendar file. Try again.'}
+      </span>
+    </>
   );
 }

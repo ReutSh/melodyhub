@@ -21,7 +21,7 @@ interface Contact {
 /**
  * The profile's actions (specs/stage-1.md §14.4). Someone else's profile: Message, Call (Voice or
  * Video) and a menu with Block and Report; unavailable ones stay visible with the reason. Your own:
- * a link to the privacy settings.
+ * links to the privacy settings and My Calendar.
  */
 export function ProfileActions({ user, isCurrentUser }: { user: User; isCurrentUser: boolean }) {
   const fromState = useFromState();
@@ -32,6 +32,10 @@ export function ProfileActions({ user, isCurrentUser }: { user: User; isCurrentU
           <Link to="/settings/privacy" state={fromState} className={buttons.secondary}>
             <Icon name="lock" />
             Privacy settings
+          </Link>
+          <Link to="/me/calendar" state={fromState} className={buttons.secondary}>
+            <Icon name="calendar" />
+            My calendar
           </Link>
         </div>
       </div>

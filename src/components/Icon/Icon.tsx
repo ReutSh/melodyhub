@@ -38,6 +38,10 @@ const PATHS = {
   close: 'M6 6l12 12M18 6 6 18',
   compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  chevronRight: 'M9 6l6 6-6 6',
+  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2',
 } as const;
 
 export type IconName = keyof typeof PATHS;

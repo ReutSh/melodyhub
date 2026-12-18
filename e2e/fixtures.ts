@@ -31,6 +31,11 @@ export async function waitForScreen(page: Page): Promise<void> {
     await page.locator('main ol[aria-label="Opportunities"]').or(page.getByText('No opportunities match these filters')).first().waitFor();
     return;
   }
+  // A calendar screen: once its calendar (or My Calendar's empty state) is there.
+  if (new URL(page.url()).pathname.endsWith('/calendar')) {
+    await page.locator('main section[aria-label$="alendar"]').or(page.getByText('Save or join an opportunity to see it here.')).first().waitFor();
+    return;
+  }
   await page.locator('main article, main h2, main form, main ol[aria-label^="Messages with"], #not-found-title, #organizer-only-title').first().waitFor();
 }
 

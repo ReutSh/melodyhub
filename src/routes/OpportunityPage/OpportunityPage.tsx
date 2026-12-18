@@ -8,9 +8,10 @@ import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getOpportunityById, opportunityActions } from '../../services';
+import { exportIcs, getOpportunityById, opportunityActions } from '../../services';
 import { openDirectConversation } from '../../services/messaging';
 import { useFromState } from '../../hooks/useFromState';
+import { downloadFile } from '../../utils/download';
 import { readFrom } from '../../utils/navigation';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './OpportunityPage.module.css';
@@ -95,6 +96,10 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
             variant="full"
             actions={opportunityActions}
             headingRef={headingRef}
+            onAddToCalendar={async () => {
+              const file = await exportIcs({ opportunityId: opportunity.id }, { baseUrl: window.location.origin });
+              downloadFile(file.filename, file.content, 'text/calendar;charset=utf-8');
+            }}
             onMessageAuthor={async () => {
               const conversation = await openDirectConversation(opportunity.authorId);
               await navigate(`/messages/${conversation.id}`, { state: fromState });
