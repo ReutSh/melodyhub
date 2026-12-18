@@ -315,7 +315,7 @@ The rest of this branch's accessibility and responsive criteria are in [J](#j-ac
 | M.4 | Animation smoothness on low-end phones | NOT TESTED | The CSS is written so that only `transform` and `opacity` animate (from reading it). Frame rate hasn't been measured on a device |
 | M.5 | Windows forced colors | NOT TESTED | A rule keeps the chosen type card visible, but there was no Windows machine to check it |
 | M.6 | Real network conditions | NOT TESTED | Latency (300–700 ms) and failures are simulated; there is no backend yet (Stage 2) |
-| M.7 | Persistence | By design | Likes, shares, responses and new opportunities live in memory and reset on reload, as specified for Stage 1 |
+| M.7 | Persistence | Changed by part 3 | Since `feature/demo-foundation` the demo is saved in the browser and survives a reload until "Reset demo data" (section O) |
 
 ## N. Open questions
 
@@ -323,3 +323,22 @@ The rest of this branch's accessibility and responsive criteria are in [J](#j-ac
 |---|---|---|
 | N.1 | Should overnight events (for example 22:00–01:00) be allowed, with an earlier end time meaning the next day? | The end time must be after the start time, as improvements §8.5 says. An overnight gig can be entered without an end time |
 | N.2 | Stage 2 sign-up: does "a password above 9 characters" mean at least 9 or at least 10? | Not built yet (Stage 2) |
+
+## O. Part 3, branch 1: demo foundation ([stage-1 §14.2](stage-1.md#142-demo-foundation), [§14.11](stage-1.md#1411-branch-plan-and-acceptance-criteria))
+
+Recorded on 2026-12-18 for branch `feature/demo-foundation`, on the same machine. Checks: lint and typecheck clean; `npm test` **293 / 293** in 30 files; `npm run build` PASS, including its demo-tools check; `npm run test:e2e` **107 / 107**, with a third build made with `VITE_DEMO_TOOLS=true`.
+
+| # | Check | Result | How verified |
+|---|---|---|---|
+| O.1 | Switching user changes "me" everywhere, without a reload, and is saved | PASS | `e2e/demo.spec.ts › switching user changes "me" everywhere…` (own-profile badge, Profile tab link, a marker proving no reload, then a refresh); `persistence.test.ts › switching user changes "me" everywhere…` |
+| O.2 | A like, a share and an opportunity response survive a refresh; Reset restores the seed and goes back to Lena | PASS | `e2e/demo.spec.ts › a like and an opportunity response survive a refresh…` and `› Reset goes back to Lena`; `persistence.test.ts › keeps likes, shares and opportunity responses across a reload` and `› Reset throws away every change…` |
+| O.3 | A missing, unreadable, old-version or unknown-user snapshot re-seeds; a refused save keeps working in memory and is reported | PASS | `persistence.test.ts › re-seeds when the snapshot is unreadable…`, `› keeps working in memory, and reports it…` |
+| O.4 | A save in progress during a reset doesn't reach the new data | PASS | `persistence.test.ts › writes during a reset` (2 tests) |
+| O.5 | All mock dates are relative: seeding at two "now"s moves every date; events keep their local time; weekday-named events land on that weekday | PASS | `mocks.test.ts › relative mock dates` (4 tests), `› mock text that names a weekday` |
+| O.6 | Time zones: UTC conversion, the New York daylight-saving change on 2027-03-14, another viewer zone, near midnight | PASS | `src/utils/time.test.ts` (14 tests); `opportunities.test.ts › stores the local date and times as UTC…`, `› checks "today" where it happens…`; `OpportunityCard.test.tsx › a viewer elsewhere sees their own time…` |
+| O.7 | The form's time zone select: the viewer's zone first, the earliest date follows the zone | PASS | `OpportunityForm.test.tsx › asks for the time zone…` |
+| O.8 | A normal production build has no demo tools | PASS | `scripts/check-no-demo-tools.mjs` at the end of `npm run build` (also confirmed to fail on a `VITE_DEMO_TOOLS=true` build); `e2e/demo.spec.ts › a normal production build has no demo tools` |
+| O.9 | The Demo tools dialog: accessible, focus kept through the reset confirmation, announcements read out | PASS | `e2e/demo.spec.ts › the dialog is accessible…` (axe, focus in and back, Escape); `DemoTools.test.tsx` (2 tests); announcements asserted inside the dialog |
+| O.10 | Phones: the Demo button sits above the tab bar | PASS | `e2e/demo.spec.ts › on phones the Demo button sits above the tab bar`, plus screenshots at 375px and 1280px |
+| O.11 | Every existing test still passes, updated to the new fields | PASS | The full runs above |
+| O.12 | Announcements heard with a real screen reader | NOT TESTED | Asserted in the DOM only, as M.3 |

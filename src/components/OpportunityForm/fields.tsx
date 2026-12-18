@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import type { OpportunityField } from '../../utils/opportunityValidation';
 import { Icon } from '../Icon';
@@ -97,11 +98,37 @@ export function TextField(props: TextFieldProps) {
   );
 }
 
-export interface SelectFieldProps extends CommonProps {
-  options: readonly { value: string; label: string }[];
+interface SelectOption {
+  value: string;
+  label: string;
 }
 
-export function SelectField({ field, label, value, error, hint, optional, extraDescription, onChange, onBlur, options }: SelectFieldProps) {
+type OptionGroupList = readonly { label: string; options: readonly SelectOption[] }[];
+const NO_GROUPS: OptionGroupList = [];
+
+/**
+ * Long option lists (every time zone: about 400) render once, not on every keystroke elsewhere in
+ * the form: memo skips them while the `groups` array is the same, so pass a memoized one.
+ */
+const OptionGroups = memo(function OptionGroups({ groups }: { groups: OptionGroupList }) {
+  return groups.map((group) => (
+    <optgroup key={group.label} label={group.label}>
+      {group.options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </optgroup>
+  ));
+});
+
+export interface SelectFieldProps extends CommonProps {
+  options: readonly SelectOption[];
+  /** Options shown in labelled groups after `options`. Keep the array stable (useMemo): see OptionGroups. */
+  groups?: OptionGroupList;
+}
+
+export function SelectField({ field, label, value, error, hint, optional, extraDescription, onChange, onBlur, options, groups = NO_GROUPS }: SelectFieldProps) {
   const id = fieldId(field);
   return (
     <div className={styles.field}>
@@ -132,6 +159,7 @@ export function SelectField({ field, label, value, error, hint, optional, extraD
             {option.label}
           </option>
         ))}
+        <OptionGroups groups={groups} />
       </select>
       {error && <FieldError id={`${id}-error`} message={error} />}
     </div>

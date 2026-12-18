@@ -7,7 +7,7 @@ import { BackLabelProvider } from '../BackLabelProvider';
 import { OpportunityCard } from './OpportunityCard';
 import type { OpportunityCardProps } from './OpportunityCard';
 
-const TODAY = '2027-01-01';
+const NOW = new Date('2027-01-01T12:00:00.000Z');
 
 async function load(id: string): Promise<OpportunityWithDetails> {
   const opportunity = await getOpportunityById(id);
@@ -23,7 +23,9 @@ function renderCard(opportunity: OpportunityWithDetails, props: Partial<Opportun
         variant="compact"
         currentUserId="u1"
         onInterestChange={vi.fn()}
-        today={TODAY}
+        now={NOW}
+        // Unless a test says otherwise, the viewer is where it happens, so times read as at the venue.
+        viewerZone={opportunity.timeZone ?? 'UTC'}
         {...props}
       />
     </BackLabelProvider>,
@@ -86,6 +88,11 @@ describe('OpportunityCard', () => {
     expect(screen.getByRole('button', { name: 'You’re in' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('a viewer elsewhere sees their own time, and the venue’s', async () => {
+    renderCard(await load('o5'), { viewerZone: 'America/New_York' });
+    expect(screen.getByText('Mon, Jan 11 · 1:00–4:00 PM your time (7:00–10:00 PM in Berlin)')).toBeInTheDocument();
+  });
+
   it('a collaboration without a date reads "Flexible dates" and is unpaid', async () => {
     renderCard(await load('o3'));
     expect(facts()).toEqual(['Flexible dates', 'Remote', expect.stringMatching(/^1 collaborator/), 'Unpaid', 'lo-fiR&Bneo-soul']);
@@ -93,7 +100,7 @@ describe('OpportunityCard', () => {
   });
 
   it('after the date: a "Date passed" badge, and the button is replaced by text', async () => {
-    renderCard(await load('o5'), { today: '2027-01-12' });
+    renderCard(await load('o5'), { now: new Date('2027-01-12T10:00:00.000Z') });
     expect(screen.getByText('Date passed')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('This date has passed · 3 interested')).toBeInTheDocument();
@@ -119,7 +126,7 @@ describe('OpportunityCard', () => {
 
   it('full: the title is the h1, with contact links and the original gig details', async () => {
     renderCard(await load('o7'), { variant: 'full' });
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sub drummer for two shows in February');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sub drummer for two UK club shows');
     expect(screen.queryByRole('link', { name: /^Open opportunity/ })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Original gig details' })).toBeInTheDocument();
     expect(screen.getByText(/14-song set/)).toBeInTheDocument();

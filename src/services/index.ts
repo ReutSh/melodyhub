@@ -9,4 +9,14 @@ export {
   setPostShared,
 } from './posts';
 export { canShare } from './sharing';
-export { CURRENT_USER_ID, getCurrentUser, getUserById } from './users';
+export {
+  getCurrentUser,
+  getCurrentUserId,
+  getSeededAt,
+  getSessionVersion,
+  resetDemoData,
+  setCurrentUserId,
+  subscribeToSession,
+} from './session';
+export { DEFAULT_USER_ID, isStorageFull, subscribeToStorageStatus } from './store';
+export { getUserById, listUsers } from './users';

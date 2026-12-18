@@ -16,6 +16,7 @@ export type {
   DistributiveOmit,
   GigOpportunity,
   JamOpportunity,
+  LocalSchedule,
   Opportunity,
   OpportunityInput,
   OpportunityInterest,

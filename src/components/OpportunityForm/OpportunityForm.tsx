@@ -4,6 +4,7 @@ import type { OpportunityInput, OpportunityType } from '../../types';
 import { cx } from '../../utils/cx';
 import { CURRENCIES, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES, PAYMENT_BASIS_LABELS } from '../../utils/opportunity';
 import { EMPTY_DRAFT, OpportunityValidationError, parseOpportunityDraft, parseTags } from '../../utils/opportunityValidation';
+import { isValidTimeZone, timeZoneOptions, todayIn, viewerTimeZone } from '../../utils/time';
 import type { OpportunityDraft, OpportunityErrors, OpportunityField } from '../../utils/opportunityValidation';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
 import { fieldId } from './fieldId';
@@ -11,8 +12,10 @@ import { ChoiceGroup, SelectField, TextField } from './fields';
 import styles from './OpportunityForm.module.css';
 
 export interface OpportunityFormProps {
-  /** Local 'YYYY-MM-DD': the earliest allowed date. */
-  today: string;
+  /** "Now": dates before today, in the chosen time zone, are refused. */
+  now: Date;
+  /** The zone the form starts in. Defaults to the browser's. */
+  viewerZone?: string;
   /**
    * Publishes the opportunity and moves on. Rejects with OpportunityValidationError to show field
    * errors, or with any other error for a general "couldn't publish" message.
@@ -28,6 +31,7 @@ const FIELD_ORDER: readonly OpportunityField[] = [
   'eventDate',
   'startTime',
   'endTime',
+  'timeZone',
   'location',
   'musiciansNeeded',
   'roles',
@@ -89,8 +93,24 @@ function TagPreview({ value }: { value: string }) {
  * fields. Errors show once a field is left, and all at once on submit, with a summary that takes focus.
  * Fields of other types are removed from the page but keep their values, so switching back restores them.
  */
-export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
-  const [draft, setDraft] = useState<OpportunityDraft>({ ...EMPTY_DRAFT, contactMethod: 'message', currency: 'USD', feeCurrency: 'USD' });
+export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }: OpportunityFormProps) {
+  const [draft, setDraft] = useState<OpportunityDraft>({
+    ...EMPTY_DRAFT,
+    timeZone: viewerZone,
+    contactMethod: 'message',
+    currency: 'USD',
+    feeCurrency: 'USD',
+  });
+  const zoneGroups = useMemo(() => {
+    const { common, others } = timeZoneOptions(viewerZone);
+    const toOption = (zone: string) => ({ value: zone, label: zone.replace(/_/g, ' ') });
+    return [
+      { label: 'Common time zones', options: common.map(toOption) },
+      { label: 'All time zones', options: others.map(toOption) },
+    ];
+  }, [viewerZone]);
+  // The earliest date the picker offers: today where it happens.
+  const minDate = todayIn(isValidTimeZone(draft.timeZone) ? draft.timeZone : viewerZone, now);
   const [touched, setTouched] = useState<ReadonlySet<OpportunityField>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<OpportunityErrors>({});
@@ -99,7 +119,7 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
   const [summaryFocus, setSummaryFocus] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  const parsed = useMemo(() => parseOpportunityDraft(draft, today), [draft, today]);
+  const parsed = useMemo(() => parseOpportunityDraft(draft, now), [draft, now]);
   const errors: OpportunityErrors = parsed.ok ? {} : parsed.errors;
   const errorFor = (field: OpportunityField): string | undefined =>
     serverErrors[field] ?? (submitted || touched.has(field) ? errors[field] : undefined);
@@ -261,7 +281,7 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
                 field="eventDate"
                 label="Date"
                 type="date"
-                min={today}
+                min={minDate}
                 optional={!OPPORTUNITY_TYPE_CONFIG[type].dateRequired}
                 value={draft.eventDate}
                 error={errorFor('eventDate')}
@@ -277,6 +297,17 @@ export function OpportunityForm({ today, onSubmit }: OpportunityFormProps) {
               />
               <TextField {...common} field="endTime" label="End time" type="time" optional value={draft.endTime} error={errorFor('endTime')} />
             </div>
+            <SelectField
+              {...common}
+              field="timeZone"
+              label="Time zone"
+              hint="Where it happens. Everyone sees the times in their own zone."
+              optional={!OPPORTUNITY_TYPE_CONFIG[type].dateRequired}
+              value={draft.timeZone}
+              error={errorFor('timeZone')}
+              options={[]}
+              groups={zoneGroups}
+            />
             <TextField
               {...common}
               field="location"

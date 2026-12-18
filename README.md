@@ -16,12 +16,16 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 | Post | `/posts/:postId` | `/posts/p1` for all comments, two of them timestamped, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
 | Profile | `/users/:userId` | `/users/u1` for your own profile, `/users/u5` for a profile with sharing off and a 4-item gallery |
 | Opportunity | `/opportunities/:opportunityId` | `/opportunities/o7` for a replacement with long gig details, `/opportunities/o5` for a jam with a fee, `/opportunities/o1` for one of your own (no button, just the response count) |
-| Create an Opportunity | `/opportunities/new` | The **Create** tab (phones) or the **Create an Opportunity** button (tablet and up). Pick a type: the fields change with it. Publishing opens the new opportunity, which also tops the feed until you reload |
+| Create an Opportunity | `/opportunities/new` | The **Create** tab (phones) or the **Create an Opportunity** button (tablet and up). Pick a type: the fields change with it. Publishing opens the new opportunity, which also tops the feed |
 | Not found | any other URL | `/posts/9999`, `/users/9999`, `/opportunities/nope` or `/nope` |
 
 On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
 
-Likes and shares update instantly and are saved in memory until you reload the page (there's no backend yet). If a save fails, the button goes back to how it was and says so. To try that, start the app with some saves failing on purpose: `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev` (0 to 1, the share of saves that fail).
+Likes, shares, responses and new opportunities update instantly and are saved in your browser (there's no backend yet), so they survive a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
+
+**Demo tools** (in `npm run dev`, or a build made with `VITE_DEMO_TOOLS=true npm run build`): the **Demo** button in the bottom-left corner lets you view the app as another user (Lena Park, a musician, or Marisol Vega, an organizer) and **reset the demo data** to a fresh copy dated from today. A normal production build leaves them out, and `npm run build` checks that. The saved copy isn't refreshed when the mock files change: after editing `src/mocks/` (or switching branches), use **Reset demo data**.
+
+If a save fails, the button goes back to how it was and says so. To try that, start the app with some saves failing on purpose: `VITE_SIMULATE_FAILURE_RATE=0.5 npm run dev` (0 to 1, the share of saves that fail).
 
 ## Specs
 
@@ -47,7 +51,8 @@ The specs are the source of truth for what gets built.
 | Styling | CSS Modules, mobile-first, with global design tokens |
 | Linting | ESLint (typescript-eslint strict type-checked, react-hooks, react-refresh) |
 | Testing | [Vitest](https://vitest.dev) + Testing Library for unit and component tests, [Playwright](https://playwright.dev) + axe-core for browser tests |
-| Data (Stage 1) | Mock data in `src/mocks/`, served by async functions in `src/services/` |
+| Data (Stage 1) | Mock data in `src/mocks/` with dates relative to today, served by async functions in `src/services/` and saved in the browser's `localStorage` |
+| Dates | [`date-fns`](https://date-fns.org) and [`@date-fns/tz`](https://github.com/date-fns/tz): times stored in UTC with the event's time zone, shown in the viewer's |
 | Native apps (later) | [Capacitor](https://capacitorjs.com) wrapping the same web app (see [product spec](specs/product.md#4-mobile--desktop-strategy)) |
 
 ## Getting started
@@ -59,7 +64,7 @@ npm install          # install dependencies
 npm run dev          # start the dev server at http://localhost:5173
 npm run lint         # ESLint
 npm run typecheck    # tsc -b (type-check only, no output)
-npm run build        # production build into dist/
+npm run build        # production build into dist/ (and a check that the demo tools aren't in it)
 npm run preview      # serve the production build locally
 npm test             # unit and component tests (Vitest)
 npm run test:e2e     # browser tests (Playwright; needs Google Chrome installed)
@@ -81,13 +86,14 @@ melodyhub/
 │   └── agents/
 │       └── code-reviewer.md   # read-only review subagent
 ├── e2e/                       # Playwright browser tests
+├── scripts/                   # build checks
 ├── public/                    # static assets
 └── src/
     ├── main.tsx               # entry point
-    ├── app/                   # App, router and AppLayout
+    ├── app/                   # App, router, AppLayout and the dev-only DemoTools
     ├── routes/                # one folder per screen (FeedPage, PostPage, ProfilePage, NotFoundPage, RouteErrorPage)
     ├── components/            # one folder per reusable component (tsx + module.css + index.ts)
-    ├── services/              # data access layer: the only code that touches mocks
+    ├── services/              # data access layer: the only code that touches mocks (demo/ seeds and saves them)
     ├── mocks/                 # mock data, one file per entity
     ├── types/                 # TypeScript interfaces for the entities
     ├── hooks/                 # shared React hooks

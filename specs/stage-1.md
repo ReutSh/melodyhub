@@ -18,7 +18,7 @@
 | Lint | **ESLint** (flat config, `eslint.config.js`) | `typescript-eslint` `strictTypeChecked` + `stylisticTypeChecked`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`. `no-console: error`. `@typescript-eslint/no-explicit-any: error`. `@typescript-eslint/no-non-null-assertion: error`. `consistent-type-imports`. A `no-restricted-imports` rule blocks `**/mocks/**` everywhere except `src/services/**`, and also blocks `**/services/**` inside `src/components/**` |
 | Scripts | `dev`, `build`, `preview`, `lint`, `typecheck` | `lint` = `eslint .`. `typecheck` = `tsc -b` (both tsconfigs have `noEmit`). `build` = `tsc -b && vite build` |
 
-No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1. **Part 3 asks for four** (`date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones`; [§14.1](#141-scope-and-key-decisions)), pending the owner's approval.
+No other runtime dependencies without the project owner's approval. In particular: no UI kit, no state library, and no data-fetching library. A small custom `useAsync` hook is enough for Stage 1. **Part 3 adds four**, approved by the owner on 2026-12-17: `date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones` ([§14.1](#141-scope-and-key-decisions)).
 
 ## 2. Single-page app behavior
 
@@ -339,29 +339,29 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
 | **Calendars** | Shared `Calendar` component, general calendar, My Calendar, `.ics` per item and for My Calendar | The subscribable feed (Stage 2) |
 | **Notifications** | — | The hooks in product §15 (Stage 2) |
 
-**Decisions this section relies on** (the ones marked ⚠ need the owner's approval before branch 1 starts):
+**Decisions this section relies on** (the owner approved the four marked ✓ on 2026-12-17, before branch 1):
 
 1. **Events are the fifth opportunity type** (`event`, kinds show / workshop / open mic); jam sessions stay their own type (product §13.1).
-2. ⚠ **Gigs say "Apply"** instead of "I’m interested", because the organizer now approves applicants (product §13.2).
-3. ⚠ **Opportunity times move to UTC** `startsAt` / `endsAt` plus an IANA `timeZone`, replacing `eventDate` / `startTime` / `endTime` (product §16, §14.2 here). That rewrites part of the merged form, validation and tests.
-4. ⚠ **Read-only mock connections** are added (product §7), so "connections only" and message requests can work. Connections were Stage 2.
+2. ✓ **Gigs say "Apply"** instead of "I’m interested", because the organizer now approves applicants (product §13.2).
+3. ✓ **Opportunity times move to UTC** `startsAt` / `endsAt` plus an IANA `timeZone`, replacing `eventDate` / `startTime` / `endTime` (product §16, §14.2 here). That rewrites part of the merged form, validation and tests.
+4. ✓ **Read-only mock connections** are added (product §7), so "connections only" and message requests can work. Connections were Stage 2.
 5. **The organizer mock is in Stage 1.** The scenarios need it (cancelling an event), and most of it reuses the create form.
 6. **The call panel has no URL** (product §12.2).
-7. ⚠ **New runtime dependencies:** `date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones` (all MIT or ISC; [research §5](research/messaging-opportunities-calendar.md#5-recommendations)). **If they're refused:** grid maths and display use `Date` and `Intl` only, the form converts zoned times with an `Intl` offset lookup, and `.ics` files are written by hand with UTC times (valid, but without `TZID`).
-8. **Dev tools in production builds:** off, unless the build sets `VITE_DEMO_TOOLS=true`. The e2e build sets it, so the scenarios can be tested; a plain `npm run build` ships without them (§14.2).
+7. ✓ **New runtime dependencies:** `date-fns`, `@date-fns/tz`, `ical-generator`, `@touch4it/ical-timezones` (all MIT or ISC; [research §5](research/messaging-opportunities-calendar.md#5-recommendations)).
+8. **Dev tools in production builds:** off, unless the build sets `VITE_DEMO_TOOLS=true`. A separate e2e build sets it, so the scenarios can be tested; the other e2e builds and a plain `npm run build` ship without them (§14.2).
 
 ### 14.2 Demo foundation
 
 **Current user and the user switcher**
 - **Who "me" is:** `src/services/session.ts` holds the current user id. It starts as **`u1` (Lena Park, musician)**.
   - It replaces the `CURRENT_USER_ID` constant: `getCurrentUserId(): string`, `getCurrentUser(): Promise<User>`, `setCurrentUserId(id)` (dev only), `subscribeToSession(listener): Unsubscribe`.
-  - Screens get the id through a `useCurrentUser()` hook and pass it to components as props, as now.
+  - Screens get the id through a `useCurrentUserId()` hook and pass it to components as props, as now.
   - In Stage 2, `session.ts` reads the signed-in user instead.
 - **Demo personas:**
   - **Lena Park** (musician, `u1`)
   - **Marisol Vega** (organizer, new user `u11`: a promoter who runs The Lantern Room, a Brooklyn venue)
   - "Other users…" lists everyone else.
-- **Switching user** re-mounts the route tree (a `key` on the router provider) without a page reload. The URL stays; every screen reloads its data as the new user. A short status message announces "Now viewing as Marisol Vega".
+- **Switching user** re-mounts the route tree (a `key` on the router provider) without a page reload. The URL stays; every screen reloads its data as the new user. A short status message inside the dialog (the page behind it is inert) announces "Now viewing as Marisol Vega".
 
 **Relative mock dates**
 - Mock files don't contain fixed dates. They describe each date relative to "now": `daysFromNow(5, '20:00', 'America/New_York')` for opportunities, `ago({ hours: 3 })` for messages and posts.
@@ -381,8 +381,9 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
   - clears the key, re-seeds from today, and re-mounts the route tree
   - sets the user back to Lena
   - announces "Demo data reset"
-- **Storage limits:** photos sent in messages are stored as downscaled data URLs (longest side 1280px, JPEG, about 300 KB at most). If the browser's storage is full, the send fails with "Not sent: there's no space left to save this photo on this device." The dev tools also show "Storage is full" next to Reset. (The message itself doesn't mention the dev tools, because it also exists in builds without them.)
+- **Storage limits:** photos sent in messages are stored as downscaled data URLs (longest side 1280px, JPEG, about 300 KB at most). If the browser's storage is full, the send fails with "Not sent: there's no space left to save this photo on this device." The dev tools also show "Storage is full or turned off" next to Reset. (The message itself doesn't mention the dev tools, because it also exists in builds without them.)
 - **Not supported:** two tabs at once (the last write wins).
+- **A save still in progress during a reset** is dropped (a new opportunity is refused), so nothing from the old data reaches the new copy.
 - Unit tests use an in-memory adapter instead of `localStorage`.
 
 **Time zones** (product §16)
@@ -395,6 +396,8 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
   - `eventDate`, `startTime` and `endTime` become `startsAt`, `endsAt` and `timeZone`.
   - The create and edit form keeps native date and time inputs, plus a **time zone** select. It defaults to the viewer's zone and lists the common zones first, then all of `Intl.supportedValuesOf('timeZone')`.
   - Validation checks "not in the past" in the chosen zone, and the end after the start; an end time earlier than the start is rejected, as now.
+  - **A date now needs a start time** ("Choose a start time."), also for collaborations, because a stored time is an instant. A collaboration can still have no date at all.
+  - The form sends the local date and times plus the zone (`LocalSchedule`); `createOpportunity` converts them to UTC.
   - `formatEventWhen` becomes a wrapper over `formatWhen`.
   - Existing tests are updated.
 - **Tests cover:** a daylight-saving change (a New York event on the morning of 2027-03-14), a viewer in a different zone, and dates near midnight.
@@ -408,7 +411,7 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
 - It's an accessible dialog (focus trapped, Escape closes) and is labelled as a demo tool.
 - **Shown only when** `import.meta.env.DEV` is true or the build sets `VITE_DEMO_TOOLS=true`.
   - The component is loaded with a dynamic `import()` behind that condition, so a normal production build doesn't contain it.
-  - A test checks that the normal build output doesn't include the dialog's unique title, "Demo tools".
+  - A script checks that the normal build output doesn't include the dialog's unique title, "Demo tools": `scripts/check-no-demo-tools.mjs` runs at the end of `npm run build` (skipped when `VITE_DEMO_TOOLS=true`).
 
 ### 14.3 Routes and navigation
 
@@ -758,7 +761,7 @@ Each branch follows the `CLAUDE.md` work cycle (lint, typecheck, tests, build, e
 0. **`docs/messaging-opportunities-calendars-spec`**: product.md §12–§16 and the updated diagrams, this section, and the research file.
 
 1. **`feature/demo-foundation`**
-   - `session.ts`, `useCurrentUser`, persona `u11`, the dev tools dialog (switcher, reset, and a placeholder for incoming calls until branch 2)
+   - `session.ts`, `useCurrentUserId`, persona `u11`, the dev tools dialog (switcher, reset, and a placeholder for incoming calls until branch 2)
    - localStorage persistence and reset
    - relative dates for all existing mock data
    - `src/utils/time.ts`, and the opportunity time migration (§14.2), with the form's time zone select
@@ -803,7 +806,7 @@ Each branch follows the `CLAUDE.md` work cycle (lint, typecheck, tests, build, e
      - cancelled and postponed items show their notices
      - the `.ics` files pass the unit tests and import into a calendar app (checked by hand once, and recorded in stage-1-checks)
 
-**Note:** branch 3 is the largest. If the owner prefers, it can split into `feature/opportunities-hub` (hub, events, statuses, respond, save) and `feature/opportunities-organizer` (edit, manage, postpone, cancel).
+**Note:** branch 3 is the largest. The owner chose to keep it as one branch (2026-12-17).
 
 ### 14.12 Out of scope for part 3
 

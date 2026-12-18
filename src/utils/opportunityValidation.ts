@@ -1,9 +1,11 @@
 import type { ContactMethod, Currency, OpportunityInput, OpportunityType, PaymentBasis } from '../types';
-import { CURRENCIES, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES, parseLocalDate, parseTime } from './opportunity';
+import { CURRENCIES, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES } from './opportunity';
+import { isValidTimeZone, parseDateParts, parseTime, todayIn } from './time';
 
 /**
  * Validation shared by the create form and the service, the way a server would share it
- * (specs/stage-1-improvements.md §8.5). Pure: `today` is passed in as a local 'YYYY-MM-DD'.
+ * (specs/stage-1-improvements.md §8.5). Pure: `now` is passed in, and dates are checked in the
+ * opportunity's own time zone (specs/product.md §16).
  */
 
 /** The form's state: strings for every field, so half-filled forms are representable. */
@@ -14,6 +16,8 @@ export interface OpportunityDraft {
   eventDate: string;
   startTime: string;
   endTime: string;
+  /** IANA zone the date and times are in. The form starts it at the viewer's zone. */
+  timeZone: string;
   location: string;
   musiciansNeeded: string;
   /** Comma-separated. */
@@ -44,6 +48,7 @@ export const EMPTY_DRAFT: OpportunityDraft = {
   eventDate: '',
   startTime: '',
   endTime: '',
+  timeZone: '',
   location: '',
   musiciansNeeded: '',
   roles: '',
@@ -124,7 +129,7 @@ function checkTags(errors: OpportunityErrors, field: 'roles' | 'genres', tags: s
 }
 
 /** Validates a complete input, the way the server will. Returns an empty object when it's valid. */
-export function validateOpportunityInput(input: OpportunityInput, today: string): OpportunityErrors {
+export function validateOpportunityInput(input: OpportunityInput, now: Date): OpportunityErrors {
   const errors: OpportunityErrors = {};
   if (!OPPORTUNITY_TYPES.includes(input.type)) {
     return { type: 'Choose a type of opportunity.' };
@@ -134,18 +139,20 @@ export function validateOpportunityInput(input: OpportunityInput, today: string)
   checkText(errors, 'title', input.title, 'title', LIMITS.title.min, LIMITS.title.max);
   checkText(errors, 'description', input.description, 'description', LIMITS.description.min, LIMITS.description.max);
 
-  // When
+  // When. "Today" is today where it happens.
+  const zone = input.timeZone !== undefined && isValidTimeZone(input.timeZone) ? input.timeZone : undefined;
   if (input.eventDate) {
-    const date = parseLocalDate(input.eventDate);
-    if (!date) errors.eventDate = 'Enter a real date.';
-    else if (input.eventDate < today) errors.eventDate = 'Choose today or a later date.';
+    if (!zone) errors.timeZone = 'Choose a time zone.';
+    if (!parseDateParts(input.eventDate)) errors.eventDate = 'Enter a real date.';
+    else if (zone && input.eventDate < todayIn(zone, now)) errors.eventDate = 'Choose today or a later date.';
   } else if (config.dateRequired) {
     errors.eventDate = 'Choose a date.';
   }
   if (input.startTime) {
     if (parseTime(input.startTime) === undefined) errors.startTime = 'Enter a valid start time.';
     else if (!input.eventDate) errors.startTime = 'Add a date for this time, or clear the time.';
-  } else if (config.dateRequired) {
+  } else if (config.dateRequired || input.eventDate) {
+    // A date needs a time: stored times are instants (specs/product.md §16).
     errors.startTime = 'Choose a start time.';
   }
   if (input.endTime) {
@@ -225,7 +232,7 @@ export type ParseResult = { ok: true; input: OpportunityInput } | { ok: false; e
  * Turns the form's strings into an OpportunityInput, checking everything the form can check.
  * Only the fields of the chosen type are read, so values kept from another type are ignored.
  */
-export function parseOpportunityDraft(draft: OpportunityDraft, today: string): ParseResult {
+export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): ParseResult {
   if (draft.type === '') return { ok: false, errors: { type: 'Choose a type of opportunity.' } };
   const errors: OpportunityErrors = {};
   const type = draft.type;
@@ -267,6 +274,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, today: string): P
     ...(draft.eventDate ? { eventDate: draft.eventDate } : {}),
     ...(draft.startTime ? { startTime: draft.startTime } : {}),
     ...(draft.endTime ? { endTime: draft.endTime } : {}),
+    ...(draft.timeZone ? { timeZone: draft.timeZone } : {}),
   };
   const paidCompensation = {
     paid: true as const,
@@ -320,7 +328,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, today: string): P
   }
 
   // The shared rules add anything not already reported for that field.
-  const shared = validateOpportunityInput(input, today);
+  const shared = validateOpportunityInput(input, now);
   const all: OpportunityErrors = { ...shared, ...errors };
   return Object.keys(all).length === 0 ? { ok: true, input } : { ok: false, errors: all };
 }

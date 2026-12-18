@@ -1,16 +1,28 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UserEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../test/deferred';
 import { OpportunityValidationError } from '../../utils/opportunityValidation';
 import { OpportunityForm, PUBLISH_ERROR_MESSAGE } from './OpportunityForm';
 
-const TODAY = '2027-01-01';
+const NOW = new Date('2027-01-01T18:00:00.000Z');
+
+// Every browser zone (about 400) makes jsdom's role queries several times slower. These tests only need
+// a few "other" zones; the full list is exercised in the browser tests (e2e/accessibility.spec.ts).
+const supportedValuesOf = Intl.supportedValuesOf.bind(Intl);
+beforeEach(() => {
+  vi.spyOn(Intl, 'supportedValuesOf').mockImplementation((key) =>
+    key === 'timeZone' ? ['Africa/Abidjan', 'Asia/Tokyo', 'Pacific/Auckland'] : supportedValuesOf(key),
+  );
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function setup(onSubmit = vi.fn(() => Promise.resolve())) {
   const user = userEvent.setup();
-  render(<OpportunityForm today={TODAY} onSubmit={onSubmit} />);
+  render(<OpportunityForm now={NOW} viewerZone="America/Chicago" onSubmit={onSubmit} />);
   return { user, onSubmit };
 }
 
@@ -90,6 +102,23 @@ describe('OpportunityForm: choosing a type', () => {
     // The note is linked to the pay fields.
     expect(field('Amount')).toHaveAccessibleDescription('Replacements are always paid');
     expect(screen.getByRole('combobox', { name: 'How it’s paid' })).toHaveAccessibleDescription('Replacements are always paid');
+  });
+
+  it('asks for the time zone, starting at the viewer’s, with common zones first (specs/product.md §16)', async () => {
+    const { user } = setup();
+    await chooseType(user, /^Gig/);
+    const zone = screen.getByRole('combobox', { name: 'Time zone' });
+    expect(zone).toHaveValue('America/Chicago');
+    expect(zone).toHaveAccessibleDescription('Where it happens. Everyone sees the times in their own zone.');
+    const groups = within(zone).getAllByRole('group');
+    expect(groups.map((group) => group.getAttribute('label'))).toEqual(['Common time zones', 'All time zones']);
+    const [common] = groups;
+    if (!common) throw new Error('no option groups');
+    expect(within(common).getAllByRole('option')[0]).toHaveTextContent('America/Chicago');
+    // The earliest date offered is today where it happens: Jan 1 in Chicago, already Jan 2 in Tokyo.
+    expect(screen.getByLabelText('Date')).toHaveAttribute('min', '2027-01-01');
+    await user.selectOptions(zone, 'Asia/Tokyo');
+    expect(screen.getByLabelText('Date')).toHaveAttribute('min', '2027-01-02');
   });
 
   it('keeps values from fields that were removed, so switching back restores them', async () => {
@@ -201,6 +230,7 @@ describe('OpportunityForm: publishing', () => {
       description: 'Two sets of soul covers, charts provided.',
       eventDate: '2027-01-15',
       startTime: '20:00',
+      timeZone: 'America/Chicago',
       location: 'The Corner Bar, Austin',
       musiciansNeeded: 1,
       roles: ['drums', 'percussion'],

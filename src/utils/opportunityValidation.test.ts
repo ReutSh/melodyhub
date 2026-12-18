@@ -3,7 +3,7 @@ import type { OpportunityInput } from '../types';
 import { EMPTY_DRAFT, parseOpportunityDraft, parseTags, validateOpportunityInput } from './opportunityValidation';
 import type { OpportunityDraft } from './opportunityValidation';
 
-const TODAY = '2027-01-01';
+const TODAY = new Date('2027-01-01T18:00:00.000Z');
 
 const base: OpportunityDraft = {
   ...EMPTY_DRAFT,
@@ -11,6 +11,7 @@ const base: OpportunityDraft = {
   description: 'Two sets of soul covers in a small bar, charts provided.',
   eventDate: '2027-01-15',
   startTime: '20:00',
+  timeZone: 'America/Chicago',
   location: 'The Corner Bar, Austin',
   musiciansNeeded: '1',
   contactMethod: 'message',
@@ -125,6 +126,8 @@ describe('parseOpportunityDraft: conditional fields', () => {
     expect(errorsOf({ ...drafts.collaboration, startTime: '18:00' }).startTime).toBe('Add a date for this time, or clear the time.');
     expect(errorsOf({ ...drafts.collaboration, endTime: '18:00' }).endTime).toBe('Add a start time first.');
     expect(errorsOf({ ...drafts.collaboration, eventDate: '2027-02-01', startTime: '18:00' })).toEqual({});
+    // A date needs a start time: times are stored as instants.
+    expect(errorsOf({ ...drafts.collaboration, eventDate: '2027-02-01' }).startTime).toBe('Choose a start time.');
   });
 
   it('contact details depend on the method', () => {
@@ -155,7 +158,9 @@ describe('validation rules', () => {
     expect(field({ ...drafts.gig, eventDate: '' }, 'eventDate')).toBe('Choose a date.');
     expect(field({ ...drafts.gig, eventDate: '2027-02-30' }, 'eventDate')).toBe('Enter a real date.');
     expect(field({ ...drafts.gig, eventDate: '2026-12-31' }, 'eventDate')).toBe('Choose today or a later date.');
-    expect(field({ ...drafts.gig, eventDate: TODAY }, 'eventDate')).toBeUndefined();
+    expect(field({ ...drafts.gig, eventDate: '2027-01-01' }, 'eventDate')).toBeUndefined();
+    expect(field({ ...drafts.gig, timeZone: '' }, 'timeZone')).toBe('Choose a time zone.');
+    expect(field({ ...drafts.gig, timeZone: 'Mars/Olympus' }, 'timeZone')).toBe('Choose a time zone.');
   });
 
   it('times: valid HH:mm, required where needed, end after start', () => {

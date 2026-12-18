@@ -4,6 +4,8 @@ import { defineConfig } from '@playwright/test';
 const PORT = 4174;
 /** A second build where every save fails (VITE_SIMULATE_FAILURE_RATE=1), for rollback tests. */
 export const FAILING_PORT = 4175;
+/** A third build with the demo tools (VITE_DEMO_TOOLS=true), for the user switcher and reset. */
+export const DEMO_PORT = 4176;
 
 /**
  * Browser tests (npm run test:e2e) against the production build.
@@ -33,6 +35,13 @@ export default defineConfig({
       command: `npx vite build --outDir dist-failing && npx vite preview --outDir dist-failing --port ${String(FAILING_PORT)} --strictPort --bypass-lock`,
       url: `http://localhost:${String(FAILING_PORT)}/feed`,
       env: { VITE_SIMULATE_FAILURE_RATE: '1' },
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      command: `npx vite build --outDir dist-demo && npx vite preview --outDir dist-demo --port ${String(DEMO_PORT)} --strictPort --bypass-lock`,
+      url: `http://localhost:${String(DEMO_PORT)}/feed`,
+      env: { VITE_DEMO_TOOLS: 'true' },
       reuseExistingServer: false,
       timeout: 180_000,
     },
