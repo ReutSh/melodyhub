@@ -3,6 +3,7 @@ import ical, { ICalEventStatus } from 'ical-generator';
 import type { CalendarItem, CalendarLabel, Opportunity } from '../types';
 import type { ExportOptions } from './calendar';
 import { vtimezone } from './icsZones';
+import { getCurrentUserId } from './session';
 import { store } from './store';
 
 // The .ics writer (product §14.1). calendar.ts loads it only when someone exports, so
@@ -24,6 +25,19 @@ function icsStatus(opportunity: Opportunity, label: CalendarLabel | undefined): 
 }
 
 /**
+ * Seconds from publishing to the last change, to the opportunity or to my response (which can move
+ * it from TENTATIVE to CONFIRMED), so it grows with every change and apps replace their copy.
+ */
+function sequenceOf(opportunity: Opportunity): number {
+  const me = getCurrentUserId();
+  const changes = store.participations
+    .filter((p) => p.opportunityId === opportunity.id && p.userId === me)
+    .map((p) => Date.parse(p.updatedAt));
+  const last = Math.max(Date.parse(opportunity.updatedAt), ...changes);
+  return Math.max(0, Math.round((last - Date.parse(opportunity.createdAt)) / 1000));
+}
+
+/**
  * Builds the file: one VEVENT per dated item, each with a stable UID, a SEQUENCE that grows with
  * every change, its STATUS, and times in the opportunity's own zone (TZID) with a VTIMEZONE for each.
  */
@@ -33,6 +47,7 @@ export function buildIcs(items: CalendarItem[], name: string, { baseUrl, now = n
   const origin = baseUrl.replace(/\/+$/, '');
   for (const item of items) {
     if (item.startsAt === null) continue; // "to be announced": nothing to put in a calendar yet
+    if (item.label === 'declined') continue; // not selected: it isn't happening for me
     const opportunity = store.opportunities.find((o) => o.id === item.opportunityId);
     if (!opportunity) continue;
     // Times are written in the zone where it happens; TZDate gives ical-generator that zone's clock.
@@ -42,8 +57,7 @@ export function buildIcs(items: CalendarItem[], name: string, { baseUrl, now = n
     const cancelled = opportunity.status === 'cancelled';
     calendar.createEvent({
       id: `${item.id}@melodyhub`,
-      // Seconds since it was published: grows with every edit, so apps replace their copy.
-      sequence: Math.max(0, Math.round((Date.parse(opportunity.updatedAt) - Date.parse(opportunity.createdAt)) / 1000)),
+      sequence: sequenceOf(opportunity),
       stamp: now,
       ...(zone
         ? { start: new TZDate(item.startsAt, zone), ...(item.endsAt ? { end: new TZDate(item.endsAt, zone) } : {}), timezone: zone }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { BackLabelProvider } from '../../components/BackLabelProvider';
 import buttons from '../../components/Button/Button.module.css';
@@ -11,11 +11,10 @@ import { useCalendarLocation } from '../../hooks/useCalendarLocation';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { exportIcs, getMyCalendarItems, removeFromMyCalendar } from '../../services';
 import type { CalendarItem, CalendarLabel, CalendarPeriod } from '../../types';
-import { CALENDAR_LABELS, isCalendarLabel } from '../../utils/calendarItems';
+import { CALENDAR_LABELS, isCalendarLabel, itemDay } from '../../utils/calendarItems';
 import { downloadFile } from '../../utils/download';
 import styles from './MyCalendarPage.module.css';
 
-const EMPTY = 'Nothing here yet. Save or join an opportunity to see it here.';
 
 /**
  * /me/calendar, My Calendar (product §14): only what I applied to, registered or RSVPed for, or
@@ -40,6 +39,20 @@ export function MyCalendarPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
+  // After Remove, focus goes to that day's heading, or the list's heading if the day is now empty.
+  const focusDay = useRef<string>(undefined);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusDay.current === undefined) return;
+    const day = focusDay.current;
+    focusDay.current = undefined;
+    const page = pageRef.current;
+    const target =
+      page?.querySelector<HTMLElement>(`[data-heading="${day}"]`) ??
+      page?.querySelector<HTMLElement>('[data-heading="period"]') ??
+      page?.querySelector<HTMLElement>('h1');
+    target?.focus();
+  }, [removed]);
 
   if (result.status === 'error') throw result.error;
 
@@ -70,6 +83,7 @@ export function MyCalendarPage() {
   const remove = (item: CalendarItem) => {
     setError('');
     setRemoved((current) => new Set(current).add(item.opportunityId));
+    focusDay.current = itemDay(item, timeZone) ?? 'tba';
     setMessage(`Removed ${item.title} from My Calendar`);
     removeFromMyCalendar(item.opportunityId).catch(() => {
       setRemoved((current) => {
@@ -88,10 +102,10 @@ export function MyCalendarPage() {
   return (
     <BackLabelProvider label="My Calendar">
       {/* Not a section: the calendar inside is the "My Calendar" region. */}
-      <div className={styles.page}>
+      <div ref={pageRef} className={styles.page}>
         <header className={styles.header}>
           <div>
-            <h1>My Calendar</h1>
+            <h1 tabIndex={-1}>My Calendar</h1>
             <p className={styles.subtitle}>What you applied to, registered or RSVPed for, and what you saved.</p>
           </div>
           <div className={styles.headerActions}>
@@ -174,11 +188,17 @@ export function MyCalendarPage() {
                 </button>
               ) : null
             }
-            emptyMessage={labels.length > 0 ? 'Nothing with these labels here.' : period === 'past' && view === 'agenda' ? 'Nothing in the past yet.' : EMPTY}
+            emptyMessage={emptyMessage(labels.length > 0, view === 'agenda' ? period : undefined)}
             label="My Calendar"
           />
         )}
       </div>
     </BackLabelProvider>
   );
+}
+
+function emptyMessage(filtered: boolean, period: CalendarPeriod | undefined): string {
+  if (period === 'past') return filtered ? 'Nothing in the past with these labels.' : 'Nothing in the past yet.';
+  if (period === 'upcoming') return filtered ? 'Nothing coming up with these labels.' : 'Nothing coming up. Save or join an opportunity to see it here.';
+  return filtered ? 'Nothing with these labels on these dates.' : 'Nothing on these dates.';
 }

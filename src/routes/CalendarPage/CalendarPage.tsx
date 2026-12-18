@@ -125,7 +125,10 @@ export function CalendarPage() {
         {shown === undefined ? (
           <Skeleton variant="post" count={2} label="Loading the calendar…" />
         ) : (
-          <div aria-busy={items.status === 'loading' ? 'true' : undefined}>
+          <div className={styles.results} aria-busy={items.status === 'loading' ? 'true' : undefined}>
+            <p className="visually-hidden" role="status">
+              {items.status === 'loading' ? 'Loading…' : ''}
+            </p>
             <Calendar
               items={shown}
               view={view}
@@ -138,7 +141,9 @@ export function CalendarPage() {
               onDateChange={(next) => {
                 update({ date: next === today ? undefined : next });
               }}
-              emptyMessage={chips.length > 0 ? 'Nothing matches these filters on these dates.' : 'Nothing on these dates.'}
+              emptyMessage={
+                items.status === 'loading' ? '' : chips.length > 0 ? 'Nothing matches these filters on these dates.' : 'Nothing on these dates.'
+              }
               label="Opportunities calendar"
             />
           </div>

@@ -176,4 +176,19 @@ describe('exportIcs (product §14.1)', () => {
     expect(vtimezone('America/New_York')).toMatch(/^BEGIN:VTIMEZONE[\s\S]*TZID:America\/New_York[\s\S]*END:VTIMEZONE\s*$/);
     expect(vtimezone('America/Buenos_Aires')).toBeNull();
   });
+
+  it('leaves out what I wasn’t selected for, and bumps SEQUENCE when my response changes', async () => {
+    const mine = await exportIcs('mine', EXPORT);
+    expect(mine.content).not.toContain('UID:o18@melodyhub'); // declined
+    // SEQUENCE follows UID in each event.
+    const sequence = (content: string) => Number(/UID:o15@melodyhub\r\nSEQUENCE:(\d+)/.exec(content)?.[1]);
+    const before = sequence((await exportIcs({ opportunityId: 'o15' }, EXPORT)).content);
+    const waiting = store.participations.find((p) => p.opportunityId === 'o15' && p.userId === 'u1');
+    if (!waiting) throw new Error('no o15 participation');
+    waiting.status = 'confirmed';
+    waiting.updatedAt = new Date(Date.parse(waiting.updatedAt) + 60_000).toISOString();
+    const after = (await exportIcs({ opportunityId: 'o15' }, EXPORT)).content;
+    expect(after).toContain('STATUS:CONFIRMED');
+    expect(sequence(after)).toBeGreaterThan(before);
+  });
 });

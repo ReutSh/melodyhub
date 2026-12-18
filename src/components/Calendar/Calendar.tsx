@@ -41,6 +41,7 @@ export interface CalendarProps {
   onPeriodChange?: (period: CalendarPeriod) => void;
   /** Shown after an item in the week and agenda views, e.g. "Add to calendar". */
   renderItemActions?: (item: CalendarItem) => ReactNode;
+  /** Shown when nothing is listed; empty for none (while the next period loads, say). */
   emptyMessage: string;
   /** The accessible name, e.g. "Opportunities calendar". */
   label: string;
@@ -139,7 +140,11 @@ export function Calendar(props: CalendarProps) {
       </div>
 
       {/* The list has no period title; its day headings still need a level above them. */}
-      {listing && <h2 className="visually-hidden">{period === 'past' ? 'Past' : 'Upcoming'}</h2>}
+      {listing && (
+        <h2 className="visually-hidden" data-heading="period" tabIndex={-1}>
+          {period === 'past' ? 'Past' : 'Upcoming'}
+        </h2>
+      )}
       {view === 'agenda' && period !== undefined && onPeriodChange && (
         <div className={styles.periods} role="group" aria-label="Show">
           {(['upcoming', 'past'] as const).map((value) => (
@@ -172,7 +177,9 @@ export function Calendar(props: CalendarProps) {
           }}
         />
       )}
-      {visible.length === 0 && <p className={styles.empty}>{emptyMessage}</p>}
+      {emptyMessage && (listing ? groupByDay(visible, timeZone, today, period).length === 0 : visible.length === 0) && (
+        <p className={styles.empty}>{emptyMessage}</p>
+      )}
     </section>
   );
 }
@@ -338,7 +345,6 @@ function MonthGrid({ items, date, today, timeZone, titleId, onDateChange, onShow
                   data-day={day}
                   tabIndex={isFocused ? 0 : -1}
                   aria-current={day === today ? 'date' : undefined}
-                  aria-selected={isFocused}
                   className={cx(styles.cell, !sameMonth(day, date) && styles.outside, day === today && styles.today)}
                   onFocus={(event) => {
                     if (event.target === event.currentTarget && !isFocused) setFocused(day);
@@ -422,9 +428,11 @@ function AgendaView({ items, timeZone, today, period, renderItemActions, revealD
 
   useEffect(() => {
     if (!revealDay) return;
-    listRef.current?.querySelector<HTMLElement>(`[data-heading="${revealDay}"]`)?.focus();
+    const heading = listRef.current?.querySelector<HTMLElement>(`[data-heading="${revealDay}"]`);
+    if (!heading) return; // not listed yet: try again when it is
+    heading.focus();
     onRevealed();
-  }, [revealDay, onRevealed]);
+  }, [revealDay, onRevealed, groups.length]);
 
   return (
     <div ref={listRef} className={styles.agenda}>

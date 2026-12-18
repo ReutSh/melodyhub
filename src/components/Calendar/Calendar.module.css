@@ -124,7 +124,7 @@
 }
 
 .cell {
-  height: 4.5rem;
+  height: 5.5rem;
   padding: var(--space-1);
   overflow: hidden;
   vertical-align: top;
@@ -181,7 +181,12 @@
   list-style: none;
 }
 
+/* The dense grid's controls are at least 24px (WCAG 2.5.8), not the usual 44px. */
 .compactItem {
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
   padding: 2px;
 }
 
@@ -196,6 +201,7 @@
 }
 
 .more {
+  min-width: 1.5rem;
   min-height: 1.5rem;
   padding: 0 var(--space-1);
   font: inherit;

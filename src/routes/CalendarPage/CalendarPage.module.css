@@ -78,3 +78,9 @@
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
+
+/* The last period stays while the next one loads, dimmed. */
+.results[aria-busy='true'] {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}

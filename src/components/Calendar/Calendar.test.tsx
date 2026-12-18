@@ -174,6 +174,14 @@ describe('Calendar: week and agenda', () => {
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Mon, Jan 11', 'Sat, Dec 19, 2026']);
   });
 
+  it('Upcoming or Past with nothing in it shows the empty message', async () => {
+    const { user } = setup({ initialView: 'agenda', initialPeriod: 'upcoming', items: ITEMS.filter((i) => i.id !== 'o22' && i.id !== 'o12-deadline') });
+    expect(screen.queryByText('Nothing on these dates.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Past' }));
+    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0);
+    expect(screen.getByText('Nothing on these dates.')).toBeInTheDocument();
+  });
+
   it('shows the empty message when the period has nothing', async () => {
     const { user } = setup({ items: [] });
     expect(screen.getByText('Nothing on these dates.')).toBeInTheDocument();

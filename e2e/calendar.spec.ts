@@ -258,6 +258,22 @@ test.describe('notices, layout and accessibility', () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  test('Remove from My Calendar: the item goes, focus moves to its day, and it stays removed', async ({ page }) => {
+    await page.goto('/me/calendar');
+    await waitForScreen(page);
+    const rooftop = page.getByRole('button', { name: /^Remove Rooftop .* from My Calendar$/ });
+    const name = (await rooftop.getAttribute('aria-label')) ?? '';
+    const title = name.replace(/^Remove | from My Calendar$/g, '');
+    await rooftop.click();
+    await expect(page.getByRole('status').filter({ hasText: `Removed ${title} from My Calendar` })).toBeVisible();
+    await expect(item(page, title, 'My Calendar')).toHaveCount(0);
+    await expect(page.locator(':focus')).toHaveAttribute('data-heading', /.+/);
+    await page.waitForTimeout(800); // the write lands after the simulated latency
+    await page.reload();
+    await waitForScreen(page);
+    await expect(item(page, title, 'My Calendar')).toHaveCount(0);
+  });
+
   test('the general calendar: a postponed "to be announced" item is listed last in the agenda', async ({ page }) => {
     await page.goto('/opportunities/calendar?type=jam');
     await waitForScreen(page);

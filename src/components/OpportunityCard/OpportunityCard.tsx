@@ -52,7 +52,7 @@ export interface OpportunityCardProps {
    * the reason to show, e.g. "Marisol Vega isn't accepting new messages".
    */
   onMessageAuthor?: () => Promise<void>;
-  /** Full variant: downloads this opportunity as an .ics file. Shown when it has a date. */
+  /** Full variant: downloads this opportunity as an .ics file. Shown when it has a date or a deadline. */
   onAddToCalendar?: () => Promise<void>;
 }
 
@@ -379,7 +379,7 @@ export function OpportunityCard({ opportunity, variant, actions, headingRef, now
           <div className={styles.actions}>
             {action}
             {!own && <SaveButton saved={opportunity.savedByMe} label={opportunity.title} onChange={(saved) => actions.setSaved(opportunity.id, saved)} />}
-            {!compact && onAddToCalendar && scheduledStart(opportunity) && <AddToCalendar title={opportunity.title} onAdd={onAddToCalendar} />}
+            {!compact && onAddToCalendar && (scheduledStart(opportunity) ?? opportunity.deadline) && <AddToCalendar title={opportunity.title} onAdd={onAddToCalendar} />}
           </div>
         </footer>
 
