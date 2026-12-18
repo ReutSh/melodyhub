@@ -24,4 +24,17 @@ describe('NavBar', () => {
     expect(router.state.location.pathname).toBe('/opportunities/new');
     expect(router.state.location.state).toEqual(createState);
   });
+
+  it('has a Calendar tab; on the calendar it, not Opportunities, is the current page', () => {
+    renderWithRouter(<NavBar currentUserId="u1" />, { path: '/opportunities/calendar' });
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
+    // Phones show "Explore"; it's still named Opportunities.
+    expect(screen.getByRole('link', { name: 'Opportunities' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps Opportunities current on the hub and an opportunity', () => {
+    renderWithRouter(<NavBar currentUserId="u1" />, { path: '/opportunities/o11' });
+    expect(screen.getByRole('link', { name: 'Opportunities' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('aria-current');
+  });
 });

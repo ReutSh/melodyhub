@@ -47,7 +47,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   height: var(--tabbar-height);
   padding: 0;
   list-style: none;
@@ -94,6 +94,16 @@
   .link[aria-current='page']:hover {
     color: var(--color-brand);
   }
+}
+
+/* Phones: "Explore" shows, "Opportunities" is for screen readers; from 768px the full word shows. */
+.fullLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .icon {
@@ -162,6 +172,18 @@
 
 /* Tablet and up: the links move into the top bar. */
 @media (min-width: 768px) {
+  .shortLabel {
+    display: none;
+  }
+
+  .fullLabel {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
   .nav {
     position: static;
     margin-inline-start: auto;
