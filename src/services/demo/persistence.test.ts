@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_NOW } from '../../test/demo';
 import { getCurrentUserId, getSessionVersion, resetDemoData, setCurrentUserId, subscribeToSession } from '../session';
 import { getPostById, setPostLiked, setPostShared } from '../posts';
-import { createOpportunity, setOpportunityInterest } from '../opportunities';
+import { createOpportunity, respondToOpportunity, setOpportunitySaved } from '../opportunities';
 import { DEFAULT_USER_ID, isStorageFull, store, switchDemoStorage } from '../store';
 import { DEMO_STORAGE_KEY, memoryStorage, readSnapshot, type DemoStorage } from './persistence';
 import { seedDemoData } from './seed';
@@ -22,7 +22,7 @@ describe('demo persistence', () => {
   it('seeds and saves on the first visit, then loads the same data on the next', () => {
     const storage = memoryStorage();
     expect(reload(storage, MOCK_NOW)).toBe(true);
-    expect(readSnapshot(storage)).toMatchObject({ version: 2, seededAt: MOCK_NOW.toISOString(), currentUserId: DEFAULT_USER_ID });
+    expect(readSnapshot(storage)).toMatchObject({ version: 3, seededAt: MOCK_NOW.toISOString(), currentUserId: DEFAULT_USER_ID });
 
     // A visit a week later keeps the original dates instead of re-seeding.
     const weekLater = new Date(MOCK_NOW.getTime() + 7 * 86_400_000);
@@ -31,18 +31,20 @@ describe('demo persistence', () => {
     expect(store.posts).toEqual(seedDemoData(MOCK_NOW).posts);
   });
 
-  it('keeps likes, shares and opportunity responses across a reload', async () => {
+  it('keeps likes, shares, responses and saves across a reload', async () => {
     const storage = memoryStorage();
     reload(storage, MOCK_NOW);
     // p6 has no like from Lena, p3 no share; o3 has no response from her.
     await setPostLiked('p6', true);
     await setPostShared('p3', true);
-    await setOpportunityInterest('o3', true);
+    await respondToOpportunity('o11', {}, new Date('2026-12-16T09:00:00.000Z'));
+    await setOpportunitySaved('o12', true);
 
     reload(storage);
     expect((await getPostById('p6'))?.likedByCurrentUser).toBe(true);
     expect((await getPostById('p3'))?.sharedByCurrentUser).toBe(true);
-    expect(store.opportunityInterests.some((row) => row.opportunityId === 'o3' && row.userId === DEFAULT_USER_ID)).toBe(true);
+    expect(store.participations.some((row) => row.opportunityId === 'o11' && row.userId === DEFAULT_USER_ID)).toBe(true);
+    expect(store.savedItems.some((row) => row.opportunityId === 'o12' && row.userId === DEFAULT_USER_ID)).toBe(true);
   });
 
   it('re-seeds when the snapshot is unreadable, from another version, or names an unknown user', () => {
@@ -88,7 +90,9 @@ describe('writes during a reset', () => {
         type: 'collaboration',
         title: 'Co-writer for a folk album',
         description: 'Two songs, remote sessions, credits shared.',
-        location: 'Remote',
+        format: 'online',
+        location: '',
+        waitlistEnabled: false,
         musiciansNeeded: 1,
         roles: ['songwriting'],
         genres: ['folk'],

@@ -1,6 +1,6 @@
 import type { FeedItem } from '../types';
 import { delay } from './delay';
-import { listOpportunities } from './opportunities';
+import { allOpportunityDetails } from './opportunities';
 import { listFeedPosts } from './posts';
 
 const createdAt = (item: FeedItem): number => Date.parse(item.kind === 'post' ? item.post.createdAt : item.opportunity.createdAt);
@@ -10,7 +10,7 @@ export async function getFeed(): Promise<FeedItem[]> {
   await delay();
   const items: FeedItem[] = [
     ...listFeedPosts().map((post) => ({ kind: 'post' as const, post })),
-    ...listOpportunities().map((opportunity) => ({ kind: 'opportunity' as const, opportunity })),
+    ...allOpportunityDetails().map((opportunity) => ({ kind: 'opportunity' as const, opportunity })),
   ];
   return items.sort((a, b) => createdAt(b) - createdAt(a));
 }

@@ -5,7 +5,7 @@ import { DEMO_DATA_KEYS, type DemoData } from './seed';
  * an older snapshot then re-seeds. 2: messaging, calls, blocks and reports.
  */
 export const DEMO_STORAGE_KEY = 'melodyhub:demo:v1';
-export const DEMO_DATA_VERSION = 2;
+export const DEMO_DATA_VERSION = 3;
 
 export interface DemoSnapshot {
   version: typeof DEMO_DATA_VERSION;

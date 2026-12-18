@@ -1,5 +1,24 @@
 export { getFeed } from './feed';
-export { createOpportunity, getOpportunities, getOpportunityById, setOpportunityInterest } from './opportunities';
+export {
+  countPeopleToNotify,
+  createOpportunity,
+  getOpportunities,
+  getOpportunityById,
+  getParticipants,
+  listGenres,
+  listOpportunities,
+  MESSAGE_MAX,
+  opportunityActions,
+  OpportunityRuleError,
+  OrganizerOnlyError,
+  respondToOpportunity,
+  setOpportunitySaved,
+  setOpportunityStatus,
+  setParticipationStatus,
+  updateOpportunity,
+  withdrawFromOpportunity,
+} from './opportunities';
+export { nextOpportunityState } from './opportunityRules';
 export {
   FEED_COMMENT_PREVIEW,
   getPostById,

@@ -7,18 +7,19 @@ import { utcToZonedParts } from '../utils/time';
  */
 export const MOCK_NOW = new Date('2026-12-16T09:00:00.000Z');
 
-/** A stored opportunity as the form would enter it again: its local date and times in its own zone. */
+/** A stored opportunity as the form would enter it again: its local dates and times in its own zone. */
 export function toInput(opportunity: Opportunity): OpportunityInput {
-  const { startsAt, endsAt, timeZone } = opportunity;
-  const serverFields = new Set(['id', 'authorId', 'createdAt', 'startsAt', 'endsAt', 'timeZone']);
+  const { startsAt, endsAt, timeZone, deadline } = opportunity;
+  const serverFields = new Set(['id', 'authorId', 'createdAt', 'updatedAt', 'startsAt', 'endsAt', 'timeZone', 'deadline', 'status', 'statusSource', 'statusNote']);
   const fields = Object.fromEntries(Object.entries(opportunity).filter(([key]) => !serverFields.has(key)));
-  if (!startsAt || !timeZone) return fields as unknown as OpportunityInput;
-  const start = utcToZonedParts(startsAt, timeZone);
+  const zone = timeZone ?? 'UTC';
+  const start = startsAt ? utcToZonedParts(startsAt, zone) : undefined;
+  const due = deadline ? utcToZonedParts(deadline, zone) : undefined;
   return {
     ...fields,
-    eventDate: start.date,
-    startTime: start.time,
-    ...(endsAt ? { endTime: utcToZonedParts(endsAt, timeZone).time } : {}),
-    timeZone,
+    ...(start ? { eventDate: start.date, startTime: start.time } : {}),
+    ...(start && endsAt ? { endTime: utcToZonedParts(endsAt, zone).time } : {}),
+    ...(timeZone ? { timeZone } : {}),
+    ...(due ? { deadlineDate: due.date, deadlineTime: due.time } : {}),
   } as unknown as OpportunityInput;
 }

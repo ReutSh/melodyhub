@@ -19,7 +19,7 @@ const base: OpportunityDraft = {
 
 const drafts: Record<'gig' | 'collaboration' | 'jam' | 'replacement', OpportunityDraft> = {
   gig: { ...base, type: 'gig', roles: 'drums', paid: 'yes', amount: '150', currency: 'USD', basis: 'per-musician' },
-  collaboration: { ...base, type: 'collaboration', eventDate: '', startTime: '', location: 'Remote', roles: 'vocals', genres: 'soul', paid: 'no' },
+  collaboration: { ...base, type: 'collaboration', eventDate: '', startTime: '', format: 'online', location: '', roles: 'vocals', genres: 'soul', paid: 'no' },
   jam: { ...base, type: 'jam', genres: 'blues', feeAmount: '5', feeCurrency: 'EUR' },
   replacement: {
     ...base,
@@ -89,7 +89,7 @@ describe('parseOpportunityDraft: conditional fields', () => {
     const switched: OpportunityDraft = { ...drafts.gig, type: 'jam', genres: 'funk', replacedRole: 'left over', originalGigDetails: 'x' };
     const input = inputOf(switched);
     expect(input).not.toHaveProperty('replacedRole');
-    expect(input.compensation).toEqual({ paid: false }); // a gig's pay isn't carried into a jam
+    expect(input.type === 'jam' && input.compensation).toEqual({ paid: false }); // a gig's pay isn't carried into a jam
   });
 
   it('ignores pay fields left from a gig after switching to a jam, even invalid ones', () => {
@@ -221,9 +221,31 @@ describe('validation rules', () => {
     expect(field({ ...drafts.gig, roles: Array.from({ length: 21 }, (_, i) => `r${String(i)}`).join(',') }, 'roles')).toBe('List up to 20 instruments or roles.');
   });
 
-  it('location: required, with a hint for collaborations', () => {
+  it('location: required in person or hybrid, not online; a link only online', () => {
     expect(field({ ...drafts.gig, location: ' ' }, 'location')).toBe('Add a location.');
-    expect(field({ ...drafts.collaboration, location: '' }, 'location')).toBe('Add a location, or write “Remote”.');
+    expect(field({ ...drafts.gig, format: 'hybrid', location: '' }, 'location')).toBe('Add a location.');
+    expect(field({ ...drafts.collaboration, location: '' }, 'location')).toBeUndefined();
+    expect(field({ ...drafts.collaboration, onlineUrl: 'zoom' }, 'onlineUrl')).toBe('Enter a link that starts with https://');
+    expect(field({ ...drafts.collaboration, onlineUrl: 'https://example.com/room' }, 'onlineUrl')).toBeUndefined();
+  });
+
+  it('deadline: a real day before it starts, at 23:59 unless a time is given', () => {
+    expect(field({ ...drafts.gig, deadlineDate: '2027-01-14' }, 'deadlineDate')).toBeUndefined();
+    expect(field({ ...drafts.gig, deadlineDate: '2027-01-15', deadlineTime: '20:00' }, 'deadlineDate')).toBe('The deadline must be before it starts.');
+    expect(field({ ...drafts.gig, deadlineDate: '2026-12-31' }, 'deadlineDate')).toBe('Choose today or a later date.');
+    expect(field({ ...drafts.gig, deadlineTime: '12:00' }, 'deadlineDate')).toBe('Add a date for the deadline, or clear its time.');
+  });
+
+  it('events: a kind, genres, a capacity or no limit, and an optional price', () => {
+    const event: OpportunityDraft = { ...base, type: 'event', eventKind: 'workshop', genres: 'jazz', capacity: '12', musiciansNeeded: '' };
+    expect(errorsOf(event)).toEqual({});
+    expect(inputOf({ ...event, capacityLimit: 'none', capacity: '' })).toMatchObject({ capacity: null });
+    expect(field({ ...event, capacity: '' }, 'capacity')).toBe('Enter how many people can come, or choose no limit.');
+    expect(field({ ...event, capacity: '0' }, 'capacity')).toBe('Enter a whole number from 1 to 10,000, or choose no limit.');
+    expect(field({ ...event, eventKind: '' }, 'eventKind')).toBe('Choose a show, workshop or open mic.');
+    expect(field({ ...event, genres: '' }, 'genres')).toBe('List at least one genre.');
+    expect(inputOf({ ...event, priceAmount: '15', priceCurrency: 'USD' })).toMatchObject({ price: { amount: 15, currency: 'USD' } });
+    expect(field({ ...event, priceAmount: 'free' }, 'priceAmount')).toBe('Enter the price as a number, like 15.');
   });
 });
 
@@ -242,7 +264,7 @@ describe('validateOpportunityInput (the server-side check)', () => {
   it('rejects a paid jam, and a replacement whose roles aren’t the replaced role', () => {
     const paidJam = { ...inputOf(drafts.jam), compensation: { paid: true, amount: 5, currency: 'USD', basis: 'hourly' } } as unknown as OpportunityInput;
     expect(validateOpportunityInput(paidJam, TODAY).paid).toBe('Jam sessions aren’t paid. Add a participation fee instead, if there is one.');
-    const replacement: OpportunityInput = { ...inputOf(drafts.replacement), roles: ['bass', 'keys'] };
+    const replacement = { ...inputOf(drafts.replacement), roles: ['bass', 'keys'] } as OpportunityInput;
     expect(validateOpportunityInput(replacement, TODAY).roles).toBe('A replacement lists only the role being replaced.');
   });
 

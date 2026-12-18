@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { REPLIES } from '../services/demo/scripts';
 import { seedDemoData } from '../services/demo/seed';
+import { nextOpportunityState } from '../services/opportunityRules';
+import { toInput } from '../test/demo';
+import { isPastOpportunity } from '../utils/opportunity';
+import { validateOpportunityInput } from '../utils/opportunityValidation';
 import { utcToZonedParts } from '../utils/time';
 import { mediaAttachments } from './media';
 
 const NOW = new Date('2027-01-05T12:00:00.000Z');
-const { users, posts, comments, likes, shares, opportunities, opportunityInterests, connections, conversations, messages, calls } =
+const { users, posts, comments, likes, shares, opportunities, participations, savedItems, connections, conversations, messages, calls } =
   seedDemoData(NOW);
 
 // Quantity and consistency requirements from specs/stage-1.md §6.
@@ -142,14 +146,18 @@ describe('relative mock dates', () => {
   const LATER = new Date('2027-04-20T08:30:00.000Z');
   const later = seedDemoData(LATER);
   const shift = LATER.getTime() - NOW.getTime();
-  const pastRows = { users, posts, comments, likes, shares, opportunities, opportunityInterests, connections, conversations, messages, calls };
+  const pastRows = { users, posts, comments, likes, shares, opportunities, participations, savedItems, connections, conversations, messages, calls };
 
-  it('puts everything that already happened before now, and every event after it', () => {
+  it('puts everything that already happened before now, and dates from 3 weeks ago to 2 months ahead', () => {
     for (const [name, rows] of Object.entries(pastRows)) {
       for (const row of rows) expect(Date.parse(row.createdAt), `${name} ${row.id}`).toBeLessThanOrEqual(NOW.getTime());
     }
+    const DAY = 86_400_000;
     for (const opportunity of opportunities) {
-      if (opportunity.startsAt) expect(Date.parse(opportunity.startsAt), opportunity.id).toBeGreaterThan(NOW.getTime());
+      if (!opportunity.startsAt) continue;
+      const days = (Date.parse(opportunity.startsAt) - NOW.getTime()) / DAY;
+      expect(days, opportunity.id).toBeGreaterThan(-22);
+      expect(days, opportunity.id).toBeLessThan(62);
     }
   });
 
@@ -261,5 +269,120 @@ describe('mock messaging', () => {
     expect(connected('u1', 'u6')).toBe(false);
     expect(users.some((u) => u.whoCanMessage === 'connections')).toBe(true);
     expect(users.some((u) => u.whoCanMessage === 'nobody')).toBe(true);
+  });
+});
+
+// specs/stage-1.md §14.8: the opportunities, participations and saved items the scenarios rely on.
+describe('mock opportunities', () => {
+  const byId = new Map(opportunities.map((o) => [o.id, o]));
+  const lena = (id: string) => participations.find((p) => p.opportunityId === id && p.userId === 'u1');
+  const count = (test: (o: (typeof opportunities)[number]) => boolean) => opportunities.filter(test).length;
+  const past = (o: (typeof opportunities)[number]) => isPastOpportunity(o, { now: NOW, viewerZone: 'UTC' });
+
+  it('meets every count', () => {
+    expect(opportunities.length).toBeGreaterThanOrEqual(20);
+    for (const kind of ['show', 'workshop', 'open_mic']) {
+      expect(count((o) => o.type === 'event' && o.eventKind === kind), kind).toBeGreaterThanOrEqual(2);
+    }
+    for (const type of ['gig', 'collaboration', 'jam', 'replacement']) expect(count((o) => o.type === type), type).toBeGreaterThanOrEqual(2);
+    expect(count((o) => o.authorId === 'u11')).toBeGreaterThanOrEqual(6);
+    expect(count((o) => o.format === 'online')).toBeGreaterThanOrEqual(3);
+    expect(count((o) => o.deadline !== undefined)).toBeGreaterThanOrEqual(5);
+    expect(count((o) => o.deadline !== undefined && Date.parse(o.deadline) - NOW.getTime() < 48 * 3_600_000 && Date.parse(o.deadline) > NOW.getTime())).toBeGreaterThanOrEqual(1);
+    expect(count((o) => o.status === 'full')).toBeGreaterThanOrEqual(2);
+    expect(count((o) => o.status === 'waitlist')).toBeGreaterThanOrEqual(2);
+    expect(count((o) => o.status === 'postponed' && !o.statusNote?.dateTba)).toBeGreaterThanOrEqual(1);
+    expect(count((o) => o.status === 'postponed' && o.statusNote?.dateTba === true)).toBeGreaterThanOrEqual(1);
+    expect(count((o) => o.status === 'cancelled')).toBeGreaterThanOrEqual(2);
+    expect(count(past)).toBeGreaterThanOrEqual(3);
+    expect(count((o) => o.timeZone === 'Europe/Berlin' || o.timeZone === 'America/Los_Angeles')).toBeGreaterThanOrEqual(2);
+    expect(count((o) => o.title.length > 80 && o.description.length > 500)).toBeGreaterThanOrEqual(1);
+    expect(participations.length).toBeGreaterThanOrEqual(25);
+    expect(savedItems.filter((s) => s.userId === 'u1').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('has the scenario’s named items', () => {
+    const showcase = opportunities.find((o) => o.title === 'Late-night jazz showcase');
+    expect(showcase).toMatchObject({ type: 'event', eventKind: 'show', authorId: 'u11', status: 'open' });
+    const days = (Date.parse(showcase?.startsAt ?? '') - NOW.getTime()) / 86_400_000;
+    expect(days > 0 && days < 14).toBe(true);
+    expect(participations.filter((p) => p.opportunityId === showcase?.id && p.status === 'confirmed')).toHaveLength(1);
+    expect(savedItems.some((s) => s.opportunityId === showcase?.id)).toBe(false);
+    expect(lena(showcase?.id ?? '')).toBeUndefined();
+
+    const workshop = opportunities.find((o) => o.type === 'event' && o.eventKind === 'workshop' && !past(o) && o.status === 'open' && !savedItems.some((s) => s.opportunityId === o.id && s.userId === 'u1'));
+    expect(workshop).toBeDefined();
+    const openMic = opportunities.find((o) => o.type === 'event' && o.eventKind === 'open_mic' && lena(o.id)?.status === 'confirmed');
+    expect(openMic).toBeDefined();
+    expect(savedItems.some((s) => s.opportunityId === openMic?.id && s.userId === 'u1')).toBe(false);
+  });
+
+  it('gives Lena each kind of participation, and saves one she joined', () => {
+    const mine = participations.filter((p) => p.userId === 'u1');
+    const has = (kind: string, status: string) => mine.some((p) => p.kind === kind && p.status === status);
+    expect(has('registration', 'confirmed')).toBe(true);
+    expect(has('rsvp', 'confirmed')).toBe(true);
+    expect(has('application', 'pending')).toBe(true);
+    expect(has('registration', 'waitlisted')).toBe(true);
+    expect(has('application', 'declined')).toBe(true);
+    expect(mine.some((p) => p.kind === 'rsvp' && byId.get(p.opportunityId)?.status === 'cancelled')).toBe(true);
+    expect(savedItems.some((s) => s.userId === 'u1' && mine.some((p) => p.opportunityId === s.opportunityId))).toBe(true);
+  });
+
+  it('gives Marisol 5 pending applicants and an event one spot from full', () => {
+    const hers = new Set(opportunities.filter((o) => o.authorId === 'u11').map((o) => o.id));
+    expect(participations.filter((p) => hers.has(p.opportunityId) && p.kind === 'application' && p.status === 'pending').length).toBeGreaterThanOrEqual(5);
+    const oneLeft = opportunities.some(
+      (o) => hers.has(o.id) && o.type === 'event' && o.capacity !== null && o.capacity - participations.filter((p) => p.opportunityId === o.id && p.status === 'confirmed').length === 1,
+    );
+    expect(oneLeft).toBe(true);
+  });
+
+  it('references only real ids, with one response per person, the right kind, and none to your own', () => {
+    const userIds = new Set(users.map((u) => u.id));
+    const seen = new Set<string>();
+    for (const p of participations) {
+      const o = byId.get(p.opportunityId);
+      expect(o, p.id).toBeDefined();
+      expect(userIds.has(p.userId), p.id).toBe(true);
+      expect(o?.authorId, p.id).not.toBe(p.userId);
+      expect(seen.has(`${p.opportunityId}:${p.userId}`), p.id).toBe(false);
+      seen.add(`${p.opportunityId}:${p.userId}`);
+      const expected = o?.type === 'jam' ? 'registration' : o?.type === 'event' ? (o.eventKind === 'show' ? 'rsvp' : 'registration') : 'application';
+      expect(p.kind, p.id).toBe(expected);
+    }
+    for (const s of savedItems) {
+      expect(byId.has(s.opportunityId), s.id).toBe(true);
+      expect(userIds.has(s.userId), s.id).toBe(true);
+    }
+    for (const o of opportunities) expect(userIds.has(o.authorId), o.id).toBe(true);
+  });
+
+  it('keeps every automatic status in step with the participations', () => {
+    for (const o of opportunities) {
+      if (o.statusSource === 'auto') expect(nextOpportunityState(o, participations), o.id).toEqual({ status: o.status, promotions: [] });
+      else expect(['full', 'waitlist', 'postponed', 'cancelled'], o.id).toContain(o.status);
+    }
+  });
+
+  it('are valid as the form would enter them (upcoming ones), with deadlines before the start', () => {
+    for (const o of opportunities) {
+      if (o.deadline && o.startsAt) expect(o.deadline < o.startsAt, o.id).toBe(true);
+      if (past(o) || (o.deadline && Date.parse(o.deadline) < NOW.getTime())) continue;
+      expect(validateOpportunityInput(toInput(o), NOW), o.id).toEqual({});
+      if (o.format !== 'online') expect(o.location, o.id).not.toBe('');
+    }
+  });
+
+  it('meets the counts and windows for other "now"s too', () => {
+    for (const now of [new Date('2027-03-28T00:30:00.000Z'), new Date('2027-10-31T23:30:00.000Z')]) {
+      const seeded = seedDemoData(now);
+      const soon = seeded.opportunities.filter((o) => o.deadline && Date.parse(o.deadline) > now.getTime() && Date.parse(o.deadline) - now.getTime() < 48 * 3_600_000);
+      expect(soon.length, now.toISOString()).toBeGreaterThanOrEqual(1);
+      expect(seeded.opportunities.filter((o) => isPastOpportunity(o, { now, viewerZone: 'UTC' })).length).toBeGreaterThanOrEqual(3);
+      for (const o of seeded.opportunities) {
+        if (o.statusSource === 'auto') expect(nextOpportunityState(o, seeded.participations).status, o.id).toBe(o.status);
+      }
+    }
   });
 });
