@@ -1,3 +1,4 @@
+export { exportIcs, getCalendarItems, getMyCalendarItems } from './calendar';
 export { getFeed } from './feed';
 export {
   countPeopleToNotify,
@@ -11,6 +12,7 @@ export {
   opportunityActions,
   OpportunityRuleError,
   OrganizerOnlyError,
+  removeFromMyCalendar,
   respondToOpportunity,
   setOpportunitySaved,
   setOpportunityStatus,

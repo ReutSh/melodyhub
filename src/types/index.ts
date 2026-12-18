@@ -1,3 +1,4 @@
+export type { CalendarItem, CalendarLabel, CalendarPeriod, CalendarRange, CalendarView, IcsFile } from './calendar';
 export type { Comment } from './comment';
 export type { Like } from './like';
 export type {
