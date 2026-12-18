@@ -230,14 +230,24 @@ export interface WhenOptions {
 }
 
 
+type Scheduled = Pick<Opportunity, 'startsAt'> & Partial<Pick<Opportunity, 'status' | 'statusNote'>>;
+
+/** When it starts, or undefined when it has no date: undated, or postponed to a date to be announced. */
+export function scheduledStart(opportunity: Scheduled): string | undefined {
+  if (opportunity.status === 'postponed' && opportunity.statusNote?.dateTba) return undefined;
+  return opportunity.startsAt;
+}
+
 /**
  * "Sat, Jan 9 · 8:00–11:00 PM" in the viewer's time zone, with the year when it isn't this year,
- * plus the venue's local time when it's elsewhere (formatWhen), or "Flexible dates" when there's no date.
+ * plus the venue's local time when it's elsewhere (formatWhen), "Date to be announced" while a
+ * postponement has no new date, or "Flexible dates" when there's no date.
  */
 export function formatEventWhen(
-  opportunity: Pick<Opportunity, 'startsAt' | 'endsAt' | 'timeZone' | 'format'>,
+  opportunity: Pick<Opportunity, 'startsAt' | 'endsAt' | 'timeZone' | 'format'> & Partial<Pick<Opportunity, 'status' | 'statusNote'>>,
   { now = new Date(), viewerZone = viewerTimeZone() }: WhenOptions = {},
 ): string {
+  if (opportunity.startsAt && !scheduledStart(opportunity)) return 'Date to be announced';
   if (!opportunity.startsAt) return 'Flexible dates';
   return formatWhen(opportunity.startsAt, opportunity.endsAt, {
     viewerZone,
@@ -248,12 +258,12 @@ export function formatEventWhen(
   });
 }
 
-/** True when the event's date is before today, both in the viewer's zone. Opportunities without a date never pass. */
-export function isPastOpportunity(
-  opportunity: Pick<Opportunity, 'startsAt'>,
-  { now = new Date(), viewerZone = viewerTimeZone() }: WhenOptions = {},
-): boolean {
-  const { startsAt } = opportunity;
+/**
+ * True when the event's date is before today, both in the viewer's zone. Opportunities without a
+ * date, or waiting for a new one, never pass.
+ */
+export function isPastOpportunity(opportunity: Scheduled, { now = new Date(), viewerZone = viewerTimeZone() }: WhenOptions = {}): boolean {
+  const startsAt = scheduledStart(opportunity);
   return startsAt !== undefined && utcToZonedParts(startsAt, viewerZone).date < todayIn(viewerZone, now);
 }
 
@@ -262,4 +272,20 @@ export function formatPlace(opportunity: Pick<Opportunity, 'format' | 'location'
   if (opportunity.format === 'online') return 'Online';
   if (opportunity.format === 'hybrid') return `${opportunity.location} · and online`;
   return opportunity.location;
+}
+
+/**
+ * The status to show after my own change, before the next load: withdrawing my confirmed spot
+ * frees it, so an automatically full one is open again (or stays waitlist when someone will be
+ * promoted into it). Statuses the organizer set don't change.
+ */
+export function statusAfterMyChange(
+  opportunity: Pick<Opportunity, 'status' | 'statusSource'> & { spots: Spots },
+  loaded: ParticipationStatus | undefined,
+  shown: ParticipationStatus | undefined,
+): OpportunityStatus {
+  if (opportunity.statusSource !== 'auto' || loaded !== 'confirmed' || shown === 'confirmed') return opportunity.status;
+  if (opportunity.status === 'full') return 'open';
+  if (opportunity.status === 'waitlist' && opportunity.spots.waitlisted === 0) return 'open';
+  return opportunity.status;
 }

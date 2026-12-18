@@ -227,8 +227,17 @@ function checkTags(errors: OpportunityErrors, field: 'roles' | 'genres', tags: s
   else if (tags.some((tag) => tag.trim().length > LIMITS.tag.max)) errors[field] = `Keep each one to ${String(LIMITS.tag.max)} characters or fewer.`;
 }
 
+/**
+ * When editing, the saved date and deadline (local days where it happens). Unchanged, they may be in
+ * the past: fixing a typo after the deadline shouldn't mean moving it.
+ */
+export interface KeptDates {
+  eventDate?: string;
+  deadlineDate?: string;
+}
+
 /** Validates a complete input, the way the server will. Returns an empty object when it's valid. */
-export function validateOpportunityInput(input: OpportunityInput, now: Date): OpportunityErrors {
+export function validateOpportunityInput(input: OpportunityInput, now: Date, kept: KeptDates = {}): OpportunityErrors {
   const errors: OpportunityErrors = {};
   if (!OPPORTUNITY_TYPES.includes(input.type)) {
     return { type: 'Choose a type of opportunity.' };
@@ -243,7 +252,7 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date): Op
   if (input.eventDate) {
     if (!zone) errors.timeZone = 'Choose a time zone.';
     if (!parseDateParts(input.eventDate)) errors.eventDate = 'Enter a real date.';
-    else if (zone && input.eventDate < todayIn(zone, now)) errors.eventDate = 'Choose today or a later date.';
+    else if (zone && input.eventDate !== kept.eventDate && input.eventDate < todayIn(zone, now)) errors.eventDate = 'Choose today or a later date.';
   } else if (config.dateRequired) {
     errors.eventDate = 'Choose a date.';
   }
@@ -268,7 +277,7 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date): Op
     if (!parseDateParts(input.deadlineDate)) errors.deadlineDate = 'Enter a real date.';
     else if (parseTime(deadlineTime) === undefined) errors.deadlineTime = 'Enter a valid time.';
     else if (!zone) errors.timeZone = 'Choose a time zone.';
-    else if (input.deadlineDate < todayIn(zone, now)) errors.deadlineDate = 'Choose today or a later date.';
+    else if (input.deadlineDate !== kept.deadlineDate && input.deadlineDate < todayIn(zone, now)) errors.deadlineDate = 'Choose today or a later date.';
     else if (input.eventDate && input.startTime && !errors.eventDate && !errors.startTime) {
       const deadline = zonedToUtc(input.deadlineDate, deadlineTime, zone);
       if (deadline >= zonedToUtc(input.eventDate, input.startTime, zone)) errors.deadlineDate = 'The deadline must be before it starts.';
@@ -368,7 +377,7 @@ export type ParseResult = { ok: true; input: OpportunityInput } | { ok: false; e
  * Turns the form's strings into an OpportunityInput, checking everything the form can check.
  * Only the fields of the chosen type are read, so values kept from another type are ignored.
  */
-export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): ParseResult {
+export function parseOpportunityDraft(draft: OpportunityDraft, now: Date, kept: KeptDates = {}): ParseResult {
   if (draft.type === '') return { ok: false, errors: { type: 'Choose a type of opportunity.' } };
   const errors: OpportunityErrors = {};
   const type = draft.type;
@@ -504,7 +513,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
   }
 
   // The shared rules add anything not already reported for that field.
-  const shared = validateOpportunityInput(input, now);
+  const shared = validateOpportunityInput(input, now, kept);
   const all: OpportunityErrors = { ...shared, ...errors };
   return Object.keys(all).length === 0 ? { ok: true, input } : { ok: false, errors: all };
 }

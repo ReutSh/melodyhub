@@ -24,11 +24,12 @@ export function SaveButton({ saved, onChange, label }: SaveButtonProps) {
         type="button"
         className={cx(styles.button, toggle.active && styles.active)}
         aria-pressed={toggle.active}
-        title={`Save ${label}`}
         onClick={toggle.toggle}
       >
         <Icon name="bookmark" filled={toggle.active} />
         {toggle.active ? 'Saved' : 'Save'}
+        {/* Names which one, among many on the hub; the visible word stays first in the name. */}
+        <span className="visually-hidden"> {label}</span>
       </button>
       <span className={styles.message} role="status">
         {toggle.error ?? ''}

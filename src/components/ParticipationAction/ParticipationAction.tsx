@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SyntheticEvent } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import type { OpportunityWithDetails, Participation, ParticipationStatus } from '../../types';
-import { actionLabels, participationKindFor, responseClosedReason } from '../../utils/opportunity';
+import { actionLabels, participationKindFor, responseClosedReason, statusAfterMyChange } from '../../utils/opportunity';
 import buttons from '../Button/Button.module.css';
 import { Dialog } from '../Dialog';
 import { Icon } from '../Icon';
@@ -44,6 +44,8 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
   const [message, setMessage] = useState('');
   const respondRef = useRef<HTMLButtonElement>(null);
   const withdrawRef = useRef<HTMLButtonElement>(null);
+  /** The state text, when no button replaces the one pressed (e.g. it's closed now). */
+  const stateRef = useRef<HTMLParagraphElement>(null);
   const focusNext = useRef<'respond' | 'withdraw' | undefined>(undefined);
 
   useEffect(() => {
@@ -58,8 +60,8 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
 
   // The button that replaces the one pressed takes focus, so it isn't lost.
   useEffect(() => {
-    if (focusNext.current === 'withdraw') withdrawRef.current?.focus();
-    if (focusNext.current === 'respond') respondRef.current?.focus();
+    const target = focusNext.current === 'withdraw' ? withdrawRef.current : focusNext.current === 'respond' ? respondRef.current : null;
+    if (focusNext.current) (target ?? stateRef.current)?.focus();
     focusNext.current = undefined;
   }, [status]);
 
@@ -88,8 +90,10 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
     );
   };
 
+  // Withdrawing my own confirmed spot may have reopened it (before the next load says so).
+  const current = { ...opportunity, status: statusAfterMyChange(opportunity, opportunity.myParticipation?.status, status) };
   const expected: Shown =
-    kind === 'application' ? (opportunity.status === 'waitlist' ? 'waitlisted' : 'pending') : opportunity.status === 'waitlist' ? 'waitlisted' : 'confirmed';
+    kind === 'application' ? (current.status === 'waitlist' ? 'waitlisted' : 'pending') : current.status === 'waitlist' ? 'waitlisted' : 'confirmed';
   const respond = (text?: string) => {
     run(expected, () => onRespond(text), 'withdraw');
   };
@@ -101,10 +105,15 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
     setMessage('');
   };
 
-  const errorLine = (
-    <span className={styles.message} role="status">
-      {error}
-    </span>
+  // One live region, always mounted in the same place, so a rollback's message is announced.
+  const wrap = (content: ReactNode, dialog?: ReactNode) => (
+    <div className={styles.wrapper}>
+      {content}
+      <span className={styles.message} role="status">
+        {error}
+      </span>
+      {dialog}
+    </div>
   );
 
   // Cancelled is final: nothing to respond to or withdraw from (My Calendar offers "Remove").
@@ -118,8 +127,8 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
 
   if (active(status)) {
     const label = status === 'pending' ? labels.byStatus.pending : status === 'waitlisted' ? labels.byStatus.waitlisted : labels.byStatus.confirmed;
-    return (
-      <div className={styles.wrapper}>
+    return wrap(
+      <>
         <span className={styles.state}>
           <Icon name="check" />
           {label}
@@ -135,39 +144,35 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
         >
           {labels.withdraw}
         </button>
-        {errorLine}
-      </div>
+      </>,
     );
   }
 
-  const closed = responseClosedReason(opportunity, now);
+  const closed = responseClosedReason(current, now);
   if (closed) {
-    return (
-      <div className={styles.wrapper}>
-        <p className={styles.state}>{closed}</p>
-        {errorLine}
-      </div>
+    return wrap(
+      <p ref={stateRef} tabIndex={-1} className={styles.state}>
+        {closed}
+      </p>,
     );
   }
 
-  const respondLabel = opportunity.status === 'waitlist' ? 'Join the waitlist' : labels.respond;
-  return (
-    <div className={styles.wrapper}>
-      <button
-        ref={respondRef}
-        type="button"
-        className={styles.respond}
-        aria-disabled={busy ? 'true' : undefined}
-        onClick={() => {
-          if (busy) return;
-          if (kind === 'application') setApplying(true);
-          else respond();
-        }}
-      >
-        {respondLabel}
-      </button>
-      {errorLine}
-      {applying && (
+  const respondLabel = current.status === 'waitlist' ? 'Join the waitlist' : labels.respond;
+  return wrap(
+    <button
+      ref={respondRef}
+      type="button"
+      className={styles.respond}
+      aria-disabled={busy ? 'true' : undefined}
+      onClick={() => {
+        if (busy) return;
+        if (kind === 'application') setApplying(true);
+        else respond();
+      }}
+    >
+      {respondLabel}
+    </button>,
+    applying && (
         <Dialog
           title={`${respondLabel}: ${opportunity.title}`}
           onClose={() => {
@@ -208,7 +213,6 @@ export function ParticipationAction({ opportunity, now, onRespond, onWithdraw, o
             </div>
           </form>
         </Dialog>
-      )}
-    </div>
+    ),
   );
 }

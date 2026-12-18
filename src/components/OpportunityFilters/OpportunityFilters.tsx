@@ -142,25 +142,21 @@ export function OpportunityFilters({ query, genres, onChange }: OpportunityFilte
         <div className={styles.dates}>
           <label className={styles.dateLabel}>
             From
-            <input
-              type="date"
-              className={styles.input}
-              value={query.from ?? ''}
+            <DateField
+              value={query.from}
               max={query.to}
-              onChange={(event) => {
-                onChange({ ...query, from: event.target.value || undefined });
+              onApply={(from) => {
+                onChange({ ...query, from });
               }}
             />
           </label>
           <label className={styles.dateLabel}>
             To
-            <input
-              type="date"
-              className={styles.input}
-              value={query.to ?? ''}
+            <DateField
+              value={query.to}
               min={query.from}
-              onChange={(event) => {
-                onChange({ ...query, to: event.target.value || undefined });
+              onApply={(to) => {
+                onChange({ ...query, to });
               }}
             />
           </label>
@@ -178,5 +174,45 @@ export function OpportunityFilters({ query, genres, onChange }: OpportunityFilte
       </fieldset>
     </div>
     </div>
+  );
+}
+
+interface DateFieldProps {
+  value: string | undefined;
+  min?: string;
+  max?: string;
+  onApply: (value: string | undefined) => void;
+}
+
+/**
+ * A date that applies on leaving the field or Enter, as Location does: typing a year digit by digit
+ * would otherwise add a history entry for each one.
+ */
+function DateField({ value, min, max, onApply }: DateFieldProps) {
+  const [text, setText] = useState(value ?? '');
+  // Follows the query when it changes from outside (Back, a removed chip).
+  const [synced, setSynced] = useState(value);
+  if (synced !== value) {
+    setSynced(value);
+    setText(value ?? '');
+  }
+  const apply = () => {
+    if ((text || undefined) !== value) onApply(text || undefined);
+  };
+  return (
+    <input
+      type="date"
+      className={styles.input}
+      value={text}
+      min={min}
+      max={max}
+      onChange={(event) => {
+        setText(event.target.value);
+      }}
+      onBlur={apply}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') apply();
+      }}
+    />
   );
 }

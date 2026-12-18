@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { OpportunityQuery } from '../../types';
@@ -41,6 +41,17 @@ describe('OpportunityFilters (the hub’s filters)', () => {
     expect(onChange).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
     expect(onChange).toHaveBeenLastCalledWith({ location: 'Berlin' });
+  });
+
+  it('applies a date on leaving the field, once, not on every change', () => {
+    const { onChange } = setup();
+    const from = screen.getByLabelText('From');
+    fireEvent.change(from, { target: { value: '0002-01-01' } });
+    fireEvent.change(from, { target: { value: '2027-01-01' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(from);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith({ from: '2027-01-01' });
   });
 
   it('follows the query when it changes from outside (Back, a removed chip)', () => {

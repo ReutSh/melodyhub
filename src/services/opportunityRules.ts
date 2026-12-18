@@ -14,9 +14,15 @@ export interface NextOpportunityState {
  *   joined. Applications aren't: the organizer chooses who to confirm.
  * - Then the status is full (or waitlist, when the waitlist is on) once confirmed people fill the
  *   spots, and open before that.
+ * - A row the organizer just moved to the waitlist (`keepWaiting`) stays there.
  * Pure: it reads only its arguments.
  */
-export function nextOpportunityState(opportunity: Opportunity, participations: readonly Participation[]): NextOpportunityState {
+export function nextOpportunityState(
+  opportunity: Opportunity,
+  participations: readonly Participation[],
+  /** A row the organizer has just waitlisted: it waits, rather than being promoted straight back. */
+  keepWaiting?: string,
+): NextOpportunityState {
   if (opportunity.statusSource === 'organizer') return { status: opportunity.status, promotions: [] };
   const mine = participations.filter((p) => p.opportunityId === opportunity.id);
   const total = spotsTotal(opportunity);
@@ -26,7 +32,7 @@ export function nextOpportunityState(opportunity: Opportunity, participations: r
   if (participationKindFor(opportunity) !== 'application') {
     const free = total === null ? Number.POSITIVE_INFINITY : Math.max(0, total - confirmed);
     promotions = mine
-      .filter((p) => p.status === 'waitlisted')
+      .filter((p) => p.status === 'waitlisted' && p.id !== keepWaiting)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .slice(0, free);
   }

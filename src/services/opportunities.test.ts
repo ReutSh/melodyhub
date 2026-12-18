@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toInput } from '../test/demo';
 import { opportunitiesOf, postsOf } from '../test/feed';
 import type { OpportunityInput } from '../types';
+import { scheduledStart } from '../utils/opportunity';
 import { OpportunityValidationError } from '../utils/opportunityValidation';
 import * as delayModule from './delay';
 import {
@@ -260,9 +261,12 @@ describe('listOpportunities', () => {
 
   it('sorts soonest first by default, undated last; and by deadline, undated last', async () => {
     const soonest = await listOpportunities({}, NOW);
-    const dated = soonest.filter((o) => o.startsAt).map((o) => o.startsAt ?? '');
+    // A postponement to a date to be announced (o20) counts as undated.
+    const dated = soonest.map((o) => scheduledStart(o)).filter((s) => s !== undefined);
     expect(dated).toEqual([...dated].sort());
-    expect(soonest.at(-1)?.startsAt).toBeUndefined();
+    const last = soonest.at(-1);
+    expect(last && scheduledStart(last)).toBeUndefined();
+    expect(soonest.findIndex((o) => o.id === 'o20')).toBeGreaterThan(soonest.findIndex((o) => o.startsAt && o.status !== 'postponed'));
     const byDeadline = await listOpportunities({ sort: 'deadline' }, NOW);
     expect(byDeadline[0]?.id).toBe('o2');
     expect(byDeadline.at(-1)?.deadline).toBeUndefined();
@@ -431,6 +435,15 @@ describe('the organizer side', () => {
     await expect(setParticipationStatus('pa34', 'confirmed', NOW)).rejects.toThrow('Every spot is filled');
     await setParticipationStatus('pa32', 'declined', NOW);
     expect((await opportunity('o18')).status).toBe('open');
+  });
+
+  it('waitlisting a confirmed registration keeps it waiting, and promotes the next in line', async () => {
+    // o15 (u7's workshop): 3 spots; pa20 (the oldest) confirmed, pa23 (Lena) waitlisted.
+    setCurrentUserId('u7');
+    const moved = await setParticipationStatus('pa20', 'waitlisted', NOW);
+    expect(moved.status).toBe('waitlisted');
+    expect(store.participations.find((p) => p.id === 'pa20')?.status).toBe('waitlisted');
+    expect(store.participations.find((p) => p.id === 'pa23')?.status).toBe('confirmed');
   });
 
   it('counts the people a change notifies: participants and savers, once each', async () => {

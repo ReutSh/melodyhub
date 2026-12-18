@@ -22,6 +22,10 @@
   overflow-wrap: anywhere;
 }
 
+.title:focus {
+  outline: none;
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;

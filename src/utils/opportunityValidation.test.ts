@@ -284,3 +284,15 @@ describe('parseTags', () => {
     expect(parseTags('')).toEqual([]);
   });
 });
+
+describe('editing: kept dates', () => {
+  it('accepts a passed date or deadline when it is the saved one, and refuses a new past one', () => {
+    const now = new Date('2027-03-01T12:00:00Z');
+    const input = { ...inputOf(drafts.gig), eventDate: '2027-03-10', deadlineDate: '2027-02-20' };
+    expect(validateOpportunityInput(input, now).deadlineDate).toBe('Choose today or a later date.');
+    expect(validateOpportunityInput(input, now, { deadlineDate: '2027-02-20' }).deadlineDate).toBeUndefined();
+    expect(validateOpportunityInput({ ...input, deadlineDate: '2027-02-21' }, now, { deadlineDate: '2027-02-20' }).deadlineDate).toBe(
+      'Choose today or a later date.',
+    );
+  });
+});

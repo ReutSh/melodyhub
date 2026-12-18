@@ -242,5 +242,5 @@ export interface OpportunityQuery {
 /** setOpportunityStatus's change. */
 export type StatusChange =
   | { status: 'cancelled'; reason?: string }
-  | { status: 'postponed'; startsAt?: string; endsAt?: string; reason?: string }
+  | { status: 'postponed'; startsAt?: string; endsAt?: string; timeZone?: string; reason?: string }
   | { status: 'open' | 'full' | 'waitlist' };

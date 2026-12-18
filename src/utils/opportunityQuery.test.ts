@@ -34,6 +34,15 @@ describe('the hub query in the URL (product §13.4)', () => {
     expect(chips[2]?.without.format).toBeUndefined();
     expect(clearFilters(query)).toEqual({ q: 'blues', sort: 'newest' });
   });
+
+  it('writes date chips as days, with the year only when it isn’t this year', () => {
+    const year = new Date().getUTCFullYear();
+    const labels = filterChips(parse(`?from=${String(year)}-03-07&to=${String(year + 1)}-01-09`)).map((chip) => chip.label);
+    expect(labels).toEqual([
+      expect.stringMatching(/^From \w{3}, Mar 7$/),
+      expect.stringMatching(new RegExp(`^Until \\w{3}, Jan 9, ${String(year + 1)}$`)),
+    ]);
+  });
 });
 
 describe('sortOpportunities', () => {

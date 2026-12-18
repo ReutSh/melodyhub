@@ -165,14 +165,15 @@ export function OpportunitiesPage() {
             ) : results.data.length === 0 ? (
               <div className={styles.empty}>
                 <EmptyState title="No opportunities match these filters" message="Try fewer filters, or a different search." />
+                {/* Filters first (the search stays, as with "Clear all"); with none left, the search. */}
                 <button
                   type="button"
                   className={buttons.secondary}
                   onClick={() => {
-                    apply(query.sort ? { sort: query.sort } : {});
+                    apply(chips.length > 0 ? clearFilters(query) : { ...query, q: undefined });
                   }}
                 >
-                  Clear filters
+                  {chips.length > 0 ? 'Clear filters' : 'Clear search'}
                 </button>
               </div>
             ) : (

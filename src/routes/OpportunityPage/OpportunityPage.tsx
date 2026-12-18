@@ -15,7 +15,6 @@ import { readFrom } from '../../utils/navigation';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './OpportunityPage.module.css';
 
-/** Router state the create form adds when it opens the new opportunity (specs/stage-1-improvements.md §8.5). */
 /** Router state the create and edit forms add when they open the opportunity: the message to show. */
 function noticeFromState(state: unknown): string | undefined {
   if (typeof state !== 'object' || state === null) return undefined;

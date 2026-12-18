@@ -73,7 +73,7 @@ describe('OpportunityCard', () => {
     expect(within(card).getByText('Apply by Fri, Jan 15 · 1 of 21 spots filled')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Apply' })).toBeInTheDocument();
     // Lena saved this one.
-    expect(within(card).getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(card).getByRole('button', { name: /^Saved/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('compact: the stretched link opens the opportunity and remembers where Back goes', async () => {
@@ -194,6 +194,15 @@ describe('OpportunityCard', () => {
     expect(await screen.findByRole('button', { name: 'Not going' })).toHaveFocus();
   });
 
+  it('unregistering from an automatically full one frees my spot: open again, focus on Register', async () => {
+    const full = { ...(await load('o13')), status: 'full' as const, statusSource: 'auto' as const };
+    const { user } = renderCard(full, { now: MOCK_NOW });
+    expect(within(screen.getByRole('article')).getAllByText('Full')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Unregister' }));
+    expect(await screen.findByRole('button', { name: 'Register' })).toHaveFocus();
+    expect(screen.queryByText('Full')).not.toBeInTheDocument();
+  });
+
   it('a failed response goes back, with the rule’s message', async () => {
     const actions = fakeActions({
       respond: vi.fn(() => Promise.reject(Object.assign(new Error('It’s full'), { name: 'OpportunityRuleError' }))),
@@ -220,9 +229,9 @@ describe('OpportunityCard', () => {
   it('Save toggles through the screen’s function', async () => {
     const actions = fakeActions();
     const { user } = renderCard(await load('o12'), { actions });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: /^Save(?!d)/ }));
     expect(actions.setSaved).toHaveBeenCalledWith('o12', true);
-    expect(screen.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Saved/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('full: the title is the h1, with contact links and the original gig details', async () => {

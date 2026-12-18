@@ -556,7 +556,12 @@ Built on the existing Opportunities code (stage-1-improvements §8), not replaci
 - **Editing locks the type.** A cancelled opportunity can't be edited. Changing the date of one with participants asks first, then saves it as a postponement that shows the old date.
 - **Postponing with a new date** keeps the length, and drops a deadline that would fall after the new start. "Date to be announced" pauses responses.
 - **Cancelling is final.** "N people will be notified" counts active participants and people who saved it, once each, without the organizer.
-- **"Mark as full"** is an organizer status; **Reopen** hands the status back to the spot count.
+- **"Mark as full"** is an organizer status; **Reopen** (offered only then) hands the status back to the spot count. A postponement isn't reopened: postponing again with a date resumes responses.
+- **Waitlisting a confirmed registration or RSVP** keeps that person waiting; the next in line takes the spot.
+- **"Date to be announced"** shows instead of the old date, sorts with the undated ones, and never counts as past.
+- **Editing after the deadline or date has passed:** the saved values may stay as they are; only new ones must be today or later. An undated collaboration postponed to a date takes the zone the date was chosen in.
+- **The hub's date filters** apply on leaving the field or Enter, like Location. The empty state offers "Clear filters" (the search stays, as with "Clear all"), or "Clear search" when only a search is active.
+- **Each Save button is named after its opportunity** for screen readers ("Save Late-night jazz showcase"), with the visible word first.
 - **Save** isn't shown on your own opportunities. Saves and participations are separate: a cancelled one you saved shows its notice.
 - **The feed** shows every opportunity, as before; the hub hides past ones unless "Show past" is on.
 - **Left for branch 4:** the calendar links ("Calendar", "My calendar"), Add to calendar (.ics) and removing an item from My Calendar.

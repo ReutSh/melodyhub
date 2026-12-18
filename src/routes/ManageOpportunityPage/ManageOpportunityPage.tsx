@@ -58,6 +58,8 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
   const [dialog, setDialog] = useState<'postpone' | 'cancel'>();
   // Decisions still being saved: the People section is aria-busy until they're done.
   const [saving, setSaving] = useState(0);
+  const savingRef = useRef(0);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLHeadingElement>(null);
 
   // In parallel. The organizer-only reads fail for anyone else, or for an unknown id: the first read
@@ -124,25 +126,37 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
   const badge = STATUS_BADGES[opportunity.status];
   const applications = participationKindFor(opportunity) === 'application';
 
+  /** Replaces what's shown with the saved truth, unless more decisions are still on their way. */
+  const refresh = () => {
+    reload().then(
+      (next) => {
+        if (savingRef.current === 0 && next && next !== 'forbidden') setState(next);
+      },
+      () => {
+        // The screen keeps what it shows; the next action or visit loads again.
+      },
+    );
+  };
+
   /** Moves a person at once; puts them back with a message if the save fails, then reloads the truth. */
   const decide = (person: ParticipantWithUser, status: Decision) => {
     const previous = person.status;
     setError('');
-    setState({ ...loaded, people: people.map((p) => (p.id === person.id ? { ...p, status } : p)) });
+    setState((current) =>
+      typeof current === 'object' && current !== null
+        ? { ...current, people: current.people.map((p) => (p.id === person.id ? { ...p, status } : p)) }
+        : current,
+    );
     setAnnouncement(`${person.user.name} moved to ${TABS.find((t) => t.value === status)?.label ?? status}`);
     panelRef.current?.focus();
-    setSaving((n) => n + 1);
+    savingRef.current += 1;
+    setSaving(savingRef.current);
     setParticipationStatus(person.id, status)
       .finally(() => {
-        setSaving((n) => n - 1);
+        savingRef.current -= 1;
+        setSaving(savingRef.current);
       })
-      .then(
-      () => {
-        void reload().then((next) => {
-          if (next && next !== 'forbidden') setState(next);
-        });
-      },
-      (reason: unknown) => {
+      .then(refresh, (reason: unknown) => {
         setState((current) =>
           typeof current === 'object' && current !== null
             ? { ...current, people: current.people.map((p) => (p.id === person.id ? { ...p, status: previous } : p)) }
@@ -150,17 +164,20 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
         );
         setAnnouncement('');
         setError(messageOf(reason, `Couldn’t update ${person.user.name}. Please try again.`));
-      },
-    );
+      });
   };
 
+  /** Saves a status change, then reloads (reopening can promote people) and puts focus on the title. */
   const changeStatus = async (change: StatusChange, done: string) => {
     setError('');
     try {
       const opportunityNext = await setOpportunityStatus(opportunityId, change);
-      setState({ ...loaded, opportunity: opportunityNext });
+      setState((current) => (typeof current === 'object' && current !== null ? { ...current, opportunity: opportunityNext } : current));
       setAnnouncement(done);
       setDialog(undefined);
+      // The button that was used may be gone (Cancel removes them all): the title keeps focus on the page.
+      titleRef.current?.focus();
+      refresh();
     } catch (reason) {
       throw new Error(messageOf(reason, 'That didn’t work. Please try again.'), { cause: reason });
     }
@@ -173,6 +190,8 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
   };
 
   const organizerSet = opportunity.statusSource === 'organizer';
+  // Reopen undoes "Mark as full". A postponement stays until the organizer postpones again with a date.
+  const canReopen = organizerSet && (opportunity.status === 'full' || opportunity.status === 'waitlist');
   const decisionButtons = (person: ParticipantWithUser) => {
     const options: { status: Decision; label: string }[] = [];
     if (person.status !== 'confirmed') options.push({ status: 'confirmed', label: person.status === 'waitlisted' ? 'Confirm' : 'Approve' });
@@ -187,7 +206,7 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
         <BackLink />
         <header className={styles.header}>
           <p className={styles.eyebrow}>Manage {noun}</p>
-          <h1 className={styles.title}>{cancelled ? <s>{opportunity.title}</s> : opportunity.title}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className={styles.title}>{cancelled ? <s>{opportunity.title}</s> : opportunity.title}</h1>
           <p className={styles.links}>
             <Link to={`/opportunities/${opportunityId}`} state={fromState}>
               View the {noun}
@@ -294,7 +313,7 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
               Status
             </h2>
             <div className={styles.statusActions}>
-              {organizerSet ? (
+              {canReopen ? (
                 <button
                   type="button"
                   className={buttons.secondary}
@@ -305,6 +324,7 @@ function ManageScreen({ opportunityId }: { opportunityId: string }) {
                   Reopen
                 </button>
               ) : (
+                !organizerSet &&
                 opportunity.status !== 'full' && (
                   <button
                     type="button"
@@ -446,7 +466,7 @@ function PostponeDialog({
     setError('');
     const change: StatusChange = {
       status: 'postponed',
-      ...(mode === 'date' ? { startsAt: zonedToUtc(date, time, zone) } : {}),
+      ...(mode === 'date' ? { startsAt: zonedToUtc(date, time, zone), timeZone: zone } : {}),
       ...(reason.trim() ? { reason: reason.trim() } : {}),
     };
     onConfirm(change).catch((reasonError: unknown) => {

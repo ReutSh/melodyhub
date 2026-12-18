@@ -14,7 +14,8 @@ import type {
 import { participationKindFor, responseClosedReason, spotsTotal } from '../utils/opportunity';
 import { applyOpportunityQuery } from '../utils/opportunityQuery';
 import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
-import { zonedToUtc } from '../utils/time';
+import type { KeptDates } from '../utils/opportunityValidation';
+import { utcToZonedParts, zonedToUtc } from '../utils/time';
 import { delay, simulateWrite } from './delay';
 import { setMembership } from './membership';
 import { nextOpportunityState } from './opportunityRules';
@@ -25,6 +26,8 @@ import { getStoreGeneration, saveStore, store } from './store';
  * Opportunities and events (specs/stage-1.md §14.5, §14.7; product §13). Every rule is enforced here,
  * the way a server would, whatever the screen shows. Writes wait for the "server" first and change
  * the store only once it succeeds, so a failure leaves nothing to undo; the screens are optimistic.
+ * Save is the exception: like Like, it goes through setMembership, which changes the store at once
+ * and puts it back if the write fails.
  */
 
 /** A rule the action breaks, with the message to show ("It’s full"). */
@@ -134,8 +137,8 @@ async function refuse(error: Error): Promise<never> {
 }
 
 /** Applies the automatic rules after a change: promotions, then the status. */
-function applyRules(opportunity: Opportunity, now: Date): void {
-  const { status, promotions } = nextOpportunityState(opportunity, store.participations);
+function applyRules(opportunity: Opportunity, now: Date, keepWaiting?: string): void {
+  const { status, promotions } = nextOpportunityState(opportunity, store.participations, keepWaiting);
   for (const promoted of promotions) {
     promoted.status = 'confirmed';
     promoted.updatedAt = now.toISOString();
@@ -143,9 +146,10 @@ function applyRules(opportunity: Opportunity, now: Date): void {
   opportunity.status = status;
 }
 
-function organizerOf(id: string): Opportunity {
+/** The opportunity, if `me` organizes it. Writes pass `me` as it was when the request started, as a server would. */
+function organizerOf(id: string, me: string = getCurrentUserId()): Opportunity {
   const opportunity = findOpportunity(id);
-  if (opportunity.authorId !== getCurrentUserId()) throw new OrganizerOnlyError();
+  if (opportunity.authorId !== me) throw new OrganizerOnlyError();
   return opportunity;
 }
 
@@ -243,9 +247,13 @@ interface StoredTimes {
 }
 
 /** Validates and splits an input into its stored fields and UTC times. Throws OpportunityValidationError. */
-function prepare(input: OpportunityInput, now: Date): { fields: DistributiveOmit<Opportunity, ServerOpportunityField>; times: StoredTimes } {
+function prepare(
+  input: OpportunityInput,
+  now: Date,
+  kept: KeptDates = {},
+): { fields: DistributiveOmit<Opportunity, ServerOpportunityField>; times: StoredTimes } {
   const normalized = normalize(input);
-  const errors = validateOpportunityInput(normalized, now);
+  const errors = validateOpportunityInput(normalized, now, kept);
   if (Object.keys(errors).length > 0) throw new OpportunityValidationError(errors);
   const { eventDate, startTime, endTime, timeZone, deadlineDate, deadlineTime, ...fields } = normalized;
   // Validation guarantees a zone with every date, and a date for each dated type.
@@ -306,11 +314,14 @@ const activeParticipants = (opportunityId: string): Participation[] => participa
  * recorded as a postponement, with the old date kept for the notice (product §13.3). Cancelled is final.
  */
 export async function updateOpportunity(id: string, input: OpportunityInput, now: Date = new Date()): Promise<OpportunityWithDetails> {
+  const me = getCurrentUserId();
   return write(() => {
-    const current = organizerOf(id);
+    const current = organizerOf(id, me);
     if (current.status === 'cancelled') throw new OpportunityRuleError('A cancelled opportunity can’t be edited');
     if (input.type !== current.type) throw new OpportunityRuleError('The type can’t change once it’s published');
-    const { fields, times } = prepare(input, now);
+    // The saved date and deadline may stay as they are, even once they've passed.
+    const day = (iso: string | undefined) => (iso && current.timeZone ? utcToZonedParts(iso, current.timeZone).date : undefined);
+    const { fields, times } = prepare(input, now, { eventDate: day(current.startsAt), deadlineDate: day(current.deadline) });
     const moved = times.startsAt !== current.startsAt;
     const postpone = moved && current.startsAt !== undefined && activeParticipants(id).length > 0;
     let statusNote = current.statusNote;
@@ -343,8 +354,9 @@ export async function updateOpportunity(id: string, input: OpportunityInput, now
  * Mark as full or waitlist, and Reopen, which hands the status back to the automatic rules.
  */
 export async function setOpportunityStatus(id: string, change: StatusChange, now: Date = new Date()): Promise<OpportunityWithDetails> {
+  const me = getCurrentUserId();
   return write(() => {
-    const opportunity = organizerOf(id);
+    const opportunity = organizerOf(id, me);
     if (opportunity.status === 'cancelled') throw new OpportunityRuleError('It’s cancelled: that’s final');
     const at = now.toISOString();
     const reason = 'reason' in change ? change.reason?.trim() : undefined;
@@ -367,6 +379,8 @@ export async function setOpportunityStatus(id: string, change: StatusChange, now
           ...(change.startsAt ? {} : { dateTba: true }),
         };
         if (change.startsAt) {
+          // An undated collaboration takes the zone the new date was chosen in, so Edit can show it.
+          if (!opportunity.timeZone && change.timeZone) opportunity.timeZone = change.timeZone;
           const length = opportunity.startsAt && opportunity.endsAt ? Date.parse(opportunity.endsAt) - Date.parse(opportunity.startsAt) : undefined;
           opportunity.startsAt = change.startsAt;
           if (change.endsAt) opportunity.endsAt = change.endsAt;
@@ -532,10 +546,11 @@ export async function setParticipationStatus(
   status: 'confirmed' | 'declined' | 'waitlisted',
   now: Date = new Date(),
 ): Promise<Participation> {
+  const me = getCurrentUserId();
   return write(() => {
     const row = store.participations.find((p) => p.id === participationId);
     if (!row) throw new Error(`Participation ${participationId} doesn’t exist`);
-    const opportunity = organizerOf(row.opportunityId);
+    const opportunity = organizerOf(row.opportunityId, me);
     if (opportunity.status === 'cancelled') throw new OpportunityRuleError('It’s cancelled: that’s final');
     if (row.status === 'withdrawn') throw new OpportunityRuleError(`${findUser(row.userId).name} has withdrawn`);
     if (row.status === status) return structuredClone(row);
@@ -546,7 +561,7 @@ export async function setParticipationStatus(
     }
     row.status = status;
     row.updatedAt = now.toISOString();
-    applyRules(opportunity, now);
+    applyRules(opportunity, now, status === 'waitlisted' ? row.id : undefined);
     return structuredClone(row);
   });
 }

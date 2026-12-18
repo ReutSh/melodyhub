@@ -373,7 +373,7 @@ Recorded on 2026-12-18 for branch `feature/messaging-calls-mock`, on the same ma
 
 ## Q. Part 3, branch 3: the Opportunities hub ([stage-1 §14.5](stage-1.md#145-opportunities-hub-and-organizer-side-stage-1), [§14.11](stage-1.md#1411-branch-plan-and-acceptance-criteria))
 
-Recorded on 2026-12-18 for branch `feature/opportunities-hub`, on the same machine. Checks: lint and typecheck clean; `npm test` **391 / 391** in 36 files; `npm run build` PASS, including its demo-tools check; `npm run test:e2e` **161 / 161**.
+Recorded on 2026-12-18 for branch `feature/opportunities-hub`, on the same machine. Checks: lint and typecheck clean; `npm test` **396 / 396** in 36 files; `npm run build` PASS, including its demo-tools check; `npm run test:e2e` **161 / 161** (and `e2e/hub.spec.ts` 4 times in a row).
 
 | # | Check | Result | How verified |
 |---|---|---|---|
@@ -393,3 +393,5 @@ Recorded on 2026-12-18 for branch `feature/opportunities-hub`, on the same machi
 | Q.14 | axe and no horizontal scroll on the new screens at 320, 375, 768 and 1440px | PASS | `/opportunities`, `/opportunities?type=event`, `/opportunities/o14`, `/o15`, `/o19`, `/o20`, `/opportunities/o18/manage` and `/edit` added to `e2e/accessibility.spec.ts` and `e2e/layout.spec.ts`; the Manage page as the organizer in `e2e/hub.spec.ts` |
 | Q.15 | Screens checked by eye | PASS | Screenshots at 320, 375, 768 and 1440px of the hub, the Filters dialog, a cancelled and a postponed opportunity, Manage, the cancel and postpone dialogs and Edit. Found and fixed: the top bar was 15px too wide at 768px with the fifth link (the button reads "Create" there), the hub was 13px too wide at 320px, the format radios sat at the bottom of their cell, and a cancelled RSVP still offered "Not going" |
 | Q.16 | Announcements heard with a real screen reader | NOT TESTED | Asserted in the DOM only, as M.3 |
+
+**Review:** the code-reviewer agent's 2 must-fix findings were fixed on this branch: Waitlist on a confirmed registration was undone by the automatic promotion (now tested), and a `max-width` media query in the nav bar (now mobile-first: compact from 768px, roomy from 1024px). So were its 9 should-fix findings and 6 of its 8 nice-to-haves; see the PR.

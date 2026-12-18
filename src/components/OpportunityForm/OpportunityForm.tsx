@@ -162,7 +162,13 @@ export function OpportunityForm({
   const [summaryFocus, setSummaryFocus] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  const parsed = useMemo(() => parseOpportunityDraft(draft, now), [draft, now]);
+  // Editing: the saved date and deadline may stay, even once passed.
+  const keptEventDate = initialDraft?.eventDate;
+  const keptDeadline = initialDraft?.deadlineDate;
+  const parsed = useMemo(
+    () => parseOpportunityDraft(draft, now, { eventDate: keptEventDate, deadlineDate: keptDeadline }),
+    [draft, now, keptEventDate, keptDeadline],
+  );
   const errors: OpportunityErrors = parsed.ok ? {} : parsed.errors;
   const errorFor = (field: OpportunityField): string | undefined =>
     serverErrors[field] ?? (submitted || touched.has(field) ? errors[field] : undefined);

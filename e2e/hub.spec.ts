@@ -62,7 +62,7 @@ test.describe('the Opportunities scenario', () => {
 
     // A phone: the filters open in a dialog.
     await page.getByRole('button', { name: 'Filters' }).click();
-    await filtersDialog(page).getByRole('checkbox', { name: 'Events (all)' }).check();
+    await filtersDialog(page).getByRole('checkbox', { name: 'Events (all)' }).click();
     await expect(page).toHaveURL(/\/opportunities\?type=event$/);
     await filtersDialog(page).getByRole('button', { name: /^Show \d+ results?$/ }).click();
     await expect(filtersDialog(page)).toBeHidden();
@@ -75,6 +75,7 @@ test.describe('the Opportunities scenario', () => {
     await card(page, SHOWCASE).getByRole('button', { name: 'RSVP' }).click();
     await expect(card(page, SHOWCASE).getByText('Going', { exact: true })).toBeVisible();
     await expect(card(page, SHOWCASE).getByRole('button', { name: 'Not going' })).toBeFocused();
+    await saved(card(page, SHOWCASE), 'Not going');
 
     await openCard(page, SHOWCASE);
     await expect(page.getByText('Going', { exact: true })).toBeVisible();
@@ -86,12 +87,12 @@ test.describe('the Opportunities scenario', () => {
   test('step 2: save a workshop; it stays saved', async ({ page }) => {
     await page.goto('/opportunities?type=workshop');
     await waitForScreen(page);
-    const save = card(page, WORKSHOP).getByRole('button', { name: 'Save' });
+    const save = card(page, WORKSHOP).getByRole('button', { name: /^Save(?!d)/ });
     await expect(save).toHaveAttribute('aria-pressed', 'false');
     await save.click();
-    await expect(card(page, WORKSHOP).getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page, WORKSHOP).getByRole('button', { name: /^Saved/ })).toHaveAttribute('aria-pressed', 'true');
     await openCard(page, WORKSHOP);
-    await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /^Saved/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('step 7 (the hub part): unregister from the open mic', async ({ page }) => {
@@ -204,7 +205,8 @@ test.describe('filters in the URL', () => {
     const all = await loadedCount(page);
     const filters = page.getByRole('region', { name: 'Filters' });
 
-    await filters.getByRole('checkbox', { name: 'Events (all)' }).check();
+    // A click, not check(): the box follows the URL, which updates just after.
+    await filters.getByRole('checkbox', { name: 'Events (all)' }).click();
     await expect(page).toHaveURL(/\?type=event$/);
     await filters.getByRole('combobox', { name: 'Genre' }).selectOption('jazz');
     await expect(page).toHaveURL(/\?type=event&genre=jazz$/);
@@ -236,7 +238,7 @@ test.describe('filters in the URL', () => {
     await expect(page).toHaveURL(/\/opportunities$/);
   });
 
-  test('a search and a sort are in the URL too; nothing found offers to clear', async ({ page }) => {
+  test('a search and a sort are in the URL too; nothing found offers to clear the search', async ({ page }) => {
     await page.goto('/opportunities');
     await waitForScreen(page);
     await page.getByRole('searchbox', { name: 'Search opportunities' }).fill('zzzz no such thing');
@@ -244,7 +246,8 @@ test.describe('filters in the URL', () => {
     await expect(page).toHaveURL(/\?q=zzzz/);
     await expect(page.getByText('No opportunities match these filters')).toBeVisible();
     await expect(count(page)).toHaveText('0 opportunities');
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    // Only a search is active, so the empty state offers to clear it.
+    await page.getByRole('button', { name: 'Clear search' }).click();
     await expect(list(page)).toBeVisible();
     await page.getByRole('combobox', { name: 'Sort' }).selectOption('newest');
     await expect(page).toHaveURL(/\?sort=newest$/);
@@ -299,8 +302,8 @@ test.describe('when saving fails', () => {
     await expect(openMic.getByRole('button', { name: 'Unregister' })).toBeVisible();
 
     const workshop = card(page, WORKSHOP);
-    await workshop.getByRole('button', { name: 'Save' }).click();
+    await workshop.getByRole('button', { name: /^Save(?!d)/ }).click();
     await expect(workshop.getByText('Couldn’t save. Try again.')).toBeVisible();
-    await expect(workshop.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(workshop.getByRole('button', { name: /^Save(?!d)/ })).toHaveAttribute('aria-pressed', 'false');
   });
 });

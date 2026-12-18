@@ -17,6 +17,7 @@ import {
   isPastOpportunity,
   participationKindFor,
   STATUS_BADGES,
+  statusAfterMyChange,
   typeLabel,
 } from '../../utils/opportunity';
 import { Avatar } from '../Avatar';
@@ -197,7 +198,8 @@ export function OpportunityCard({ opportunity, variant, actions, headingRef, now
   const own = opportunity.isMine;
   const cancelled = opportunity.status === 'cancelled';
   const Heading = compact ? 'h2' : 'h1';
-  const statusBadge = STATUS_BADGES[opportunity.status];
+  const shownStatus = statusAfterMyChange(opportunity, loaded, myStatus);
+  const statusBadge = STATUS_BADGES[shownStatus];
   const notice = formatStatusNotice(opportunity, { now, viewerZone });
   const deadline = formatDeadline(opportunity, { now, viewerZone });
   const spots = adjustSpots(opportunity.spots, loaded, myStatus);
@@ -289,7 +291,7 @@ export function OpportunityCard({ opportunity, variant, actions, headingRef, now
           {typeLabel(opportunity)}
         </span>
         <span className={styles.badges}>
-          {statusBadge && <span className={cx(styles.statusBadge, styles[`status-${opportunity.status}`])}>{statusBadge}</span>}
+          {statusBadge && <span className={cx(styles.statusBadge, styles[`status-${shownStatus}`])}>{statusBadge}</span>}
           {past && <span className={styles.passedBadge}>Date passed</span>}
         </span>
       </div>

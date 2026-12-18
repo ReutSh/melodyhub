@@ -1,6 +1,6 @@
 import type { Opportunity, OpportunityQuery, OpportunitySort, TypeFilter } from '../types';
-import { isPastOpportunity, TYPE_FILTER_LABELS, TYPE_FILTERS } from './opportunity';
-import { parseDateParts, utcToZonedParts, viewerTimeZone } from './time';
+import { isPastOpportunity, scheduledStart, TYPE_FILTER_LABELS, TYPE_FILTERS } from './opportunity';
+import { formatDate, parseDateParts, utcToZonedParts, viewerTimeZone } from './time';
 
 /**
  * The hub's search, filters and sort (specs/product.md §13.4), and their URL form
@@ -50,9 +50,10 @@ export function matchesQuery(opportunity: Opportunity, query: OpportunityQuery, 
   if (query.format === 'online' && opportunity.format === 'in_person') return false;
   if (query.format === 'in_person' && opportunity.format === 'online') return false;
   if (query.from || query.to) {
-    // Dates are days in the viewer's zone; undated opportunities don't match a date range.
-    if (!opportunity.startsAt) return false;
-    const day = utcToZonedParts(opportunity.startsAt, viewerZone).date;
+    // Dates are days in the viewer's zone; undated ones (and "to be announced") don't match a date range.
+    const startsAt = scheduledStart(opportunity);
+    if (!startsAt) return false;
+    const day = utcToZonedParts(startsAt, viewerZone).date;
     if (query.from && day < query.from) return false;
     if (query.to && day > query.to) return false;
   }
@@ -69,7 +70,7 @@ const byTime = (a: string | undefined, b: string | undefined): number => {
 /** Soonest (undated last), Newest (by creation), Deadline (closing soonest; none last). Ties: soonest, then newest. */
 export function sortOpportunities<T extends Opportunity>(list: readonly T[], sort: OpportunitySort = DEFAULT_SORT): T[] {
   const newest = (a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
-  const soonest = (a: T, b: T) => byTime(a.startsAt, b.startsAt) || newest(a, b);
+  const soonest = (a: T, b: T) => byTime(scheduledStart(a), scheduledStart(b)) || newest(a, b);
   const compare: Record<OpportunitySort, (a: T, b: T) => number> = {
     soonest,
     newest: (a, b) => newest(a, b) || soonest(a, b),
@@ -149,11 +150,13 @@ export function filterChips(query: OpportunityQuery): FilterChip[] {
   if (query.genre) single('genre', `Genre: ${query.genre}`);
   if (query.location) single('location', `Near: ${query.location}`);
   if (query.format) single('format', FORMAT_LABELS[query.format]);
-  if (query.from) single('from', `From ${query.from}`);
-  if (query.to) single('to', `Until ${query.to}`);
+  // A day as written in the URL, read as that day: noon UTC is the same date in every zone near it.
+  const day = (date: string) => formatDate(`${date}T12:00:00Z`, 'UTC');
+  if (query.from) single('from', `From ${day(query.from)}`);
+  if (query.to) single('to', `Until ${day(query.to)}`);
   if (query.past) single('past', 'Including past');
   return chips;
 }
 
-/** Without filters, search or sort: what "Clear filters" leaves (the search stays). */
+/** What "Clear all" and "Clear filters" leave: every filter goes; the search and sort stay. */
 export const clearFilters = (query: OpportunityQuery): OpportunityQuery => ({ ...(query.q ? { q: query.q } : {}), ...(query.sort ? { sort: query.sort } : {}) });
