@@ -2,9 +2,9 @@
 
 .trigger {
   position: fixed;
-  left: var(--space-3);
-  /* Above the bottom tab bar on phones. */
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-3));
+  /* Phones: in the top bar's empty right side, clear of the tab bar and the message composer. */
+  top: calc((var(--nav-height) - var(--touch-target)) / 2);
+  right: var(--space-3);
   z-index: 30;
   min-height: var(--touch-target);
   padding: 0 var(--space-4);
@@ -17,9 +17,13 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* From 768px the top bar holds the navigation: bottom left, above sticky controls such as the composer. */
 @media (min-width: 768px) {
   .trigger {
-    bottom: var(--space-4);
+    top: auto;
+    right: auto;
+    bottom: 6rem;
+    left: var(--space-3);
   }
 }
 

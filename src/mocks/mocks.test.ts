@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { REPLIES } from '../services/demo/scripts';
 import { seedDemoData } from '../services/demo/seed';
 import { utcToZonedParts } from '../utils/time';
 import { mediaAttachments } from './media';
 
 const NOW = new Date('2027-01-05T12:00:00.000Z');
-const { users, posts, comments, likes, shares, opportunities, opportunityInterests } = seedDemoData(NOW);
+const { users, posts, comments, likes, shares, opportunities, opportunityInterests, connections, conversations, messages, calls } =
+  seedDemoData(NOW);
 
 // Quantity and consistency requirements from specs/stage-1.md §6.
 describe('mock data', () => {
@@ -103,7 +105,7 @@ describe('mock data', () => {
 
     it('has a completely empty profile with no activity', () => {
       const empty = user('u10');
-      expect(Object.keys(empty).sort()).toEqual(['allowSharing', 'createdAt', 'genres', 'handle', 'id', 'instruments', 'name']);
+      expect(Object.keys(empty).sort()).toEqual(['allowSharing', 'createdAt', 'genres', 'handle', 'id', 'instruments', 'name', 'whoCanCall', 'whoCanMessage']);
       expect(empty.instruments).toEqual([]);
       expect(empty.genres).toEqual([]);
       expect(posts.filter((p) => p.authorId === 'u10')).toEqual([]);
@@ -140,7 +142,7 @@ describe('relative mock dates', () => {
   const LATER = new Date('2027-04-20T08:30:00.000Z');
   const later = seedDemoData(LATER);
   const shift = LATER.getTime() - NOW.getTime();
-  const pastRows = { users, posts, comments, likes, shares, opportunities, opportunityInterests };
+  const pastRows = { users, posts, comments, likes, shares, opportunities, opportunityInterests, connections, conversations, messages, calls };
 
   it('puts everything that already happened before now, and every event after it', () => {
     for (const [name, rows] of Object.entries(pastRows)) {
@@ -153,7 +155,7 @@ describe('relative mock dates', () => {
 
   it('moves every creation time by exactly the difference between two "now"s', () => {
     for (const [name, rows] of Object.entries(pastRows)) {
-      const moved = later[name as keyof typeof later];
+      const moved = later[name as keyof typeof pastRows];
       rows.forEach((row, index) => {
         expect(Date.parse(moved[index]?.createdAt ?? ''), `${name} ${row.id}`).toBe(Date.parse(row.createdAt) + shift);
       });
@@ -192,5 +194,72 @@ describe('mock text that names a weekday', () => {
       expect(weekday('o1'), 'o1: a Friday residency').toBe(5);
       expect(weekday('o5'), 'o5: Monday metal jam').toBe(1);
     }
+  });
+});
+
+// specs/stage-1.md §14.8: the seeded conversations, connections and privacy settings.
+describe('mock messaging', () => {
+  const { conversationMembers } = seedDemoData(NOW);
+  const membersOf = (conversationId: string) => conversationMembers.filter((m) => m.conversationId === conversationId);
+  const conversationsOf = (userId: string) => conversations.filter((c) => membersOf(c.id).some((m) => m.userId === userId));
+  const messagesIn = (conversationId: string) => messages.filter((m) => m.conversationId === conversationId);
+  const unreadFor = (userId: string, conversationId: string) => {
+    const lastReadAt = membersOf(conversationId).find((m) => m.userId === userId)?.lastReadAt;
+    return messagesIn(conversationId).filter((m) => m.senderId !== userId && (m.kind !== 'call' || calls.find((c) => c.id === m.callId)?.status === 'missed') && (!lastReadAt || m.createdAt > lastReadAt)).length;
+  };
+
+  it('gives Lena at least 6 conversations of 8–40 messages, plus a request from Sam', () => {
+    const lenas = conversationsOf('u1');
+    const accepted = lenas.filter((c) => c.requestState === 'accepted');
+    expect(accepted.length).toBeGreaterThanOrEqual(6);
+    for (const c of accepted) {
+      expect(messagesIn(c.id).length, c.id).toBeGreaterThanOrEqual(8);
+      expect(messagesIn(c.id).length, c.id).toBeLessThanOrEqual(40);
+    }
+    const request = lenas.find((c) => c.requestState === 'pending');
+    expect(request).toMatchObject({ requestedBy: 'u6', createdBy: 'u6' });
+    expect(messagesIn(request?.id ?? '')).toHaveLength(1);
+  });
+
+  it('covers unread, media, call entries, Kofi, Sofia, Marisol and the long name', () => {
+    const lenas = conversationsOf('u1').filter((c) => c.requestState === 'accepted');
+    expect(lenas.filter((c) => unreadFor('u1', c.id) > 0)).toHaveLength(2);
+    const peers = lenas.map((c) => membersOf(c.id).find((m) => m.userId !== 'u1')?.userId);
+    expect(peers).toEqual(expect.arrayContaining(['u2', 'u3', 'u11', 'u9']));
+    const lenaMessages = messages.filter((m) => lenas.some((c) => c.id === m.conversationId));
+    expect(lenaMessages.some((m) => m.kind === 'image')).toBe(true);
+    expect(lenaMessages.some((m) => m.kind === 'audio')).toBe(true);
+    expect(lenaMessages.some((m) => m.kind === 'text' && m.text.length > 500)).toBe(true);
+    const callStatuses = calls.filter((call) => lenas.some((c) => c.id === call.conversationId)).map((call) => call.status);
+    expect(callStatuses).toEqual(expect.arrayContaining(['ended', 'missed']));
+    expect(conversationsOf('u11').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('is consistent: two members each, call entries point at calls, times in order', () => {
+    for (const c of conversations) {
+      expect(membersOf(c.id), c.id).toHaveLength(2);
+      const own = messagesIn(c.id);
+      expect(own.at(-1)?.createdAt, c.id).toBe(c.lastActivityAt);
+      expect(own.every((m) => membersOf(c.id).some((member) => member.userId === m.senderId)), c.id).toBe(true);
+    }
+    for (const m of messages) if (m.kind === 'call') expect(calls.some((call) => call.id === m.callId), m.id).toBe(true);
+    for (const call of calls) {
+      if (call.status === 'ended') expect(call.durationSeconds).toBeGreaterThan(0);
+    }
+  });
+
+  it('has at least 3 scripted reply lines for every user', () => {
+    for (const user of users) expect(REPLIES[user.id]?.length ?? 0, user.id).toBeGreaterThanOrEqual(3);
+  });
+
+  it('has connections between real users, and both a "connections only" and a "nobody" setting', () => {
+    const ids = new Set(users.map((u) => u.id));
+    for (const c of connections) expect(ids.has(c.followerId) && ids.has(c.followeeId), c.id).toBe(true);
+    const connected = (a: string, b: string) =>
+      connections.some((c) => (c.followerId === a && c.followeeId === b) || (c.followerId === b && c.followeeId === a));
+    for (const peer of ['u2', 'u3', 'u5', 'u7', 'u11']) expect(connected('u1', peer), peer).toBe(true);
+    expect(connected('u1', 'u6')).toBe(false);
+    expect(users.some((u) => u.whoCanMessage === 'connections')).toBe(true);
+    expect(users.some((u) => u.whoCanMessage === 'nobody')).toBe(true);
   });
 });

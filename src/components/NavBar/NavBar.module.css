@@ -47,7 +47,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   height: var(--tabbar-height);
   padding: 0;
   list-style: none;
@@ -99,6 +99,12 @@
 .icon {
   width: 1.5rem;
   height: 1.5rem;
+}
+
+/* Holds the unread badge over the icon. */
+.iconWrap {
+  position: relative;
+  display: inline-flex;
 }
 
 /* Mobile: Create is the middle tab, with its icon in a gold circle. */
@@ -191,6 +197,11 @@
 
   .createTab {
     display: none;
+  }
+
+  /* Room for the unread badge before the label. */
+  .iconWrap {
+    margin-inline-end: var(--space-2);
   }
 
   .createButtonItem {

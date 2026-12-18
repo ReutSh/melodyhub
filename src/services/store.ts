@@ -49,8 +49,11 @@ function loadOrSeed(now: Date): { state: StoreState; seeded: boolean } {
  */
 export const store: StoreState = loadOrSeed(new Date()).state;
 
-/** Saves the whole store. On failure the demo keeps working in memory, and isStorageFull() turns true. */
-export function saveStore(): void {
+/**
+ * Saves the whole store. On failure the demo keeps working in memory, and isStorageFull() turns true.
+ * Returns whether it was saved, so a write that must be kept (a photo) can be undone instead.
+ */
+export function saveStore(): boolean {
   const { seededAt, currentUserId, ...data } = store;
   const saved = writeSnapshot(storage, { version: DEMO_DATA_VERSION, seededAt, currentUserId, data });
   if (storageFull === saved) {
@@ -59,6 +62,7 @@ export function saveStore(): void {
       listener();
     });
   }
+  return saved;
 }
 
 // A new seed is saved at once, so its dates stay fixed across reloads.

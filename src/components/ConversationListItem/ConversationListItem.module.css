@@ -1,0 +1,90 @@
+.item {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.item:focus-within {
+  background-color: var(--color-brand-soft);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background-color: var(--color-bg);
+  }
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.top,
+.bottom {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bottom {
+  align-items: center;
+}
+
+.link {
+  min-width: 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The link covers the whole row (one tap target), without nesting interactive content. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.item:has(.link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unread .name,
+.unread .preview {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.request,
+.sent {
+  flex-shrink: 0;
+  padding: 0.125rem var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-full);
+}

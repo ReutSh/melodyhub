@@ -119,12 +119,14 @@ test.describe('with the demo tools', () => {
     await expect(demoButton(page)).toBeFocused();
   });
 
-  test('on phones the Demo button sits above the tab bar', async ({ page }) => {
-    await page.goto(`${DEMO}/feed`);
+  test('on phones the Demo button sits in the top bar, clear of the tab bar and the message composer', async ({ page }) => {
+    await page.goto(`${DEMO}/messages/cv-kofi`);
     await waitForScreen(page);
     const button = await demoButton(page).boundingBox();
-    const tabBar = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Profile' }).boundingBox();
-    if (!button || !tabBar) throw new Error('missing elements');
-    expect(button.y + button.height).toBeLessThanOrEqual(tabBar.y);
+    const header = await page.locator('body > div header, #root header').first().boundingBox();
+    const photo = await page.getByRole('button', { name: 'Add photo' }).boundingBox();
+    if (!button || !header || !photo) throw new Error('missing elements');
+    expect(button.y + button.height).toBeLessThanOrEqual(header.y + header.height);
+    expect(button.y + button.height).toBeLessThan(photo.y);
   });
 });

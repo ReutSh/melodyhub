@@ -1,3 +1,5 @@
+import type { PrivacyLevel } from './messaging';
+
 export interface User {
   id: string;
   name: string;
@@ -13,6 +15,10 @@ export interface User {
   location?: string;
   /** Privacy setting: sharing is opt-in (specs/product.md §8). */
   allowSharing: boolean;
+  /** Who can start a conversation with them (product §12.3). Default 'everyone'. */
+  whoCanMessage: PrivacyLevel;
+  /** Who can call them. Default 'connections'. */
+  whoCanCall: PrivacyLevel;
   /** ISO-8601 timestamp. */
   createdAt: string;
 }

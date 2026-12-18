@@ -10,6 +10,8 @@ import {
   subscribeToSession,
   subscribeToStorageStatus,
 } from '../../services';
+import { simulateIncomingCall } from '../../services/calls';
+import type { CallType } from '../../types';
 import styles from './DemoTools.module.css';
 
 /** The two demo personas (specs/stage-1.md §14.2); everyone else is under "Other users". */
@@ -36,6 +38,9 @@ export function DemoTools() {
   const storageFull = useSyncExternalStore(subscribeToStorageStatus, isStorageFull);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [chosenCaller, setChosenCaller] = useState('u3');
+  const [callError, setCallError] = useState('');
+  const callerSelectId = useId();
   const announceTimer = useRef<number | undefined>(undefined);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
@@ -71,10 +76,25 @@ export function DemoTools() {
     setConfirmingReset(false);
     setFocusAfterSwap(undefined);
     setAnnouncement('');
+    setCallError('');
     dialogRef.current?.showModal();
   };
   const close = () => {
     dialogRef.current?.close();
+  };
+
+  const callers = users.filter((user) => user.id !== currentUserId);
+  // Sofia Reyes by default (the Calls scenario), or the first other person.
+  const callerId = callers.some((user) => user.id === chosenCaller) ? chosenCaller : (callers.find((u) => u.id === 'u3') ?? callers[0])?.id ?? '';
+
+  const simulateCall = (type: CallType) => {
+    setCallError('');
+    try {
+      simulateIncomingCall(callerId, type);
+      close();
+    } catch (error) {
+      setCallError(error instanceof Error ? error.message : 'The call couldn’t be simulated.');
+    }
   };
 
   const switchUser = (userId: string) => {
@@ -150,7 +170,36 @@ export function DemoTools() {
           <h3 id={`${titleId}-call`} className={styles.label}>
             Simulate incoming call
           </h3>
-          <p className={styles.note}>Available once calls are added.</p>
+          <label htmlFor={callerSelectId} className={styles.note}>
+            From
+          </label>
+          <select
+            id={callerSelectId}
+            className={styles.select}
+            value={callerId}
+            onChange={(event) => {
+              setChosenCaller(event.target.value);
+              setCallError('');
+            }}
+          >
+            {callers.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+          <div className={styles.actions}>
+            <button type="button" className={styles.secondary} onClick={() => { simulateCall('voice'); }}>
+              Voice
+            </button>
+            <button type="button" className={styles.secondary} onClick={() => { simulateCall('video'); }}>
+              Video
+            </button>
+          </div>
+          <p className={styles.warning} role="alert">
+            {callError}
+          </p>
+          <p className={styles.note}>It rings for 30 seconds, then becomes a missed call.</p>
         </section>
 
         <section className={styles.section} aria-labelledby={`${titleId}-data`}>

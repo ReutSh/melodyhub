@@ -209,3 +209,106 @@
     padding-inline: var(--space-5);
   }
 }
+
+/* Message, Call and the menu (specs/stage-1.md §14.4). */
+.actionsArea {
+  min-height: calc(var(--touch-target) + var(--space-3));
+  padding-inline: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .actionsArea {
+    padding-inline: var(--space-5);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-3);
+}
+
+.menuWrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 6;
+  min-width: 13rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  list-style: none;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.menuWrap:last-child .menu {
+  right: 0;
+  left: auto;
+}
+
+.menuItem {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  text-align: start;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.menuItem svg {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background-color: var(--color-brand-soft);
+}
+
+.reason:not(:empty) {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.blockedNote {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.inlineButton {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-brand);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

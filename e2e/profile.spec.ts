@@ -1,6 +1,8 @@
 import { expect, test, waitForScreen } from './fixtures';
 
 test('shows the header, the gallery and the posts', async ({ page }) => {
+  // The demo is seeded relative to today: fix the day the mock data was written for (src/test/demo.ts).
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00'));
   await page.goto('/users/u5');
   await waitForScreen(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aiko Tanaka');

@@ -10,6 +10,8 @@ import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
 import { getOpportunityById, setOpportunityInterest } from '../../services';
+import { openDirectConversation } from '../../services/messaging';
+import { useFromState } from '../../hooks/useFromState';
 import { readFrom } from '../../utils/navigation';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './OpportunityPage.module.css';
@@ -32,6 +34,7 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
   const currentUserId = useCurrentUserId();
   const location = useLocation();
   const navigate = useNavigate();
+  const fromState = useFromState();
   const loadOpportunity = useCallback(() => getOpportunityById(opportunityId), [opportunityId]);
   const result = useAsync(loadOpportunity);
   // undefined while loading, null when there's no such opportunity.
@@ -90,6 +93,10 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
             currentUserId={currentUserId}
             onInterestChange={setOpportunityInterest}
             headingRef={headingRef}
+            onMessageAuthor={async () => {
+              const conversation = await openDirectConversation(opportunity.authorId);
+              await navigate(`/messages/${conversation.id}`, { state: fromState });
+            }}
           />
         ) : (
           <>

@@ -14,6 +14,12 @@ const SCREENS = [
   '/opportunities/o7',
   '/opportunities/new',
   '/opportunities/nope',
+  '/messages',
+  '/messages/cv-kofi',
+  '/messages/cv-sam',
+  '/messages/cv-collective',
+  '/messages/nope',
+  '/settings/privacy',
   '/nope',
 ];
 

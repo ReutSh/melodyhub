@@ -1,0 +1,116 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  margin-block: var(--space-1);
+}
+
+.mine {
+  align-items: flex-end;
+}
+
+.theirs {
+  align-items: flex-start;
+}
+
+.bubble {
+  max-width: min(80%, 28rem);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.mine .bubble {
+  color: var(--color-on-brand);
+  background-color: var(--color-brand);
+  border-bottom-right-radius: var(--radius-sm);
+}
+
+.theirs .bubble {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-left-radius: var(--radius-sm);
+}
+
+.media {
+  padding: var(--space-1);
+}
+
+.failed {
+  opacity: 0.7;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+.media .text {
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+.figure {
+  margin: 0;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  max-width: 18rem;
+  height: auto;
+  max-height: 20rem;
+  object-fit: cover;
+  background-color: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.voice {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+
+.voiceLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.audio {
+  width: min(16rem, 60vw);
+  height: 2.5rem;
+}
+
+.time {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  text-align: end;
+  opacity: 0.85;
+}
+
+.media .time {
+  padding: 0 var(--space-2) var(--space-1);
+}
+
+.status,
+.error {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.retry {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

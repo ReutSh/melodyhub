@@ -1,8 +1,11 @@
 import { DEMO_DATA_KEYS, type DemoData } from './seed';
 
-/** Where the demo is saved (specs/stage-1.md §14.2). Bump the version when DemoData changes shape. */
+/**
+ * Where the demo is saved (specs/stage-1.md §14.2). Bump the version when DemoData changes shape:
+ * an older snapshot then re-seeds. 2: messaging, calls, blocks and reports.
+ */
 export const DEMO_STORAGE_KEY = 'melodyhub:demo:v1';
-export const DEMO_DATA_VERSION = 1;
+export const DEMO_DATA_VERSION = 2;
 
 export interface DemoSnapshot {
   version: typeof DEMO_DATA_VERSION;

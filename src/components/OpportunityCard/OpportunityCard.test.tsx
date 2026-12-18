@@ -112,9 +112,24 @@ describe('OpportunityCard', () => {
     expect(screen.getByText('Your opportunity · 2 interested')).toBeInTheDocument();
   });
 
-  it('the message note mentions the button only when there is one', async () => {
-    renderCard(await load('o1'), { variant: 'full', currentUserId: 'u1' });
-    expect(screen.getByText('Messaging arrives in a later stage.')).toBeInTheDocument();
+  it('tells the author people message them, with no button', async () => {
+    const own = await load('o1');
+    renderCard(own, { variant: 'full', currentUserId: own.authorId, onMessageAuthor: vi.fn(() => Promise.resolve()) });
+    expect(screen.getByText('People message you on MelodyHub')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Message / })).not.toBeInTheDocument();
+  });
+
+  it('opens the conversation with "Message {name}", and shows why it can’t', async () => {
+    const onMessageAuthor = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(Object.assign(new Error('Kofi Mensah isn’t accepting new messages'), { name: 'MessagingPermissionError' }));
+    const { user } = renderCard(await load('o3'), { variant: 'full', currentUserId: 'u1', onMessageAuthor });
+    const button = screen.getByRole('button', { name: 'Message Kofi Mensah' });
+    await user.click(button);
+    expect(onMessageAuthor).toHaveBeenCalledTimes(1);
+    await user.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kofi Mensah isn’t accepting new messages');
   });
 
   it('saves responses through the screen’s function, with the opportunity id', async () => {
@@ -133,12 +148,12 @@ describe('OpportunityCard', () => {
     expect(screen.getByRole('link', { name: '+44 161 555 0123' })).toHaveAttribute('href', 'tel:+441615550123');
   });
 
-  it('full: email contact, and the message note', async () => {
+  it('full: email contact, and the message method', async () => {
     const { unmount } = renderCard(await load('o2'), { variant: 'full' });
     expect(screen.getByRole('link', { name: 'sam.folk@example.com' })).toHaveAttribute('href', 'mailto:sam.folk@example.com');
     unmount();
+    // Without a handler (e.g. a preview), the method is still named.
     renderCard(await load('o3'), { variant: 'full' });
     expect(screen.getByText('Message Kofi Mensah on MelodyHub')).toBeInTheDocument();
-    expect(screen.getByText(/Messaging arrives in a later stage/)).toBeInTheDocument();
   });
 });
