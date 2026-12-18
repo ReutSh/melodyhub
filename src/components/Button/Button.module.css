@@ -1,4 +1,5 @@
-/* Shared buttons for the messaging and calls screens. 44px touch targets, visible focus. */
+/* Shared button styles (a CSS module, not global): primary, secondary, danger, ghost and icon-only.
+   44px touch targets, visible focus. Used by the messaging and calls screens. */
 .primary,
 .secondary,
 .danger,

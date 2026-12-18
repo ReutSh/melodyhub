@@ -13,7 +13,8 @@ export interface ConversationListItemProps {
 
 /**
  * An inbox row (specs/product.md §12.1): avatar, name, last message, time and unread count.
- * Unread rows are bold. The whole row is one link, named so a screen reader hears it all.
+ * Unread rows are bold. The whole row is one link, named with the person and the row's state
+ * ("Sofia Reyes, 2 unread"); the preview and time follow it in reading order.
  */
 export function ConversationListItem({ conversation }: ConversationListItemProps) {
   const fromState = useFromState();

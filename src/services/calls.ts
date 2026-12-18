@@ -42,6 +42,13 @@ const callEvents = createEmitter<Call>();
 const incomingEvents = createEmitter<CallWithPeer>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
+/** Runs a local change as a promise: a thrown error (e.g. an unknown call) becomes a rejection. */
+function local<T>(change: () => T): Promise<T> {
+  return new Promise((resolve) => {
+    resolve(change());
+  });
+}
+
 const FINAL = new Set<Call['status']>(['ended', 'missed', 'declined', 'cancelled', 'failed']);
 
 function findCall(id: string): Call {
@@ -121,35 +128,43 @@ export async function startCall(conversationId: string, type: CallType): Promise
 }
 
 export function answerCall(id: string): Promise<Call> {
-  const call = findCall(id);
-  if (call.status !== 'ringing' || call.calleeId !== getCurrentUserId()) return Promise.resolve(structuredClone(call));
-  clearTimer(id);
-  call.status = 'ongoing';
-  call.startedAt = new Date().toISOString();
-  saveStore();
-  publish(call);
-  return Promise.resolve(structuredClone(call));
+  return local(() => {
+    const call = findCall(id);
+    if (call.status !== 'ringing' || call.calleeId !== getCurrentUserId()) return structuredClone(call);
+    clearTimer(id);
+    call.status = 'ongoing';
+    call.startedAt = new Date().toISOString();
+    saveStore();
+    publish(call);
+    return structuredClone(call);
+  });
 }
 
 export function declineCall(id: string): Promise<Call> {
-  const call = findCall(id);
-  if (call.status !== 'ringing') return Promise.resolve(structuredClone(call));
-  return Promise.resolve(finish(call, 'declined'));
+  return local(() => {
+    const call = findCall(id);
+    if (call.status !== 'ringing') return structuredClone(call);
+    return finish(call, 'declined');
+  });
 }
 
 /** The caller hangs up before it connects. */
 export function cancelCall(id: string): Promise<Call> {
-  const call = findCall(id);
-  if (call.status !== 'ringing') return Promise.resolve(structuredClone(call));
-  return Promise.resolve(finish(call, 'cancelled'));
+  return local(() => {
+    const call = findCall(id);
+    if (call.status !== 'ringing') return structuredClone(call);
+    return finish(call, 'cancelled');
+  });
 }
 
 /** Hangs up: ends a connected call, or cancels/declines one that is still ringing. */
 export function endCall(id: string): Promise<Call> {
-  const call = findCall(id);
-  if (call.status === 'ongoing') return Promise.resolve(finish(call, 'ended'));
-  if (call.status === 'ringing') return call.callerId === getCurrentUserId() ? cancelCall(id) : declineCall(id);
-  return Promise.resolve(structuredClone(call));
+  return local(() => {
+    const call = findCall(id);
+    if (call.status === 'ongoing') return finish(call, 'ended');
+    if (call.status === 'ringing') return finish(call, call.callerId === getCurrentUserId() ? 'cancelled' : 'declined');
+    return structuredClone(call);
+  });
 }
 
 export function subscribeToCall(id: string, onUpdate: (call: Call) => void): Unsubscribe {

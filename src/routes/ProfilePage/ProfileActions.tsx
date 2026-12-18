@@ -3,15 +3,18 @@ import { Link, useNavigate } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { ReportDialog } from '../../components/ReportDialog';
 import { useCalls } from '../../hooks/callContext';
+import { useDismiss } from '../../hooks/useDismiss';
 import { useFromState } from '../../hooks/useFromState';
 import { blockUser, getContactPermissions, isBlockedByMe, openDirectConversation, reportUser, unblockUser } from '../../services/messaging';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../../components/Button/Button.module.css';
 import type { CallType, Permission, User } from '../../types';
 import styles from './ProfilePage.module.css';
 
 interface Contact {
   canMessage: Permission;
   canCall: Permission;
+  /** An existing conversation always opens (it shows what's allowed there). */
+  hasConversation: boolean;
   blocked: boolean;
 }
 
@@ -46,6 +49,9 @@ function OtherProfileActions({ user }: { user: User }) {
   const [reporting, setReporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<Error>();
+  const callWrapRef = useRef<HTMLDivElement>(null);
+  const moreWrapRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const callRef = useRef<HTMLButtonElement>(null);
 
@@ -57,28 +63,26 @@ function OtherProfileActions({ user }: { user: User }) {
 
   useEffect(() => {
     let ignore = false;
-    void Promise.all([getContactPermissions(user.id), isBlockedByMe(user.id)]).then(([permissions, blocked]) => {
-      if (!ignore) setContact({ ...permissions, blocked });
-    });
+    Promise.all([getContactPermissions(user.id), isBlockedByMe(user.id)]).then(
+      ([permissions, blocked]) => {
+        if (!ignore) setContact({ ...permissions, blocked });
+      },
+      (reason: unknown) => {
+        if (!ignore) setLoadError(reason instanceof Error ? reason : new Error(String(reason)));
+      },
+    );
     return () => {
       ignore = true;
     };
   }, [user.id, version]);
 
-  // Escape closes an open menu and returns focus to its button.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(undefined);
-      (open === 'call' ? callRef : moreRef).current?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const close = useCallback(() => {
+    setOpen(undefined);
+  }, []);
+  useDismiss(open === 'call', callWrapRef, callRef, close);
+  useDismiss(open === 'more', moreWrapRef, moreRef, close);
 
+  if (loadError) throw loadError;
   if (!contact) return <div className={styles.actionsArea} aria-busy="true" />;
 
   const act = async (action: () => Promise<unknown>, failure: string) => {
@@ -99,17 +103,19 @@ function OtherProfileActions({ user }: { user: User }) {
       await navigate(`/messages/${conversation.id}`, { state: fromState });
     }, 'Couldn’t open the conversation. Please try again.');
 
-  // A call from a profile opens the conversation first, so the call entry lands where it's seen.
+  // A call from a profile opens the conversation, so the call entry lands where it's seen. The call
+  // starts first: if it can't, the reason shows here, before this screen is left.
   const call = (type: CallType) =>
     act(async () => {
       setOpen(undefined);
+      callRef.current?.focus();
       const conversation = await openDirectConversation(user.id);
-      await navigate(`/messages/${conversation.id}`, { state: fromState });
       await startCall(conversation.id, type);
+      await navigate(`/messages/${conversation.id}`, { state: fromState });
     }, 'The call couldn’t start. Please try again.');
 
   const callReason = !contact.canCall.allowed ? contact.canCall.reason : inCall ? 'You’re already in a call' : undefined;
-  const messageReason = contact.canMessage.allowed ? undefined : contact.canMessage.reason;
+  const messageReason = contact.canMessage.allowed || contact.hasConversation ? undefined : contact.canMessage.reason;
 
   return (
     <div className={styles.actionsArea}>
@@ -119,12 +125,14 @@ function OtherProfileActions({ user }: { user: User }) {
           <button
             type="button"
             className={styles.inlineButton}
-            onClick={() =>
+            onClick={() => {
+              // The note goes once unblocked: keep focus with the actions.
+              moreRef.current?.focus();
               void act(async () => {
                 await unblockUser(user.id);
                 refresh();
-              }, 'Couldn’t unblock. Please try again.')
-            }
+              }, 'Couldn’t unblock. Please try again.');
+            }}
           >
             Unblock
           </button>
@@ -143,7 +151,7 @@ function OtherProfileActions({ user }: { user: User }) {
           <Icon name="comment" />
           Message
         </button>
-        <div className={styles.menuWrap}>
+        <div className={styles.menuWrap} ref={callWrapRef}>
           <button
             ref={callRef}
             type="button"
@@ -176,7 +184,7 @@ function OtherProfileActions({ user }: { user: User }) {
             </ul>
           )}
         </div>
-        <div className={styles.menuWrap}>
+        <div className={styles.menuWrap} ref={moreWrapRef}>
           <button
             ref={moreRef}
             type="button"
@@ -198,6 +206,7 @@ function OtherProfileActions({ user }: { user: User }) {
                   className={styles.menuItem}
                   onClick={() => {
                     setOpen(undefined);
+                    moreRef.current?.focus();
                     void act(async () => {
                       await (contact.blocked ? unblockUser(user.id) : blockUser(user.id));
                       refresh();

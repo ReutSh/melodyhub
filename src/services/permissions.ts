@@ -57,6 +57,9 @@ export function callPermission(me: string, peer: User, conversation?: Conversati
     if (pending) return pending;
     if (conversation.requestState === 'pending') return deny(`You can call once ${peer.name} accepts`);
     if (conversation.createdBy === peer.id) return ALLOWED;
+  } else if (!areConnected(me, peer.id) && peer.whoCanCall !== 'nobody') {
+    // A first contact with a non-connection is a message request, and requests allow no calls.
+    return deny(`Message ${peer.name} first: calls open once they accept`);
   }
   if (peer.whoCanCall === 'nobody') return deny(`${peer.name} isn't accepting calls`);
   if (peer.whoCanCall === 'connections' && !areConnected(me, peer.id)) return deny(`${peer.name} only accepts calls from connections`);

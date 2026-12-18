@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { REPLIES } from '../services/demo/scripts';
 import { seedDemoData } from '../services/demo/seed';
 import { utcToZonedParts } from '../utils/time';
 import { mediaAttachments } from './media';
@@ -204,7 +205,7 @@ describe('mock messaging', () => {
   const messagesIn = (conversationId: string) => messages.filter((m) => m.conversationId === conversationId);
   const unreadFor = (userId: string, conversationId: string) => {
     const lastReadAt = membersOf(conversationId).find((m) => m.userId === userId)?.lastReadAt;
-    return messagesIn(conversationId).filter((m) => m.senderId !== userId && m.kind !== 'call' && (!lastReadAt || m.createdAt > lastReadAt)).length;
+    return messagesIn(conversationId).filter((m) => m.senderId !== userId && (m.kind !== 'call' || calls.find((c) => c.id === m.callId)?.status === 'missed') && (!lastReadAt || m.createdAt > lastReadAt)).length;
   };
 
   it('gives Lena at least 6 conversations of 8–40 messages, plus a request from Sam', () => {
@@ -245,6 +246,10 @@ describe('mock messaging', () => {
     for (const call of calls) {
       if (call.status === 'ended') expect(call.durationSeconds).toBeGreaterThan(0);
     }
+  });
+
+  it('has at least 3 scripted reply lines for every user', () => {
+    for (const user of users) expect(REPLIES[user.id]?.length ?? 0, user.id).toBeGreaterThanOrEqual(3);
   });
 
   it('has connections between real users, and both a "connections only" and a "nobody" setting', () => {

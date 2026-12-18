@@ -403,7 +403,7 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
 - **Tests cover:** a daylight-saving change (a New York event on the morning of 2027-03-14), a viewer in a different zone, and dates near midnight.
 
 **Dev-only tools**
-- A **"Demo" button** in the bottom-left corner (above the tab bar on phones) opens a **Demo tools** dialog:
+- A **"Demo" button** (in the top bar's right side on phones, clear of the tab bar and the message composer; bottom left from 768px) opens a **Demo tools** dialog:
   - "Viewing as" (the user switcher)
   - **Simulate incoming call**: voice or video, from a chosen user
   - **Reset demo data**
@@ -445,12 +445,12 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
 
 | Component | Props | Used by |
 |---|---|---|
-| `ConversationListItem` | `conversation: ConversationSummary`, `currentUserId` | Inbox |
-| `MessageBubble` | `message: Message`, `mine: boolean`, `status?: 'sending' \| 'sent' \| 'read' \| 'failed'`, `onRetry?` | Conversation |
-| `CallEntry` | `call: Call`, `currentUserId`, `onCallBack` | Conversation |
-| `MessageComposer` | `onSend(draft)`, `onTyping(isTyping)`, `disabled?`, `disabledReason?`, `demoMedia` (sample photos and clips) | Conversation |
+| `ConversationListItem` | `conversation: ConversationSummary` (already from the current user's side) | Inbox |
+| `MessageBubble` | `message` (a text, photo or voice message), `mine: boolean`, `senderName` (for screen readers), `status?: 'sending' \| 'sent' \| 'read' \| 'failed'`, `onRetry?` | Conversation |
+| `CallEntry` | `call: Call`, `onCallBack?` (left out when calling isn't allowed; the header says why) | Conversation |
+| `MessageComposer` | `onSend(draft)`, `onTyping(isTyping)`, `disabledReason?` (shown in place of the composer), `recipientName` (the field's label), `demoMedia` (sample photos and clips) | Conversation |
 | `TypingIndicator` | `name: string` | Conversation |
-| `CallPanel` | `call: CallWithPeer`, `direction: 'outgoing' \| 'incoming'`, `muted`, `cameraOn`, `onAccept`, `onDecline`, `onEnd`, `onToggleMute`, `onToggleCamera` | `CallProvider` (in `AppLayout`) |
+| `CallPanel` | `call: CallWithPeer`, `direction: 'outgoing' \| 'incoming'`, `muted`, `cameraOn`, `onAccept`, `onDecline`, `onEnd`, `onToggleMute`, `onToggleCamera`, `remoteVideoUrl` (Stage 1: the sample clip) | `CallProvider` (in `AppLayout`) |
 | `ReportDialog` | `targetLabel`, `onSubmit(reason, note)`, `onClose` | Conversation, Profile |
 | `UnreadBadge` | `count: number` | NavBar, `ConversationListItem` |
 
@@ -493,6 +493,9 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
 
 **Implementation notes (branch 2, `feature/messaging-calls-mock`).** Decisions made while building, within the rules above:
 - **Which actions can fail** on the failing build (`VITE_SIMULATE_FAILURE_RATE=1`): sending, accepting, deleting, blocking, unblocking, reporting, a privacy change and starting a call are simulated writes, and roll back with a message. Marking a conversation read, and answering, declining or ending a call, are local and never fail, so no one is stuck in a call.
+- **Messages in an accepted conversation** keep working for both people whatever their "Who can message me" setting: the setting governs starting a conversation (product §12.3). A block still stops them.
+- **Calls before any conversation:** a non-connection can't call, even with "Everyone", because the first contact is a message request.
+- **Unread:** a missed call counts as unread; calls you answered, declined or made don't.
 - **Calls in an accepted conversation:** always allowed in a conversation the callee started (product §12.3, "conversations you started keep working both ways"); otherwise the callee's "Who can call me" applies. A pending request allows no calls.
 - **Blocking the sender of a pending request** also deletes the request. **Deleting** removes the conversation for both people (Stage 1 has no per-member hiding).
 - **A conversation opened but never written in** stays out of both inboxes.

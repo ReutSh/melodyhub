@@ -13,7 +13,7 @@
   padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
   overflow: hidden;
   color: var(--color-on-brand);
-  background: linear-gradient(160deg, #2f4437, #1d2a22);
+  background: linear-gradient(160deg, var(--color-brand-hover), var(--color-text));
   border: 0;
 }
 
@@ -107,7 +107,7 @@
 
 .selfOff {
   color: var(--color-on-brand);
-  background: #25302a;
+  background: var(--color-text);
 }
 
 .controls {
@@ -159,7 +159,7 @@
   }
 
   .end:hover {
-    background-color: #8c3127;
+    background-color: color-mix(in srgb, var(--color-danger) 85%, black);
   }
 }
 

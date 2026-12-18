@@ -8,6 +8,7 @@ import type {
   Message,
   MessageDraft,
   MessageWithDetails,
+  Permission,
   PrivacySettings,
   ReportReason,
   User,
@@ -87,11 +88,21 @@ function messagesOf(conversationId: string): Message[] {
   return store.messages.filter((m) => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Messages from the other person since I last read the conversation; call entries included. */
+/** A missed call is news; a call I answered, declined or made isn't. */
+function countsAsUnread(message: Message): boolean {
+  if (message.kind !== 'call') return true;
+  return store.calls.find((c) => c.id === message.callId)?.status === 'missed';
+}
+
+/** Messages from the other person since I last read the conversation, plus missed calls. */
 function unreadCount(conversationId: string, userId: string): number {
   const lastReadAt = lastReadAtOf(conversationId, userId);
   return store.messages.filter(
-    (m) => m.conversationId === conversationId && m.senderId !== userId && (lastReadAt === undefined || m.createdAt > lastReadAt),
+    (m) =>
+      m.conversationId === conversationId &&
+      m.senderId !== userId &&
+      (lastReadAt === undefined || m.createdAt > lastReadAt) &&
+      countsAsUnread(m),
   ).length;
 }
 
@@ -144,6 +155,16 @@ export function appendMessage(message: Message): MessageWithDetails {
   emitConversation(message.conversationId, { type: 'message.created', message: structuredClone(details) });
   emitInboxChanged();
   return details;
+}
+
+/**
+ * A simulated network write that is dropped if the demo data is reset meanwhile (specs/stage-1.md
+ * §14.2): nothing from the old data may reach the new copy.
+ */
+async function guardedWrite(): Promise<void> {
+  const generation = getStoreGeneration();
+  await simulateWrite();
+  if (getStoreGeneration() !== generation) throw new Error('The demo data was reset while saving');
 }
 
 let idCounter = 0;
@@ -307,7 +328,7 @@ export async function sendMessage(conversationId: string, draft: MessageDraft): 
       if (previousRead === undefined) delete member.lastReadAt;
       else member.lastReadAt = previousRead;
     }
-    throw new StorageFullError('There’s no room to save this photo in the browser. Try a smaller one, or reset the demo data.');
+    throw new StorageFullError('Not sent: there’s no space left to save this photo on this device.');
   }
   const details = withCall(message);
   emitConversation(conversationId, { type: 'message.created', message: structuredClone(details) });
@@ -342,8 +363,9 @@ function scheduleReply(conversationId: string, me: string, peerId: string, gener
     }, REPLY_TIMING.typingAfterMs),
     setTimeout(() => {
       replyTimers.delete(conversationId);
-      if (!stillValid()) return;
+      // Always stop "typing…", even when the reply is cancelled.
       emitConversation(conversationId, { type: 'typing.changed', userId: peerId, typing: false });
+      if (!stillValid()) return;
       const sentBefore = store.messages.filter((m) => m.conversationId === conversationId && m.senderId === peerId && m.kind === 'text').length;
       appendMessage({
         id: newId('m'),
@@ -391,9 +413,12 @@ export function subscribeToInbox(onEvent: (event: InboxEvent) => void): Unsubscr
 export async function acceptRequest(id: string): Promise<void> {
   const { me, conversation } = requireMembership(id);
   if (!isIncomingRequest(conversation, me)) return;
-  await simulateWrite();
-  conversation.requestState = 'accepted';
-  delete conversation.requestedBy;
+  await guardedWrite();
+  // The object read before the wait may have been replaced: work on the live row.
+  const live = findConversation(id);
+  if (!live) return;
+  live.requestState = 'accepted';
+  delete live.requestedBy;
   const latest = messagesOf(id).at(-1)?.createdAt;
   if (latest) setLastReadAt(id, me, latest);
   saveStore();
@@ -404,7 +429,7 @@ export async function acceptRequest(id: string): Promise<void> {
 /** Removes the conversation for both people (Stage 1 has no per-member hiding yet). */
 export async function deleteConversation(id: string): Promise<void> {
   requireMembership(id);
-  await simulateWrite();
+  await guardedWrite();
   removeConversation(id);
   saveStore();
   emitConversation(id, { type: 'conversation.updated' });
@@ -432,7 +457,7 @@ export async function blockUser(userId: string): Promise<void> {
   const me = getCurrentUserId();
   if (userId === me) throw new Error('You can’t block yourself');
   userOrThrow(userId);
-  await simulateWrite();
+  await guardedWrite();
   if (!hasBlocked(me, userId)) store.blocks.push({ blockerId: me, blockedId: userId, createdAt: new Date().toISOString() });
   const conversation = conversationWith(me, userId);
   if (conversation && isIncomingRequest(conversation, me)) removeConversation(conversation.id);
@@ -443,7 +468,7 @@ export async function blockUser(userId: string): Promise<void> {
 
 export async function unblockUser(userId: string): Promise<void> {
   const me = getCurrentUserId();
-  await simulateWrite();
+  await guardedWrite();
   store.blocks = store.blocks.filter((b) => !(b.blockerId === me && b.blockedId === userId));
   saveStore();
   const conversation = conversationWith(me, userId);
@@ -464,7 +489,7 @@ export async function isBlockedByMe(userId: string): Promise<boolean> {
 
 async function addReport(target: { type: 'user'; userId: string } | { type: 'message'; messageId: string }, reason: ReportReason, note?: string): Promise<void> {
   const me = getCurrentUserId();
-  await simulateWrite();
+  await guardedWrite();
   const trimmed = note?.trim();
   store.reports.push({ id: newId('r'), reporterId: me, target, reason, ...(trimmed ? { note: trimmed } : {}), createdAt: new Date().toISOString(), status: 'open' });
   saveStore();
@@ -505,7 +530,7 @@ export async function getPrivacySettings(): Promise<PrivacySettings> {
 
 export async function updatePrivacySettings(patch: Partial<PrivacySettings>): Promise<PrivacySettings> {
   const me = getCurrentUserId();
-  await simulateWrite();
+  await guardedWrite();
   const user = userOrThrow(me);
   if (patch.whoCanMessage) user.whoCanMessage = patch.whoCanMessage;
   if (patch.whoCanCall) user.whoCanCall = patch.whoCanCall;
@@ -514,10 +539,16 @@ export async function updatePrivacySettings(patch: Partial<PrivacySettings>): Pr
 }
 
 /** What a profile's Message and Call buttons may do, with the reason when not (product §12.3). */
-export async function getContactPermissions(userId: string): Promise<{ canMessage: ReturnType<typeof messagePermission>; canCall: ReturnType<typeof callPermission> }> {
+export async function getContactPermissions(
+  userId: string,
+): Promise<{ canMessage: Permission; canCall: Permission; hasConversation: boolean }> {
   await delay(0, 0);
   const me = getCurrentUserId();
   const peer = userOrThrow(userId);
   const conversation = conversationWith(me, userId);
-  return structuredClone({ canMessage: messagePermission(me, peer, conversation), canCall: callPermission(me, peer, conversation) });
+  return structuredClone({
+    canMessage: messagePermission(me, peer, conversation),
+    canCall: callPermission(me, peer, conversation),
+    hasConversation: conversation !== undefined,
+  });
 }

@@ -207,7 +207,16 @@ describe('privacy settings and blocks (product §12.3)', () => {
     expect(await getContactPermissions('u8')).toEqual({
       canMessage: { allowed: false, reason: "Maximiliana Konstantinopoulou-Vanderbilt isn't accepting new messages" },
       canCall: { allowed: false, reason: "Maximiliana Konstantinopoulou-Vanderbilt isn't accepting calls" },
+      hasConversation: false,
     });
+  });
+
+  it('allows no call to a non-connection before a conversation exists: it would be a request', async () => {
+    // Noa (u10) accepts calls from connections only; with "Everyone" the first contact is still a request.
+    store.users.forEach((u) => {
+      if (u.id === 'u10') u.whoCanCall = 'everyone';
+    });
+    expect((await getContactPermissions('u10')).canCall).toEqual({ allowed: false, reason: 'Message Noa first: calls open once they accept' });
   });
 
   it('keeps conversations I started working both ways when I choose Nobody', async () => {
@@ -260,6 +269,25 @@ describe('privacy settings and blocks (product §12.3)', () => {
     await blockUser('u2');
     await vi.advanceTimersByTimeAsync(REPLY_TIMING.replyAfterMs + 100);
     expect((await getMessages('cv-kofi')).at(-1)).toMatchObject({ senderId: 'u1', text: 'Hello' });
+  });
+
+  it('drops a block, a report or a privacy change that finishes after a reset', async () => {
+    const resolvers: (() => void)[] = [];
+    vi.spyOn(delayModule, 'simulateWrite').mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const pending = [blockUser('u2'), reportUser('u6', 'spam'), updatePrivacySettings({ whoCanMessage: 'nobody' })];
+    resetStore(MOCK_NOW);
+    resolvers.forEach((resolve) => {
+      resolve();
+    });
+    for (const write of pending) await expect(write).rejects.toThrow('The demo data was reset while saving');
+    expect(store.blocks).toEqual([]);
+    expect(store.reports).toEqual([]);
+    expect(store.users.find((u) => u.id === 'u1')?.whoCanMessage).toBe('everyone');
   });
 
   it('stores a report with the reason and trimmed note', async () => {

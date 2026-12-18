@@ -87,10 +87,19 @@ describe('incoming calls (demo tools)', () => {
     expect(await lastEntry('cv-sofia')).toBe('Voice call · 1:05');
   });
 
-  it('adds "Declined" when declined', async () => {
+  it('adds "Declined" when declined; answered and declined calls aren’t unread, missed ones are', async () => {
+    const before = await getUnreadTotal();
     const call = simulateIncomingCall('u3', 'video');
     await declineCall(call.id);
     expect(await lastEntry('cv-sofia')).toBe('Declined');
+    const answered = simulateIncomingCall('u3', 'voice');
+    await answerCall(answered.id);
+    await endCall(answered.id);
+    expect(await getUnreadTotal()).toBe(before);
+  });
+
+  it('rejects, rather than throws, for an unknown call', async () => {
+    await expect(endCall('nope')).rejects.toThrow('Call not found');
   });
 
   it('becomes an unread "Missed voice call" after 30 s', async () => {

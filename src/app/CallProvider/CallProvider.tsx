@@ -52,8 +52,12 @@ export function CallProvider({ children }: { children: ReactNode }) {
       if (FINAL.has(update.status)) {
         setActive(undefined);
         const target = returnFocusRef.current;
-        // Back to where the user was, if it's still on the page.
-        if (target?.isConnected) requestAnimationFrame(() => { target.focus(); });
+        // Back to where the user was if that still takes focus (a control in a closed dialog
+        // doesn't), otherwise to the main content.
+        requestAnimationFrame(() => {
+          if (target?.isConnected) target.focus();
+          if (document.activeElement !== target) document.getElementById('main')?.focus();
+        });
         return;
       }
       setActive((current) => (current?.call.id === update.id ? { ...current, call: { ...current.call, ...update } } : current));

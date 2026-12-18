@@ -97,9 +97,16 @@
   background-color: var(--color-brand-soft);
 }
 
+.callReason {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .typingRow {
   min-height: 1.25rem;
-  padding-left: calc(44px + var(--space-3));
+  padding-left: calc(var(--touch-target) + var(--space-3));
 }
 
 .banner,

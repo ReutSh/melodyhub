@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent, SyntheticEvent } from 'react';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../Button/Button.module.css';
 import type { MessageAudio, MessageDraft, MessageImage } from '../../types';
 import { formatDuration } from '../../utils/format';
 import { scalePhoto } from '../../utils/image';
@@ -44,6 +44,7 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
   const audioIndex = useRef(0);
   // The field isn't on screen while recording: focus it once it's back.
   const focusFieldNext = useRef(false);
+  const stopRef = useRef<HTMLButtonElement>(null);
 
   // The recording timer: whole seconds since Record.
   useEffect(() => {
@@ -55,6 +56,11 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
       clearInterval(timer);
     };
   }, [mode]);
+
+  // Recording replaces the field: focus "Stop and send" so focus isn't lost.
+  useEffect(() => {
+    if (mode.kind === 'recording') stopRef.current?.focus();
+  }, [mode.kind]);
 
   useEffect(() => {
     if (mode.kind === 'idle' && focusFieldNext.current) {
@@ -148,7 +154,7 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
         <button type="button" className={buttons.secondary} onClick={() => { stopRecording(false); }}>
           Cancel
         </button>
-        <button type="button" className={buttons.primary} onClick={() => { stopRecording(true); }}>
+        <button ref={stopRef} type="button" className={buttons.primary} onClick={() => { stopRecording(true); }}>
           Stop and send
         </button>
       </div>

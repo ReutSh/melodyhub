@@ -53,10 +53,15 @@ export function CallPanel({ call, direction, muted, cameraOn, onAccept, onDeclin
   const video = call.type === 'video';
   const name = firstName(call.peer.name);
 
+  // Open while mounted. Only End, Cancel, Accept or Decline closes it: if the browser closes the
+  // dialog anyway (Chrome lets a repeated Escape through), it opens again.
+  const unmounting = useRef(false);
   useEffect(() => {
     const dialog = dialogRef.current;
+    unmounting.current = false;
     if (dialog && !dialog.open) dialog.showModal();
     return () => {
+      unmounting.current = true;
       dialog?.close();
     };
   }, []);
@@ -82,6 +87,13 @@ export function CallPanel({ call, direction, muted, cameraOn, onAccept, onDeclin
       onCancel={(event) => {
         // Escape doesn't hang up by accident: End is a deliberate button.
         event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') event.preventDefault();
+      }}
+      onClose={() => {
+        const dialog = dialogRef.current;
+        if (!unmounting.current && dialog && !dialog.open) dialog.showModal();
       }}
     >
       {video && call.status === 'ongoing' && (

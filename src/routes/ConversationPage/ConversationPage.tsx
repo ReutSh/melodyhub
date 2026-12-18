@@ -14,6 +14,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { TypingIndicator } from '../../components/TypingIndicator';
 import { useCalls } from '../../hooks/callContext';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
+import { useDismiss } from '../../hooks/useDismiss';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useFromState } from '../../hooks/useFromState';
 import {
@@ -32,7 +33,7 @@ import {
   subscribeToConversation,
   unblockUser,
 } from '../../services/messaging';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../../components/Button/Button.module.css';
 import type { CallType, ConversationWithDetails, MessageDraft, MessageWithDetails } from '../../types';
 import { cx } from '../../utils/cx';
 import { NotFoundPage } from '../NotFoundPage';
@@ -84,6 +85,12 @@ function draftAsMessage(pending: PendingMessage, conversationId: string, me: str
   return { ...base, kind: 'audio' as const, audio: draft.audio };
 }
 
+/** Messages from two sources, without duplicates, oldest first. */
+function mergeMessages(a: MessageWithDetails[], b: MessageWithDetails[]): MessageWithDetails[] {
+  const byId = new Map([...a, ...b].map((m) => [m.id, m]));
+  return [...byId.values()].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+}
+
 let localCounter = 0;
 
 const DEMO_MEDIA: DemoMedia = { photos: getSamplePhotos(), voiceMessage: sampleVoiceMessage };
@@ -106,6 +113,8 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
   const [loadError, setLoadError] = useState<Error>();
   const bottomRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const focusFieldNext = useRef(false);
   // Scroll to the newest message, except when older ones were added above.
   const stickToBottom = useRef(true);
 
@@ -121,6 +130,48 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     return next;
   }, [conversationId]);
 
+  // What the live handler needs from the latest render, without re-subscribing.
+  const peerNameRef = useRef('');
+  const incomingRequestRef = useRef(false);
+  useEffect(() => {
+    peerNameRef.current = details?.peer.name ?? '';
+    incomingRequestRef.current = details?.incomingRequest ?? false;
+  }, [details]);
+
+  // Live updates, subscribed before the first load so nothing in between is missed: new messages,
+  // read receipts, typing, and changes such as a block.
+  useEffect(
+    () =>
+      subscribeToConversation(conversationId, (event) => {
+        switch (event.type) {
+          case 'message.created':
+            stickToBottom.current = true;
+            setMessages((current) => mergeMessages(current, [event.message]));
+            if (event.message.senderId !== me) {
+              setTypingState(false);
+              setAnnouncement(event.message.kind === 'call' ? 'New call entry' : `New message from ${peerNameRef.current}`);
+              if (!incomingRequestRef.current) void markConversationRead(conversationId);
+            }
+            break;
+          case 'member.read':
+            if (event.userId !== me) setDetails((current) => (current ? { ...current, peerLastReadAt: event.lastReadAt } : current));
+            break;
+          case 'typing.changed':
+            if (event.userId !== me) setTypingState(event.typing);
+            break;
+          case 'call.updated':
+            break;
+          case 'conversation.updated':
+            setTypingState(false);
+            void reloadDetails().then((next) => {
+              if (next === null) void navigate('/messages', { replace: true });
+            });
+            break;
+        }
+      }),
+    [conversationId, me, reloadDetails, navigate],
+  );
+
   // First load: the conversation and its newest page of messages; then mark it read.
   useEffect(() => {
     let ignore = false;
@@ -128,7 +179,8 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
       ([conversation, page]) => {
         if (ignore) return;
         setDetails(conversation);
-        setMessages(page);
+        // Merged: a live message may have arrived while this page loaded.
+        setMessages((current) => mergeMessages(page, current));
         setHasEarlier(page.length >= MESSAGE_PAGE_SIZE);
         if (conversation && !conversation.incomingRequest) void markConversationRead(conversationId);
       },
@@ -141,58 +193,21 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     };
   }, [conversationId]);
 
-  // Live updates: new messages, read receipts, typing, and changes such as a block.
-  const peerId = peer?.id;
-  const peerName = peer?.name;
-  const incomingRequest = details?.incomingRequest ?? false;
-  useEffect(() => {
-    if (!peerId) return;
-    return subscribeToConversation(conversationId, (event) => {
-      switch (event.type) {
-        case 'message.created':
-          stickToBottom.current = true;
-          setMessages((current) => (current.some((m) => m.id === event.message.id) ? current : [...current, event.message]));
-          if (event.message.senderId !== me) {
-            setTypingState(false);
-            setAnnouncement(event.message.kind === 'call' ? 'New call entry' : `New message from ${peerName ?? ''}`);
-            if (!incomingRequest) void markConversationRead(conversationId);
-          }
-          break;
-        case 'member.read':
-          if (event.userId === peerId) setDetails((current) => (current ? { ...current, peerLastReadAt: event.lastReadAt } : current));
-          break;
-        case 'typing.changed':
-          if (event.userId === peerId) setTypingState(event.typing);
-          break;
-        case 'call.updated':
-          break;
-        case 'conversation.updated':
-          void reloadDetails().then((next) => {
-            if (next === null) void navigate('/messages', { replace: true });
-          });
-          break;
-      }
-    });
-  }, [conversationId, peerId, peerName, me, incomingRequest, reloadDetails, navigate]);
-
   useLayoutEffect(() => {
     if (stickToBottom.current) bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, pending.length, typing]);
 
-  // Close the menu with Escape, returning focus to its button.
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+  }, []);
+  useDismiss(menuOpen, menuWrapRef, menuButtonRef, closeMenu);
+
+  // After Accept the banner goes: move focus to the message field that replaces it.
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-        menuButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
+    if (!focusFieldNext.current || !details?.canMessage.allowed) return;
+    focusFieldNext.current = false;
+    document.querySelector<HTMLTextAreaElement>('main form textarea')?.focus();
+  }, [details]);
 
   if (loadError) throw loadError;
   if (details === null) return <NotFoundPage thing="conversation" />;
@@ -201,10 +216,13 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     sendMessage(conversationId, item.draft).then(
       (message) => {
         setPending((current) => current.filter((p) => p.localId !== item.localId));
-        setMessages((current) => (current.some((m) => m.id === message.id) ? current : [...current, message]));
+        setMessages((current) => mergeMessages(current, [message]));
+        // A request allows one message: fetch what's allowed now, so the composer closes.
+        if (details?.conversation.requestState === 'pending') void reloadDetails();
       },
       (error: unknown) => {
         setPending((current) => current.map((p) => (p.localId === item.localId ? { ...p, status: 'failed' } : p)));
+        setAnnouncement('Message not sent');
         if (error instanceof Error && error.name !== 'Error') {
           // A permission or storage problem: say why, and refresh what's allowed.
           setNotice(error.message);
@@ -238,7 +256,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
     try {
       const page = await getMessages(conversationId, { before: oldest });
       stickToBottom.current = false;
-      setMessages((current) => [...page, ...current]);
+      setMessages((current) => mergeMessages(page, current));
       setHasEarlier(page.length >= MESSAGE_PAGE_SIZE);
     } catch {
       setNotice('Couldn’t load earlier messages. Please try again.');
@@ -315,8 +333,9 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
                   key={type}
                   type="button"
                   className={buttons.icon}
-                  aria-label={`${type === 'voice' ? 'Voice' : 'Video'} call${callBlockedReason ? ` (unavailable: ${callBlockedReason})` : ''}`}
+                  aria-label={`${type === 'voice' ? 'Voice' : 'Video'} call`}
                   aria-disabled={callBlockedReason ? 'true' : undefined}
+                  aria-describedby={callBlockedReason ? 'call-unavailable' : undefined}
                   title={callBlockedReason ?? `${type === 'voice' ? 'Voice' : 'Video'} call`}
                   onClick={() => {
                     call(type);
@@ -325,7 +344,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
                   <Icon name={type === 'voice' ? 'phone' : 'video'} />
                 </button>
               ))}
-              <div className={styles.menuWrap}>
+              <div className={styles.menuWrap} ref={menuWrapRef}>
                 <button
                   ref={menuButtonRef}
                   type="button"
@@ -347,6 +366,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
                         className={styles.menuItem}
                         onClick={() => {
                           setMenuOpen(false);
+                          menuButtonRef.current?.focus();
                           void run(() => (details.blockedByMe ? unblockUser(peer.id) : blockUser(peer.id)), 'That didn’t work. Please try again.');
                         }}
                       >
@@ -378,6 +398,11 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
               </div>
             </div>
           </div>
+          {callBlockedReason && (
+            <p id="call-unavailable" className={styles.callReason}>
+              Calls unavailable: {callBlockedReason}
+            </p>
+          )}
           <div className={styles.typingRow} aria-live="polite">
             {typing && <TypingIndicator name={peer.name} />}
           </div>
@@ -386,7 +411,15 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
         {details.blockedByMe && (
           <p className={styles.banner}>
             You blocked {peer.name} ·{' '}
-            <button type="button" className={styles.inlineButton} onClick={() => void run(() => unblockUser(peer.id), 'Couldn’t unblock. Please try again.')}>
+            <button
+              type="button"
+              className={styles.inlineButton}
+              onClick={() => {
+                // The banner goes once unblocked: keep focus in the header.
+                menuButtonRef.current?.focus();
+                void run(() => unblockUser(peer.id), 'Couldn’t unblock. Please try again.');
+              }}
+            >
               Unblock
             </button>
           </p>
@@ -398,7 +431,14 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
               {peer.name} isn’t a connection. Accept their message?
             </p>
             <div className={styles.requestActions}>
-              <button type="button" className={buttons.primary} onClick={() => void run(() => acceptRequest(conversationId), 'Couldn’t accept. Please try again.')}>
+              <button
+                type="button"
+                className={buttons.primary}
+                onClick={() => {
+                  focusFieldNext.current = true;
+                  void run(() => acceptRequest(conversationId), 'Couldn’t accept. Please try again.');
+                }}
+              >
                 Accept
               </button>
               <button
@@ -448,11 +488,7 @@ function ConversationScreen({ conversationId }: { conversationId: string }) {
               {dayHeader(index)}
               {message.kind === 'call' ? (
                 message.call && (
-                  <CallEntry
-                    call={message.call}
-                    onCallBack={call}
-                    {...(callBlockedReason ? { callBackDisabledReason: callBlockedReason } : {})}
-                  />
+                  <CallEntry call={message.call} {...(callBlockedReason ? {} : { onCallBack: call })} />
                 )
               ) : (
                 <MessageBubble message={message} mine={message.senderId === me} senderName={peer.name} status={statusOf(message)} />

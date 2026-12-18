@@ -1,15 +1,16 @@
 import type { Call } from '../../types';
 import { callEntryLabel } from '../../utils/messaging';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../Button/Button.module.css';
 import { Icon } from '../Icon';
 import ownStyles from './CallEntry.module.css';
 
 export interface CallEntryProps {
   call: Call;
-  /** Calls back with the same type; left out when calling isn't allowed. */
+  /**
+   * Calls back with the same type. Left out when calling isn't allowed: the button is then hidden,
+   * and the conversation header shows why.
+   */
   onCallBack?: (type: Call['type']) => void;
-  /** Why "Call back" is unavailable, shown on the button. */
-  callBackDisabledReason?: string;
 }
 
 function formatClock(iso: string): string {
@@ -17,7 +18,7 @@ function formatClock(iso: string): string {
 }
 
 /** A centered row in the conversation: "Video call · 2:14", "Missed voice call", "Declined", with "Call back". */
-export function CallEntry({ call, onCallBack, callBackDisabledReason }: CallEntryProps) {
+export function CallEntry({ call, onCallBack }: CallEntryProps) {
   const label = callEntryLabel(call);
   const missed = call.status === 'missed';
   return (
@@ -29,18 +30,16 @@ export function CallEntry({ call, onCallBack, callBackDisabledReason }: CallEntr
       <time className={ownStyles.time} dateTime={call.endedAt ?? call.createdAt}>
         {formatClock(call.endedAt ?? call.createdAt)}
       </time>
-      {(onCallBack ?? callBackDisabledReason) && (
+      {onCallBack && (
         <button
           type="button"
-        className={buttons.ghost}
-        aria-disabled={callBackDisabledReason ? 'true' : undefined}
-        title={callBackDisabledReason}
-        aria-label={`Call back (${call.type === 'video' ? 'video' : 'voice'})${callBackDisabledReason ? `: ${callBackDisabledReason}` : ''}`}
-        onClick={() => {
-          if (!callBackDisabledReason) onCallBack?.(call.type);
-        }}
-      >
-        Call back
+          className={buttons.ghost}
+          aria-label={`Call back (${call.type === 'video' ? 'video' : 'voice'})`}
+          onClick={() => {
+            onCallBack(call.type);
+          }}
+        >
+          Call back
         </button>
       )}
     </li>

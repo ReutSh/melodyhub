@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { DEMO_PORT, FAILING_PORT } from '../playwright.config';
-import { axeViolations, expect, test, waitForScreen } from './fixtures';
+import { axeViolations, expect, hasHorizontalScroll, test, waitForScreen } from './fixtures';
 
 // Messaging and calls (specs/stage-1.md §14.4, §14.9 "Messaging" and "Calls"; product §12).
 // Runs on the demo build, which has the demo tools; each test starts from fresh demo data.
@@ -140,6 +140,20 @@ test.describe('the Messaging and Calls scenarios', () => {
   });
 });
 
+test('the call panel fits and passes axe at every width', async ({ page }) => {
+  await page.goto(`${DEMO}/messages/cv-kofi`);
+  await waitForScreen(page);
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.getByRole('button', { name: 'Voice call', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Calling Kofi…' })).toBeVisible();
+    expect(await hasHorizontalScroll(page), `${String(width)}px`).toBe(false);
+    expect(await axeViolations(page), `${String(width)}px`).toEqual([]);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(callPanel(page)).toHaveCount(0);
+  }
+});
+
 test.describe('unread counts', () => {
   test.use({ baseURL: DEMO });
 
@@ -207,6 +221,20 @@ test.describe('privacy, requests and blocks', () => {
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
     await expect(composer(page)).toBeVisible();
     await expect(messagesTab(page)).toHaveAccessibleName('Messages, 5 unread');
+  });
+
+  test('a new request to a non-connection: one message, then the composer closes with the reason', async ({ page }) => {
+    // Noa (u10) isn't connected to Lena and has no conversation with her.
+    await page.goto('/users/u10');
+    await waitForScreen(page);
+    await page.getByRole('button', { name: 'Message', exact: true }).click();
+    await expect(page).toHaveURL(/\/messages\//);
+    await composer(page).fill('Hi Noa! Fancy a jam?');
+    await composer(page).press('Enter');
+    await expect(messageList(page).getByText('Sent', { exact: true })).toBeVisible();
+    await expect(page.getByRole('note')).toHaveText('You can send more once Noa accepts');
+    await expect(composer(page)).toHaveCount(0);
+    await expect(page.getByText('Calls unavailable: You can call once Noa accepts')).toBeVisible();
   });
 
   test('blocking stops both sides; the blocked person only sees "isn’t accepting"', async ({ page }) => {
@@ -293,6 +321,16 @@ test.describe('on the failing build', () => {
     await page.reload();
     await waitForScreen(page);
     await expect(messageList(page).getByText('Will this arrive?')).toHaveCount(0);
+  });
+
+  test('a call that can’t start says so on the profile, which stays open', async ({ page }) => {
+    await page.goto('/users/u2');
+    await waitForScreen(page);
+    await page.getByRole('button', { name: 'Call', exact: true }).click();
+    await page.getByRole('button', { name: 'Video call' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'The call couldn’t start. Please try again.' })).toBeVisible();
+    await expect(page).toHaveURL(/\/users\/u2$/);
+    await expect(callPanel(page)).toHaveCount(0);
   });
 
   test('a failed block and a failed privacy change put things back, with a message', async ({ page }) => {

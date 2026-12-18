@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SyntheticEvent } from 'react';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../Button/Button.module.css';
 import type { ReportReason } from '../../types';
 import styles from './ReportDialog.module.css';
 

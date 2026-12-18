@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { BackLabelProvider } from '../../components/BackLabelProvider';
 import { BackLink } from '../../components/BackLink';
 import { Avatar } from '../../components/Avatar';
@@ -6,7 +6,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getBlockedUsers, getPrivacySettings, unblockUser, updatePrivacySettings } from '../../services/messaging';
-import buttons from '../../styles/buttons.module.css';
+import buttons from '../../components/Button/Button.module.css';
 import type { PrivacyLevel, PrivacySettings, User } from '../../types';
 import styles from './PrivacySettingsPage.module.css';
 
@@ -41,30 +41,39 @@ export function PrivacySettingsPage() {
   const [blocked, setBlocked] = useState<User[]>();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState<Error>();
+  const blockedHeadingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let ignore = false;
-    void Promise.all([getPrivacySettings(), getBlockedUsers()]).then(([loaded, users]) => {
-      if (ignore) return;
-      setSettings(loaded);
-      setBlocked(users);
-    });
+    Promise.all([getPrivacySettings(), getBlockedUsers()]).then(
+      ([loaded, users]) => {
+        if (ignore) return;
+        setSettings(loaded);
+        setBlocked(users);
+      },
+      (reason: unknown) => {
+        if (!ignore) setLoadError(reason instanceof Error ? reason : new Error(String(reason)));
+      },
+    );
     return () => {
       ignore = true;
     };
   }, [me]);
 
   const change = async (key: keyof PrivacySettings, value: PrivacyLevel) => {
-    if (!settings) return;
-    const previous = settings;
-    setSettings({ ...settings, [key]: value });
+    const previous = settings?.[key];
+    if (!previous) return;
+    setSettings((current) => current && { ...current, [key]: value });
     setStatus('');
     setError('');
     try {
-      setSettings(await updatePrivacySettings({ [key]: value }));
+      const saved = await updatePrivacySettings({ [key]: value });
+      // Only this setting: another change may be on its way.
+      setSettings((current) => current && { ...current, [key]: saved[key] });
       setStatus('Saved');
     } catch {
-      setSettings(previous);
+      setSettings((current) => current && { ...current, [key]: previous });
       setError('Your change wasn’t saved. Please try again.');
     }
   };
@@ -75,10 +84,14 @@ export function PrivacySettingsPage() {
       await unblockUser(user.id);
       setBlocked((current) => current?.filter((u) => u.id !== user.id));
       setStatus(`${user.name} is unblocked`);
+      // The row (and its button) is gone: keep focus in the section.
+      blockedHeadingRef.current?.focus();
     } catch {
       setError(`Couldn’t unblock ${user.name}. Please try again.`);
     }
   };
+
+  if (loadError) throw loadError;
 
   return (
     <BackLabelProvider label="Privacy & Sharing">
@@ -107,7 +120,7 @@ export function PrivacySettingsPage() {
         </section>
 
         <section className={styles.section} aria-labelledby="blocked-users">
-          <h2 id="blocked-users" className={styles.heading}>
+          <h2 id="blocked-users" ref={blockedHeadingRef} tabIndex={-1} className={styles.heading}>
             Blocked people
           </h2>
           {blocked?.length === 0 && <p className={styles.hint}>You haven’t blocked anyone.</p>}
