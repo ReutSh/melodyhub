@@ -97,6 +97,7 @@ a.commentCount:active {
 .compact audio,
 .compact video,
 .compact time,
+.compact form,
 .compact .text {
   position: relative;
   z-index: 1;
