@@ -190,6 +190,11 @@
   padding: 2px;
 }
 
+.shape {
+  display: none;
+  color: var(--status-color);
+}
+
 .compactItem .itemTime,
 .compactItem .itemTitle {
   position: absolute;
@@ -230,7 +235,7 @@
 }
 
 .item {
-  --type-color: var(--color-brand);
+  --status-color: var(--color-brand);
 
   display: flex;
   flex: 1 1 16rem;
@@ -242,7 +247,7 @@
   text-decoration: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-left: 4px solid var(--type-color);
+  border-left: 4px solid var(--status-color);
   border-radius: var(--radius-md);
 }
 
@@ -256,24 +261,52 @@
   border-radius: var(--radius-sm);
 }
 
-.type-gig {
-  --type-color: var(--avatar-bg-1);
+.status-open {
+  --status-color: var(--status-open);
 }
 
-.type-collaboration {
-  --type-color: var(--avatar-bg-4);
+.status-waitlist {
+  --status-color: var(--status-waitlist);
 }
 
-.type-jam {
-  --type-color: var(--color-accent-text);
+.status-full {
+  --status-color: var(--status-full);
 }
 
-.type-replacement {
-  --type-color: var(--avatar-bg-3);
+.status-postponed {
+  --status-color: var(--status-postponed);
 }
 
-.type-event {
-  --type-color: var(--color-accent);
+.status-cancelled {
+  --status-color: var(--status-cancelled);
+}
+
+.status-past {
+  --status-color: var(--status-past);
+}
+
+/* The legend: a swatch and the status in words. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.swatch {
+  font-size: var(--font-size-sm);
+  line-height: 1;
+  color: var(--status-color);
 }
 
 .itemIcon {
@@ -281,7 +314,7 @@
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 1px;
-  color: var(--type-color);
+  color: var(--status-color);
 }
 
 .itemBody {
@@ -307,6 +340,12 @@
   color: var(--color-text-muted);
 }
 
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .chip {
   padding: 0 var(--space-2);
   font-size: var(--font-size-xs);
@@ -314,6 +353,11 @@
   white-space: nowrap;
   background: var(--color-accent-soft);
   border-radius: var(--radius-full);
+}
+
+.statusChip {
+  color: var(--status-color);
+  background: color-mix(in srgb, var(--status-color) 12%, var(--color-surface));
 }
 
 .label-going,
@@ -399,6 +443,10 @@
 }
 
 @media (min-width: 768px) {
+  .compactItem .shape {
+    display: inline;
+  }
+
   .cell {
     height: 8.5rem;
   }
@@ -414,7 +462,7 @@
     gap: var(--space-1);
     min-width: 0;
     padding: 1px var(--space-1);
-    background: var(--color-bg);
+    background: color-mix(in srgb, var(--status-color) 10%, var(--color-surface));
   }
 
   .compactItem .itemIcon {

@@ -19,9 +19,8 @@ import {
   weekDays,
   WEEKDAY_NAMES,
 } from '../../utils/calendarGrid';
-import { groupByDay, itemDay, itemTime, labelName } from '../../utils/calendarItems';
+import { groupByDay, itemDay, itemStatus, itemTime, labelName, STATUS_LEGEND, STATUS_SHAPES } from '../../utils/calendarItems';
 import { cx } from '../../utils/cx';
-import { STATUS_BADGES } from '../../utils/opportunity';
 import type { LocalDate } from '../../utils/time';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
 import styles from './Calendar.module.css';
@@ -139,6 +138,17 @@ export function Calendar(props: CalendarProps) {
         </div>
       </div>
 
+      <ul className={styles.legend} aria-label="Colours">
+        {STATUS_LEGEND.map((entry) => (
+          <li key={entry.key} className={cx(styles.legendItem, styles[`status-${entry.key}`])}>
+            <span className={styles.swatch} aria-hidden="true">
+              {STATUS_SHAPES[entry.key]}
+            </span>
+            {entry.name}
+          </li>
+        ))}
+      </ul>
+
       {/* The list has no period title; its day headings still need a level above them. */}
       {listing && (
         <h2 className="visually-hidden" data-heading="period" tabIndex={-1}>
@@ -221,34 +231,49 @@ function DateJump({ date, onDateChange }: { date: string; onDateChange: (date: s
 interface ItemProps {
   item: CalendarItem;
   timeZone: string;
+  today: LocalDate;
   compact?: boolean;
   tabIndex?: number;
 }
 
 /** One item: a link with its type icon, time, title, a status or label chip and its notice. */
-function ItemLink({ item, timeZone, compact = false, tabIndex }: ItemProps) {
+function ItemLink({ item, timeZone, today, compact = false, tabIndex }: ItemProps) {
   // Its page's "Back" returns here.
   const fromState = useFromState();
   const cancelled = item.status === 'cancelled';
-  const chip = item.label ? labelName(item.label) : item.kind === 'deadline' ? 'Deadline' : STATUS_BADGES[item.status];
+  // Coloured by status (the legend says which is which); the type is the icon.
+  const status = itemStatus(item, timeZone, today);
   return (
     <Link
       to={item.href}
       state={fromState}
       tabIndex={tabIndex}
-      className={cx(styles.item, styles[`type-${item.type}`], compact && styles.compactItem, cancelled && styles.cancelled)}
+      className={cx(styles.item, styles[`status-${status.key}`], compact && styles.compactItem, cancelled && styles.cancelled)}
     >
       <Icon name={item.kind === 'deadline' ? 'clock' : OPPORTUNITY_TYPE_ICONS[item.type]} className={styles.itemIcon} />
       <span className={styles.itemBody}>
-        <span className={styles.itemTime}>{itemTime(item, timeZone, compact)}</span>{' '}
+        <span className={styles.itemTime}>
+          {/* Month cells: the status as a shape (from 768px) and in words in the name; the legend matches them. */}
+          {compact && (
+            <span className={styles.shape} aria-hidden="true">
+              {STATUS_SHAPES[status.key]}{' '}
+            </span>
+          )}
+          {itemTime(item, timeZone, compact)}
+          {compact && !cancelled && <span className="visually-hidden">, {status.name}</span>}
+        </span>{' '}
         {/* Crossed out, and said: "Cancelled" is in the name, not only in the styling. */}
         {cancelled && <span className="visually-hidden">Cancelled:</span>}
         {cancelled && ' '}
         <span className={styles.itemTitle}>{cancelled ? <s>{item.title}</s> : item.title}</span>
-        {!compact && chip && (
+        {!compact && (
           <>
             {' '}
-            <span className={cx(styles.chip, item.label && styles[`label-${item.label}`])}>{chip}</span>
+            <span className={styles.chips}>
+              {item.label && <span className={cx(styles.chip, styles[`label-${item.label}`])}>{labelName(item.label)}</span>}
+              {item.label && ' '}
+              <span className={cx(styles.chip, styles.statusChip)}>{status.name}</span>
+            </span>
           </>
         )}
         {!compact && item.notice && (
@@ -362,7 +387,7 @@ function MonthGrid({ items, date, today, timeZone, titleId, onDateChange, onShow
                     <ul className={styles.cellItems}>
                       {dayItems.slice(0, MONTH_CELL_MAX).map((item) => (
                         <li key={item.id}>
-                          <ItemLink item={item} timeZone={timeZone} compact tabIndex={isFocused ? 0 : -1} />
+                          <ItemLink item={item} timeZone={timeZone} today={today} compact tabIndex={isFocused ? 0 : -1} />
                         </li>
                       ))}
                       {extra > 0 && (
@@ -405,7 +430,7 @@ function WeekView({ items, date, today, timeZone, renderItemActions }: CalendarP
               <span className="visually-hidden">{fullDayName(day)}</span>
             </h3>
             {dayItems.length > 0 ? (
-              <ItemList items={dayItems} timeZone={timeZone} renderItemActions={renderItemActions} />
+              <ItemList items={dayItems} timeZone={timeZone} today={today} renderItemActions={renderItemActions} />
             ) : (
               <p className={styles.nothing}>Nothing</p>
             )}
@@ -441,21 +466,31 @@ function AgendaView({ items, timeZone, today, period, renderItemActions, revealD
           <h3 className={styles.dayHeading} data-heading={group.day ?? 'tba'} tabIndex={-1}>
             {group.day ? dayHeading(group.day, today) : 'Date to be announced'}
           </h3>
-          <ItemList items={group.items} timeZone={timeZone} renderItemActions={renderItemActions} />
+          <ItemList items={group.items} timeZone={timeZone} today={today} renderItemActions={renderItemActions} />
         </section>
       ))}
     </div>
   );
 }
 
-function ItemList({ items, timeZone, renderItemActions }: { items: CalendarItem[]; timeZone: string; renderItemActions: CalendarProps['renderItemActions'] }) {
+function ItemList({
+  items,
+  timeZone,
+  today,
+  renderItemActions,
+}: {
+  items: CalendarItem[];
+  timeZone: string;
+  today: LocalDate;
+  renderItemActions: CalendarProps['renderItemActions'];
+}) {
   return (
     <ul className={styles.items}>
       {items.map((item) => {
         const actions = renderItemActions?.(item);
         return (
           <li key={item.id} className={styles.itemRow}>
-            <ItemLink item={item} timeZone={timeZone} />
+            <ItemLink item={item} timeZone={timeZone} today={today} />
             {actions ? <div className={styles.itemActions}>{actions}</div> : null}
           </li>
         );

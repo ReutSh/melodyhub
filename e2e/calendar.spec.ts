@@ -77,8 +77,10 @@ test.describe('the Opportunities and calendars scenario', () => {
     // 3. The general calendar, from the hub: month view, then agenda.
     await page.goto('/opportunities');
     await waitForScreen(page);
-    await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+    // The Calendar tab.
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' }).click();
     await expect(page).toHaveURL(/\/opportunities\/calendar$/);
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveTitle(/^Calendar/);
     await waitForScreen(page);
     // A phone: agenda is the default.
@@ -246,7 +248,7 @@ test.describe('notices, layout and accessibility', () => {
     await page.getByRole('button', { name: 'Going', exact: true }).click();
     await expect(page).toHaveURL(/label=going/);
     await expect(mine.getByRole('link').first()).toBeVisible();
-    const labels = await mine.locator('a [class*=chip]').allTextContents();
+    const labels = await mine.locator('a [class*=label-]').allTextContents();
     expect(labels.length).toBeGreaterThan(0);
     expect(labels.every((l) => l === 'Going')).toBe(true);
     await page.getByRole('button', { name: 'Going', exact: true }).click();

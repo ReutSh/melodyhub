@@ -76,6 +76,7 @@ describe('Calendar: month', () => {
     expect(cell(TODAY)).toHaveTextContent('Wednesday, January 13, 2027, today, 1 item');
     // 03:00Z on the 15th is 10 PM on the 14th in New York.
     expect(within(cell('2027-01-14')).getByRole('link', { name: /Late-night jazz showcase/, hidden: true })).toHaveAttribute('href', '/opportunities/o11');
+    expect(within(cell('2027-01-14')).getByRole('link', { name: /^10:00 PM\s*, Open Late-night jazz showcase$/, hidden: true })).toBeInTheDocument();
     // A deadline is an item of its own.
     expect(within(cell('2027-01-11')).getByRole('link', { name: /Deadline: Register/, hidden: true })).toBeInTheDocument();
     // "To be announced" isn't on the grid.
@@ -154,6 +155,33 @@ describe('Calendar: week and agenda', () => {
     const link = screen.getByRole('link', { name: /Rooftop sunset set/ });
     expect(link).toHaveAccessibleName('5:30 PM Cancelled: Rooftop sunset set Cancelled Cancelled by the organizer: Venue flooded');
     expect(link.querySelector('s')).toHaveTextContent('Rooftop sunset set');
+  });
+
+  it('colours each item by status, says the status in words, and shows the legend', () => {
+    setup({
+      initialView: 'agenda',
+      items: [
+        ...ITEMS,
+        item({ id: 'sold', title: 'Sold-out show', startsAt: '2027-01-16T01:00:00.000Z', status: 'full' }),
+        item({ id: 'sub', title: 'Bass sub needed', type: 'replacement', startsAt: '2027-01-16T02:00:00.000Z', status: 'full' }),
+        item({ id: 'wait', title: 'Busy workshop', startsAt: '2027-01-16T03:00:00.000Z', status: 'waitlist' }),
+      ],
+    });
+    expect(within(screen.getByRole('list', { name: 'Colours' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '●Open',
+      '◐Waitlist open',
+      '■Sold out or filled',
+      '◆Postponed',
+      '✕Cancelled',
+      '○Past',
+    ]);
+    expect(screen.getByRole('link', { name: /Sold-out show/ })).toHaveTextContent('Sold out');
+    expect(screen.getByRole('link', { name: /Bass sub needed/ })).toHaveTextContent('Replacement found');
+    expect(screen.getByRole('link', { name: /Busy workshop/ })).toHaveTextContent('Waitlist open');
+    expect(screen.getByRole('link', { name: /Late-night jazz showcase/ })).toHaveTextContent('Open');
+    expect(screen.getByRole('link', { name: /Rooftop sunset set/ })).toHaveTextContent('Cancelled');
+    // Before today: grey, "Date passed" (or "Closed" for a deadline).
+    expect(screen.getByRole('link', { name: /Deadline: Register/ })).toHaveTextContent('Closed');
   });
 
   it('labels and chips: Going, Saved, Deadline, Postponed', () => {

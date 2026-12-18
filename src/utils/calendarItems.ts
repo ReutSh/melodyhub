@@ -1,4 +1,4 @@
-import type { CalendarItem, CalendarLabel, CalendarPeriod } from '../types';
+import type { CalendarItem, CalendarLabel, CalendarPeriod, OpportunityType } from '../types';
 import { dayOf } from './calendarGrid';
 import type { LocalDate } from './time';
 import { formatTimeRange, utcToZonedParts } from './time';
@@ -52,4 +52,57 @@ export function groupByDay(items: readonly CalendarItem[], timeZone: string, tod
   }
   const list = [...groups.entries()].map(([day, dayItems]) => ({ day, items: dayItems }));
   return period === 'past' ? list.reverse() : list;
+}
+
+/** The colour groups of the calendars' status legend (the past is its own, whatever the status). */
+export type CalendarStatusKey = 'open' | 'waitlist' | 'full' | 'postponed' | 'cancelled' | 'past';
+
+/** "Full" in each type's words: a show sells out, a replacement is found, a gig is filled. */
+const FULL_BY_TYPE: Readonly<Record<OpportunityType, string>> = {
+  event: 'Sold out',
+  replacement: 'Replacement found',
+  gig: 'Filled',
+  collaboration: 'Filled',
+  jam: 'Full',
+};
+
+/** A shape per status, so the month grid doesn't tell them apart by colour alone (WCAG 1.4.1). */
+export const STATUS_SHAPES: Readonly<Record<CalendarStatusKey, string>> = {
+  open: '●',
+  waitlist: '◐',
+  full: '■',
+  postponed: '◆',
+  cancelled: '✕',
+  past: '○',
+};
+
+/** The legend, in order. */
+export const STATUS_LEGEND: readonly { key: CalendarStatusKey; name: string }[] = [
+  { key: 'open', name: 'Open' },
+  { key: 'waitlist', name: 'Waitlist open' },
+  { key: 'full', name: 'Sold out or filled' },
+  { key: 'postponed', name: 'Postponed' },
+  { key: 'cancelled', name: 'Cancelled' },
+  { key: 'past', name: 'Past' },
+];
+
+/**
+ * An item's colour group and its status in words. Cancelled and postponed keep theirs when past. An
+ * event is past once the day it ends is over (an overnight show stays coloured); a deadline is past
+ * from its very minute, so one at 9 AM reads "Closed" that afternoon.
+ */
+export function itemStatus(item: CalendarItem, timeZone: string, today: LocalDate, now: Date = new Date()): { key: CalendarStatusKey; name: string } {
+  if (item.status === 'cancelled') return { key: 'cancelled', name: 'Cancelled' };
+  if (item.status === 'postponed') return { key: 'postponed', name: 'Postponed' };
+  if (item.startsAt !== null) {
+    if (item.kind === 'deadline') {
+      const day = dayOf(item.startsAt, timeZone);
+      if (day < today || (day === today && Date.parse(item.startsAt) < now.getTime())) return { key: 'past', name: 'Closed' };
+    } else if (dayOf(item.endsAt ?? item.startsAt, timeZone) < today) {
+      return { key: 'past', name: 'Date passed' };
+    }
+  }
+  if (item.status === 'full') return { key: 'full', name: FULL_BY_TYPE[item.type] };
+  if (item.status === 'waitlist') return { key: 'waitlist', name: 'Waitlist open' };
+  return { key: 'open', name: 'Open' };
 }
