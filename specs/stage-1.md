@@ -99,7 +99,7 @@ export interface Post {
 }
 
 // src/types/comment.ts
-export interface Comment { id: string; postId: string; authorId: string; text: string; atSeconds?: number; createdAt: string; }
+export interface Comment { id: string; postId: string; authorId: string; text: string; atSeconds?: number; createdAt: string; editedAt?: string; }
 
 // src/types/like.ts
 export interface Like { id: string; postId: string; userId: string; createdAt: string; }
@@ -315,7 +315,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 > **Changed again by [§14](#14-part-3-messaging--calls-opportunities-hub-and-calendars):** direct messages, calls (mock), events (as an opportunity type), the Opportunities hub with saving, statuses and the organizer side, the calendars with `.ics` export, read-only mock connections, a mock of the messaging privacy settings, and saving the demo's state in the browser are now in scope.
 
 - Backend, API, database, auth, sessions and real users.
-- Real uploads, creating or editing posts, editing profiles, and writing comments.
+- Real uploads, creating or editing posts, and editing profiles. (Writing comments was moved into Stage 1 at the owner's request on 2026-12-18; see "Writing comments" below.)
 - Likes and shares that persist (`LikeButton` may toggle locally; `ShareButton` doesn't share).
 - Search, notifications, settings, connections, channels, events, feedback requests, direct messages, and anything else marked Stage 2+ in [`product.md`](product.md).
 - PWA manifest and service worker, Capacitor, deployment and CI.
@@ -620,6 +620,14 @@ export interface CalendarProps {
   - `calendarService.exportIcs(…)` returns `{ filename, content }`, built with `ical-generator` and `@touch4it/ical-timezones` as product §14.1 describes.
   - A small util, `downloadFile(name, content, type)`, turns it into a download in the screen. The browser-only part stays out of the services (product §4).
   - Filenames: `melodyhub-{slug}.ics` and `melodyhub-my-calendar.ics`.
+
+**Writing comments (`feature/comments`, owner's request 2026-12-18).** Comments can be added, edited and deleted, saved in the demo store like every other write (`services/comments.ts`: `addComment`, `editComment`, `deleteComment`; Stage 2 keeps the signatures over the API).
+- **Who:** anyone can comment. You edit and delete your own; a post's author can also delete others' comments on it, but not edit them. The rule is `commentPermissions` in `utils/comments.ts`; the service enforces it and the screens show the buttons from it.
+- **Text:** trimmed, 1 to 1,000 characters; a counter shows from 900. Ctrl or Cmd + Enter posts; Enter is a new line.
+- **Where:** a "Write a comment" field under the comments on the post page, and on each card in the feed and on profiles (the feed leaves out "No comments yet"). The card's "N comments" follows at once.
+- **Saving:** a comment shows once it's saved (the button reads "Posting…" or "Saving…" meanwhile); on failure the text stays, with the reason. Each change is announced ("Comment posted", "Comment saved", "Comment deleted").
+- **Editing** happens in place: focus moves into the field, Escape or Cancel closes it, and focus returns to Edit. An edited comment shows "(edited)"; saving the same text doesn't mark it.
+- **Deleting** asks first ("Delete this comment?", quoting it); afterwards focus moves to the comment field.
 
 **Status colours (`feature/calendar-tab-status-colors`, owner's request 2026-12-18).** Calendar items are coloured by status, not type; the type stays as the icon. Green: open. Gold: waitlist open. Blue: full, in each type's words ("Sold out" for events, "Replacement found" for replacements, "Filled" for gigs and collaborations, "Full" for jams). Plum: postponed. Brick: cancelled. Grey: past ("Date passed" once the day it ends is over, so an overnight show stays coloured; "Closed" for a deadline from its very minute); cancelled and postponed keep their colour when past. The colours are tokens (`--status-*`, each at least 4.5:1 as text on its tint), a legend sits above every view, and the status is always also in words: a chip in the week and agenda, and in month cells, which have no room for words, as a shape before the time from 768px (● open, ◐ waitlist, ■ sold out or filled, ◆ postponed, ✕ cancelled, ○ past; the legend shows the same shapes), with the words in each link's name. On phones a month cell shows only the item's icon in its status colour; the agenda, the phones' default view, shows the words.
 
