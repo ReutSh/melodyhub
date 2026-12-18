@@ -14,6 +14,12 @@ const SCREENS = [
   '/opportunities/o9',
   '/opportunities/new',
   '/nope',
+  '/messages',
+  '/messages/cv-kofi',
+  '/messages/cv-sam',
+  '/messages/cv-collective',
+  '/messages/nope',
+  '/settings/privacy',
 ];
 
 for (const width of [320, 375, 768, 1440]) {

@@ -244,6 +244,29 @@
   color: var(--color-text-muted);
 }
 
+.messageButton {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-brand);
+  overflow-wrap: anywhere;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .messageButton:hover {
+    background-color: var(--color-brand-soft);
+  }
+}
+
 /* Compact card: a stretched link makes the whole card open the opportunity. */
 .stretchedLink::after {
   content: '';

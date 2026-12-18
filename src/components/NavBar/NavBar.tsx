@@ -51,15 +51,16 @@ export function NavBar({ currentUserId, createState, unreadCount = 0 }: NavBarPr
               </NavLink>
             </li>
             <li>
-              <NavLink to="/messages" className={styles.link}>
+              <NavLink
+                to="/messages"
+                className={styles.link}
+                aria-label={unreadCount > 0 ? `Messages, ${String(unreadCount)} unread` : undefined}
+              >
                 <span className={styles.iconWrap}>
                   <MessagesIcon className={styles.icon} />
                   <UnreadBadge count={unreadCount} variant="dot" />
                 </span>
-                <span>
-                  Messages
-                  {unreadCount > 0 && <span className="visually-hidden">, {unreadCount} unread</span>}
-                </span>
+                <span>Messages</span>
               </NavLink>
             </li>
             <li>

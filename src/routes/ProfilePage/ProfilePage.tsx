@@ -16,6 +16,7 @@ import type { User } from '../../types';
 import { cx } from '../../utils/cx';
 import { formatMonthYear } from '../../utils/format';
 import { NotFoundPage } from '../NotFoundPage';
+import { ProfileActions } from './ProfileActions';
 import styles from './ProfilePage.module.css';
 
 /** /users/:userId: a musician's profile, media gallery and posts (specs/stage-1.md §3, §12.8). */
@@ -124,6 +125,8 @@ function ProfileHeader({ user, isCurrentUser }: ProfileHeaderProps) {
           <p className={styles.handle}>{user.handle}</p>
         </div>
       </div>
+
+      <ProfileActions user={user} isCurrentUser={isCurrentUser} />
 
       <div className={styles.about}>
         <div className={styles.intro}>

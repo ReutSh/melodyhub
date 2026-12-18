@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 import { useFromState } from '../../hooks/useFromState';
@@ -33,6 +33,11 @@ export interface OpportunityCardProps {
   now?: Date;
   /** The zone times are shown in. Defaults to the browser's. */
   viewerZone?: string;
+  /**
+   * For contact by message: opens the conversation with the author (the full variant). Rejects with
+   * the reason to show, e.g. "Marisol Vega isn't accepting new messages".
+   */
+  onMessageAuthor?: () => Promise<void>;
 }
 
 /** What the people needed are called, per type: "2 musicians", "1 replacement". */
@@ -72,7 +77,51 @@ function Fact({ icon, label, children, emphasized = false }: { icon: IconName; l
   );
 }
 
-function Contact({ contact, name, canRespond }: { contact: ContactMethod; name: string; canRespond: boolean }) {
+interface ContactProps {
+  contact: ContactMethod;
+  name: string;
+  own: boolean;
+  /** After the date: the method is still named, without a button (nothing to respond to). */
+  past: boolean;
+  onMessage: (() => Promise<void>) | undefined;
+}
+
+/** "Message {name}": opens the conversation, or says why it can't. */
+function MessageAuthor({ name, onMessage }: { name: string; onMessage: () => Promise<void> }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.messageButton}
+        aria-disabled={busy ? 'true' : undefined}
+        onClick={() => {
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          onMessage().then(
+            () => {
+              setBusy(false);
+            },
+            (reason: unknown) => {
+              setBusy(false);
+              setError(reason instanceof Error && reason.name !== 'Error' ? reason.message : 'Couldn’t open the conversation. Please try again.');
+            },
+          );
+        }}
+      >
+        <Icon name="comment" />
+        Message {name}
+      </button>
+      <p className={styles.note} role="alert">
+        {error}
+      </p>
+    </>
+  );
+}
+
+function Contact({ contact, name, own, past, onMessage }: ContactProps) {
   switch (contact.method) {
     case 'email':
       return (
@@ -89,22 +138,19 @@ function Contact({ contact, name, canRespond }: { contact: ContactMethod; name: 
         </a>
       );
     case 'message':
-      return (
-        <>
-          <p className={styles.contactText}>
-            <Icon name="comment" />
-            Message {name} on MelodyHub
-          </p>
-          <p className={styles.note}>
-            Messaging arrives in a later stage.{canRespond && ' Use the button above to let them know you’re interested.'}
-          </p>
-        </>
+      return own || past || !onMessage ? (
+        <p className={styles.contactText}>
+          <Icon name="comment" />
+          {own ? 'People message you on MelodyHub' : `Message ${name} on MelodyHub`}
+        </p>
+      ) : (
+        <MessageAuthor name={name} onMessage={onMessage} />
       );
   }
 }
 
 /** A musician opportunity: a gig, collaboration, jam session or replacement (specs/stage-1-improvements.md §8.4). */
-export function OpportunityCard({ opportunity, variant, currentUserId, onInterestChange, headingRef, now, viewerZone }: OpportunityCardProps) {
+export function OpportunityCard({ opportunity, variant, currentUserId, onInterestChange, headingRef, now, viewerZone, onMessageAuthor }: OpportunityCardProps) {
   const titleId = useId();
   const fromState = useFromState();
   const compact = variant === 'compact';
@@ -228,7 +274,7 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
             <h2 id={`${titleId}-contact`} className={styles.sectionTitle}>
               Contact
             </h2>
-            <Contact contact={opportunity.contact} name={opportunity.author.name} canRespond={!past && !own} />
+            <Contact contact={opportunity.contact} name={opportunity.author.name} own={own} past={past} onMessage={onMessageAuthor} />
           </section>
         )}
       </div>

@@ -136,7 +136,7 @@ export function CallPanel({ call, direction, muted, cameraOn, onAccept, onDeclin
               </button>
             )}
             {call.status === 'ongoing' && video && (
-              <button type="button" className={styles.control} onClick={() => { toggle(onToggleCamera, cameraOn ? 'Camera off' : 'Camera on'); }}>
+              <button type="button" className={styles.control} onClick={() => { toggle(onToggleCamera, cameraOn ? 'Camera turned off' : 'Camera turned on'); }}>
                 <Icon name={cameraOn ? 'video' : 'videoOff'} />
                 {cameraOn ? 'Turn camera off' : 'Turn camera on'}
               </button>

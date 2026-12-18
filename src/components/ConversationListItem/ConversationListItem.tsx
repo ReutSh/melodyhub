@@ -33,9 +33,13 @@ export function ConversationListItem({ conversation }: ConversationListItemProps
       <Avatar name={peer.name} src={peer.avatarUrl} size="md" decorative />
       <div className={styles.body}>
         <div className={styles.top}>
-          <Link to={`/messages/${conversation.id}`} state={fromState} className={styles.link}>
+          <Link
+            to={`/messages/${conversation.id}`}
+            state={fromState}
+            className={styles.link}
+            aria-label={status ? `${peer.name}, ${status}` : undefined}
+          >
             <span className={styles.name}>{peer.name}</span>
-            {status && <span className="visually-hidden">, {status}</span>}
           </Link>
           <Timestamp iso={lastActivityAt} />
         </div>

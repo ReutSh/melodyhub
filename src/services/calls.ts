@@ -225,3 +225,6 @@ export function settleOrphanedCalls(): void {
   }
   if (changed) saveStore();
 }
+
+// Runs once when the app loads.
+settleOrphanedCalls();

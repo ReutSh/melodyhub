@@ -42,6 +42,8 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
   const photoButtonRef = useRef<HTMLButtonElement>(null);
   const pickerId = useId();
   const audioIndex = useRef(0);
+  // The field isn't on screen while recording: focus it once it's back.
+  const focusFieldNext = useRef(false);
 
   // The recording timer: whole seconds since Record.
   useEffect(() => {
@@ -52,6 +54,13 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
     return () => {
       clearInterval(timer);
     };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode.kind === 'idle' && focusFieldNext.current) {
+      focusFieldNext.current = false;
+      textRef.current?.focus();
+    }
   }, [mode]);
 
   if (disabledReason) {
@@ -124,7 +133,7 @@ export function MessageComposer({ onSend, onTyping, disabledReason, recipientNam
       onSend({ kind: 'audio', audio: demoMedia.voiceMessage(audioIndex.current, seconds) });
       audioIndex.current += 1;
     }
-    textRef.current?.focus();
+    focusFieldNext.current = true;
   };
 
   if (mode.kind === 'recording') {

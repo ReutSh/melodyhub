@@ -199,6 +199,11 @@
     display: none;
   }
 
+  /* Room for the unread badge before the label. */
+  .iconWrap {
+    margin-inline-end: var(--space-2);
+  }
+
   .createButtonItem {
     display: block;
     margin-inline-start: var(--space-2);

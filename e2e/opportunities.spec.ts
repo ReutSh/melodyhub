@@ -64,16 +64,16 @@ test.describe('in the feed', () => {
 });
 
 test.describe('the Create an Opportunity entry', () => {
-  test('mobile: the middle tab; desktop: a highlighted button at the end', async ({ page }) => {
+  test('mobile: a tab after Feed; desktop: a highlighted button at the end', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/feed');
     await waitForScreen(page);
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Create an Opportunity', 'Profile']);
+    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Create an Opportunity', /Messages/, 'Profile']);
     await expect(createLink(page)).toHaveCount(1);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Profile', 'Create an Opportunity']);
+    await expect(nav.getByRole('link')).toHaveText(['Feed', /Messages/, 'Profile', 'Create an Opportunity']);
     await expect(createLink(page)).toHaveCount(1);
   });
 
