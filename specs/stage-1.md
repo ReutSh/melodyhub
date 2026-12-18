@@ -564,7 +564,7 @@ Built on the existing Opportunities code (stage-1-improvements §8), not replaci
 - **Each Save button is named after its opportunity** for screen readers ("Save Late-night jazz showcase"), with the visible word first.
 - **Save** isn't shown on your own opportunities. Saves and participations are separate: a cancelled one you saved shows its notice.
 - **The feed** shows every opportunity, as before; the hub hides past ones unless "Show past" is on.
-- **Left for branch 4:** the calendar links ("Calendar", "My calendar"), Add to calendar (.ics) and removing an item from My Calendar.
+- **Left for branch 4:** the calendar links ("Calendar", "My calendar"), Add to calendar (.ics) and removing an item from My Calendar (done in branch 4, below).
 
 ### 14.6 Calendars (Stage 1)
 
@@ -620,6 +620,20 @@ export interface CalendarProps {
   - `calendarService.exportIcs(…)` returns `{ filename, content }`, built with `ical-generator` and `@touch4it/ical-timezones` as product §14.1 describes.
   - A small util, `downloadFile(name, content, type)`, turns it into a download in the screen. The browser-only part stays out of the services (product §4).
   - Filenames: `melodyhub-{slug}.ics` and `melodyhub-my-calendar.ics`.
+
+**Implementation notes (branch 4, `feature/calendars`).** Decisions made while building, within the rules above:
+- **Weeks start on Sunday.** The month grid shows the weeks the month touches (four to six); days from the next and previous months are shown muted and can hold items.
+- **Days are the viewer's days:** each item falls on its start's date in the viewer's zone, and the screen fetches the UTC range of exactly the days shown (`daysToRange`), so nothing is fetched and then hidden.
+- **The month grid** keeps one day focusable (a roving tab stop); only that day's items and "+N more" are in the tab order. Moving to a day in another month changes the month and keeps the focus. While the next period loads, the last one stays on screen (marked `aria-busy`) instead of a skeleton, so focus isn't lost.
+- **On phones a month cell shows only the items' icons** (their full names stay for screen readers); from 768px, the start time and title, cut short. The dense grid's links and "+N more" are at least 24px (WCAG 2.5.8) rather than the app's usual 44px. Notices show in the week and agenda views, not in month cells. **The week view** stacks the days on phones and shows seven columns from 1024px.
+- **"+N more"** opens the agenda at that month and focuses that day's heading. The general calendar's agenda lists the month shown; My Calendar's lists everything, split into Upcoming (today on, and "to be announced") and Past (newest first), without period navigation.
+- **Deadlines are items of their own** ("Deadline: Apply for …", shown "Due 11:59 PM"). In My Calendar they appear only for saved items you haven't responded to.
+- **Empty states** come from what's listed: Upcoming or Past with nothing in it says so ("Nothing coming up…", "Nothing in the past yet."). While the general calendar loads the next period, the last one stays dimmed and no empty message shows. After "Remove from My Calendar", focus moves to that day's heading (or the list's heading).
+- **Labels and notices:** a participation's label wins over Saved. Cancelled items say "Cancelled by the organizer[: reason]", postponed ones "Moved from {date}" or "Postponed: new date to be announced". "Remove from My Calendar" (offered on cancelled items) withdraws you and unsaves it in one write.
+- **The general calendar's filters** are the hub's, without "Show past" and the sort, and open from "Filters" at every width (the app's column is 640px, so the grid keeps the room). The hub's "Calendar" link carries its filters over.
+- **`.ics`:** the UID is `{item id}@melodyhub`, so a re-import updates instead of duplicating; SEQUENCE is the seconds between publishing and the last change (to the opportunity or to my response), so it grows with every edit; STATUS is CANCELLED, TENTATIVE (applied or waitlisted) or CONFIRMED, and SEQUENCE also grows when my response changes (waitlisted to confirmed, say); "Not selected" items are left out of the export; cancelled events are titled "Cancelled: …". "Add to calendar" shows when an opportunity has a date or a deadline. Times are written in the opportunity's own zone (`TZDate` from `@date-fns/tz`, so ical-generator doesn't use the machine's zone) with one VTIMEZONE per zone. "To be announced" items are left out.
+- **Zone definitions in the browser:** `@touch4it/ical-timezones` reads its zone files from disk (Node only), so `icsZones.ts` bundles them with `import.meta.glob`, and the writer (`icsWriter.ts`, with ical-generator) is imported only on export: about 26 KB gzipped, outside the main bundle. A zone with no file (16 legacy aliases such as `America/Buenos_Aires`) is written in UTC instead.
+- **`exportIcs(target, { baseUrl })`** takes the app's address for the link back to each opportunity; the screen passes `window.location.origin` and turns the result into a download with `downloadFile`.
 
 ### 14.7 Services (the contract)
 
