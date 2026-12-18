@@ -96,7 +96,7 @@
   }
 }
 
-/* Phones: "Explore" shows, "Opportunities" is for screen readers; from 768px the full word shows. */
+/* Phones: "Explore" shows and the name is "Explore Opportunities"; from 768px only "Opportunities". */
 .fullLabel {
   position: absolute;
   width: 1px;
@@ -192,7 +192,7 @@
     border-top: 0;
   }
 
-  /* Five links and the button share the bar with the logo, so they sit close until 1024px. */
+  /* Six links and the button share the bar with the logo, so they sit close until 1024px. */
   .list {
     display: flex;
     gap: var(--space-1);

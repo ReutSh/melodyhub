@@ -76,7 +76,7 @@ describe('Calendar: month', () => {
     expect(cell(TODAY)).toHaveTextContent('Wednesday, January 13, 2027, today, 1 item');
     // 03:00Z on the 15th is 10 PM on the 14th in New York.
     expect(within(cell('2027-01-14')).getByRole('link', { name: /Late-night jazz showcase/, hidden: true })).toHaveAttribute('href', '/opportunities/o11');
-    expect(within(cell('2027-01-14')).getByRole('link', { name: /Late-night jazz showcase, Open$/, hidden: true })).toBeInTheDocument();
+    expect(within(cell('2027-01-14')).getByRole('link', { name: /^10:00 PM\s*, Open Late-night jazz showcase$/, hidden: true })).toBeInTheDocument();
     // A deadline is an item of its own.
     expect(within(cell('2027-01-11')).getByRole('link', { name: /Deadline: Register/, hidden: true })).toBeInTheDocument();
     // "To be announced" isn't on the grid.
@@ -168,12 +168,12 @@ describe('Calendar: week and agenda', () => {
       ],
     });
     expect(within(screen.getByRole('list', { name: 'Colours' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Open',
-      'Waitlist open',
-      'Sold out or filled',
-      'Postponed',
-      'Cancelled',
-      'Past',
+      '●Open',
+      '◐Waitlist open',
+      '■Sold out or filled',
+      '◆Postponed',
+      '✕Cancelled',
+      '○Past',
     ]);
     expect(screen.getByRole('link', { name: /Sold-out show/ })).toHaveTextContent('Sold out');
     expect(screen.getByRole('link', { name: /Bass sub needed/ })).toHaveTextContent('Replacement found');

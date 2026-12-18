@@ -66,6 +66,16 @@ const FULL_BY_TYPE: Readonly<Record<OpportunityType, string>> = {
   jam: 'Full',
 };
 
+/** A shape per status, so the month grid doesn't tell them apart by colour alone (WCAG 1.4.1). */
+export const STATUS_SHAPES: Readonly<Record<CalendarStatusKey, string>> = {
+  open: '●',
+  waitlist: '◐',
+  full: '■',
+  postponed: '◆',
+  cancelled: '✕',
+  past: '○',
+};
+
 /** The legend, in order. */
 export const STATUS_LEGEND: readonly { key: CalendarStatusKey; name: string }[] = [
   { key: 'open', name: 'Open' },
@@ -76,12 +86,22 @@ export const STATUS_LEGEND: readonly { key: CalendarStatusKey; name: string }[] 
   { key: 'past', name: 'Past' },
 ];
 
-/** An item's colour group and its status in words. Cancelled and postponed show even when past. */
-export function itemStatus(item: CalendarItem, timeZone: string, today: LocalDate): { key: CalendarStatusKey; name: string } {
+/**
+ * An item's colour group and its status in words. Cancelled and postponed keep theirs when past. An
+ * event is past once the day it ends is over (an overnight show stays coloured); a deadline is past
+ * from its very minute, so one at 9 AM reads "Closed" that afternoon.
+ */
+export function itemStatus(item: CalendarItem, timeZone: string, today: LocalDate, now: Date = new Date()): { key: CalendarStatusKey; name: string } {
   if (item.status === 'cancelled') return { key: 'cancelled', name: 'Cancelled' };
   if (item.status === 'postponed') return { key: 'postponed', name: 'Postponed' };
-  const day = itemDay(item, timeZone);
-  if (day !== null && day < today) return { key: 'past', name: item.kind === 'deadline' ? 'Closed' : 'Date passed' };
+  if (item.startsAt !== null) {
+    if (item.kind === 'deadline') {
+      const day = dayOf(item.startsAt, timeZone);
+      if (day < today || (day === today && Date.parse(item.startsAt) < now.getTime())) return { key: 'past', name: 'Closed' };
+    } else if (dayOf(item.endsAt ?? item.startsAt, timeZone) < today) {
+      return { key: 'past', name: 'Date passed' };
+    }
+  }
   if (item.status === 'full') return { key: 'full', name: FULL_BY_TYPE[item.type] };
   if (item.status === 'waitlist') return { key: 'waitlist', name: 'Waitlist open' };
   return { key: 'open', name: 'Open' };

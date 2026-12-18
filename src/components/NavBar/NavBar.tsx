@@ -25,7 +25,7 @@ export const CALENDAR_PATH = '/opportunities/calendar';
  * assistive tech too), so the order is right in each layout.
  */
 export function NavBar({ currentUserId, createState, unreadCount = 0 }: NavBarProps) {
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/(.)\/+$/, '$1');
   // The hub and every opportunity are in the Opportunities section; Create and the calendar have their own tabs.
   const inOpportunities =
     pathname === '/opportunities' || (pathname.startsWith('/opportunities/') && pathname !== CREATE_OPPORTUNITY_PATH && pathname !== CALENDAR_PATH);
@@ -48,10 +48,9 @@ export function NavBar({ currentUserId, createState, unreadCount = 0 }: NavBarPr
             <li>
               <Link to="/opportunities" className={styles.link} aria-current={inOpportunities ? 'page' : undefined}>
                 <OpportunitiesIcon className={styles.icon} />
-                {/* Phones have six tabs: the word is "Explore" there, and still "Opportunities" when read out. */}
-                <span className={styles.shortLabel} aria-hidden="true">
-                  Explore
-                </span>
+                {/* Phones have six tabs: "Explore" shows there, and the name is "Explore Opportunities", so
+                    voice control's "click Explore" works (WCAG 2.5.3). From 768px it's "Opportunities". */}
+                <span className={styles.shortLabel}>Explore </span>
                 <span className={styles.fullLabel}>Opportunities</span>
               </Link>
             </li>

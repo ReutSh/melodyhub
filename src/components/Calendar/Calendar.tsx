@@ -19,7 +19,7 @@ import {
   weekDays,
   WEEKDAY_NAMES,
 } from '../../utils/calendarGrid';
-import { groupByDay, itemDay, itemStatus, itemTime, labelName, STATUS_LEGEND } from '../../utils/calendarItems';
+import { groupByDay, itemDay, itemStatus, itemTime, labelName, STATUS_LEGEND, STATUS_SHAPES } from '../../utils/calendarItems';
 import { cx } from '../../utils/cx';
 import type { LocalDate } from '../../utils/time';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
@@ -141,7 +141,9 @@ export function Calendar(props: CalendarProps) {
       <ul className={styles.legend} aria-label="Colours">
         {STATUS_LEGEND.map((entry) => (
           <li key={entry.key} className={cx(styles.legendItem, styles[`status-${entry.key}`])}>
-            <span className={styles.swatch} aria-hidden="true" />
+            <span className={styles.swatch} aria-hidden="true">
+              {STATUS_SHAPES[entry.key]}
+            </span>
             {entry.name}
           </li>
         ))}
@@ -250,13 +252,20 @@ function ItemLink({ item, timeZone, today, compact = false, tabIndex }: ItemProp
     >
       <Icon name={item.kind === 'deadline' ? 'clock' : OPPORTUNITY_TYPE_ICONS[item.type]} className={styles.itemIcon} />
       <span className={styles.itemBody}>
-        <span className={styles.itemTime}>{itemTime(item, timeZone, compact)}</span>{' '}
+        <span className={styles.itemTime}>
+          {/* Month cells: the status as a shape (from 768px) and in words in the name; the legend matches them. */}
+          {compact && (
+            <span className={styles.shape} aria-hidden="true">
+              {STATUS_SHAPES[status.key]}{' '}
+            </span>
+          )}
+          {itemTime(item, timeZone, compact)}
+          {compact && !cancelled && <span className="visually-hidden">, {status.name}</span>}
+        </span>{' '}
         {/* Crossed out, and said: "Cancelled" is in the name, not only in the styling. */}
         {cancelled && <span className="visually-hidden">Cancelled:</span>}
         {cancelled && ' '}
         <span className={styles.itemTitle}>{cancelled ? <s>{item.title}</s> : item.title}</span>
-        {/* A month cell has no room for the chip: its status is still in the name. */}
-        {compact && !cancelled && <span className="visually-hidden">, {status.name}</span>}
         {!compact && (
           <>
             {' '}

@@ -73,13 +73,14 @@ test.describe('the Create an Opportunity entry', () => {
     await page.goto('/feed');
     await waitForScreen(page);
     const nav = page.getByRole('navigation', { name: 'Main' });
-    // Phones show "Explore" for Opportunities (its name stays "Opportunities").
+    // Phones show "Explore"; the tab is named "Explore Opportunities" there.
     await expect(nav.getByRole('link')).toHaveText(['Feed', /Explore/, 'Calendar', 'Create an Opportunity', /Messages/, 'Profile']);
-    await expect(nav.getByRole('link', { name: 'Opportunities', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Explore Opportunities', exact: true })).toBeVisible();
     await expect(createLink(page)).toHaveCount(1);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(nav.getByRole('link')).toHaveText(['Feed', /Opportunities$/, 'Calendar', /Messages/, 'Profile', 'Create an Opportunity']);
+    await expect(nav.getByRole('link', { name: 'Opportunities', exact: true })).toBeVisible();
     await expect(createLink(page)).toHaveCount(1);
   });
 

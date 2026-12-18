@@ -190,6 +190,11 @@
   padding: 2px;
 }
 
+.shape {
+  display: none;
+  color: var(--status-color);
+}
+
 .compactItem .itemTime,
 .compactItem .itemTitle {
   position: absolute;
@@ -299,10 +304,9 @@
 }
 
 .swatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  background: var(--status-color);
-  border-radius: 3px;
+  font-size: var(--font-size-sm);
+  line-height: 1;
+  color: var(--status-color);
 }
 
 .itemIcon {
@@ -439,6 +443,10 @@
 }
 
 @media (min-width: 768px) {
+  .compactItem .shape {
+    display: inline;
+  }
+
   .cell {
     height: 8.5rem;
   }
