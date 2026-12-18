@@ -7,4 +7,6 @@ export interface Comment {
   atSeconds?: number;
   /** ISO-8601 timestamp. */
   createdAt: string;
+  /** Set when its author edits it ("(edited)"). */
+  editedAt?: string;
 }

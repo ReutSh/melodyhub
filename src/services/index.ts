@@ -1,4 +1,5 @@
 export { exportIcs, getCalendarItems, getMyCalendarItems } from './calendar';
+export { addComment, commentActions, CommentRuleError, deleteComment, editComment } from './comments';
 export { getFeed } from './feed';
 export {
   countPeopleToNotify,
