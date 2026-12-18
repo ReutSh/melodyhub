@@ -56,21 +56,22 @@ test.describe('with the demo tools', () => {
   });
 
   test('a like and an opportunity response survive a refresh, and Reset restores the seed', async ({ page }) => {
-    // p6 has no like from Lena; o3 has no response from her.
+    // p6 has no like from Lena; o11 (the showcase) has no response from her.
     await page.goto(`${DEMO}/posts/p6`);
     await waitForScreen(page);
     await expect(likeButton(page)).toHaveAttribute('aria-pressed', 'false');
     await likeButton(page).click();
     await expect(likeButton(page)).toHaveAttribute('aria-pressed', 'true');
 
-    await page.goto(`${DEMO}/opportunities/o3`);
+    await page.goto(`${DEMO}/opportunities/o11`);
     await waitForScreen(page);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'RSVP' }).click();
+    // Saved once the button is usable again (it's aria-disabled while saving).
+    await expect(page.getByRole('button', { name: 'Not going' })).not.toHaveAttribute('aria-disabled', 'true');
 
     await page.reload();
     await waitForScreen(page);
-    await expect(page.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Not going' })).toBeVisible();
     await page.goto(`${DEMO}/posts/p6`);
     await waitForScreen(page);
     await expect(likeButton(page)).toHaveAttribute('aria-pressed', 'true');
@@ -89,9 +90,9 @@ test.describe('with the demo tools', () => {
     await page.reload();
     await waitForScreen(page);
     await expect(likeButton(page)).toHaveAttribute('aria-pressed', 'false');
-    await page.goto(`${DEMO}/opportunities/o3`);
+    await page.goto(`${DEMO}/opportunities/o11`);
     await waitForScreen(page);
-    await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'RSVP' })).toBeVisible();
   });
 
   test('Reset goes back to Lena', async ({ page }) => {

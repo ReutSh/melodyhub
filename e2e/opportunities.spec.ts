@@ -25,10 +25,14 @@ test.describe('in the feed', () => {
     const card = page.getByRole('article', { name: 'Sub drummer for two UK club shows' });
     await expect(card.getByText('Replacement', { exact: true })).toBeVisible();
 
-    const cta = card.getByRole('button', { name: 'Apply to sub' });
-    await cta.click();
-    await expect(card.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(card.getByText('2 interested')).toBeVisible();
+    // Applying asks for an optional message, in a dialog.
+    await card.getByRole('button', { name: 'Apply to sub' }).click();
+    const apply = page.getByRole('dialog', { name: 'Apply to sub: Sub drummer for two UK club shows' });
+    await apply.getByRole('textbox', { name: /^Message to/ }).fill('I know the set.');
+    await apply.getByRole('button', { name: 'Send application' }).click();
+    await expect(apply).toBeHidden();
+    await expect(card.getByText('Applied · Pending')).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Withdraw application' })).toBeFocused();
     await expect(page).toHaveURL(/\/feed$/);
 
     const box = await card.boundingBox();
@@ -38,7 +42,7 @@ test.describe('in the feed', () => {
     await expect(page).toHaveTitle(/^Sub drummer for two UK club shows/);
     await expect(backLink(page)).toHaveText('Back to the feed');
     // The response was saved: the page shows it too.
-    await expect(page.getByRole('button', { name: 'Applied' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Applied · Pending')).toBeVisible();
   });
 
   test('after the event date: a "Date passed" badge, and no button', async ({ page }) => {
@@ -51,8 +55,8 @@ test.describe('in the feed', () => {
     await page.reload();
     await waitForScreen(page);
     await expect(page.getByText('Date passed')).toBeVisible();
-    await expect(page.getByText('This date has passed · 3 interested')).toBeVisible();
-    await expect(page.locator('main article').getByRole('button')).toHaveCount(0);
+    await expect(page.getByText('This date has passed')).toBeVisible();
+    await expect(page.locator('main article').getByRole('button', { name: /Join the jam|Unregister/ })).toHaveCount(0);
   });
 
   test('an unknown opportunity shows Not Found inside the layout', async ({ page }) => {
@@ -69,11 +73,11 @@ test.describe('the Create an Opportunity entry', () => {
     await page.goto('/feed');
     await waitForScreen(page);
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Create an Opportunity', /Messages/, 'Profile']);
+    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Opportunities', 'Create an Opportunity', /Messages/, 'Profile']);
     await expect(createLink(page)).toHaveCount(1);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(nav.getByRole('link')).toHaveText(['Feed', /Messages/, 'Profile', 'Create an Opportunity']);
+    await expect(nav.getByRole('link')).toHaveText(['Feed', 'Opportunities', /Messages/, 'Profile', 'Create an Opportunity']);
     await expect(createLink(page)).toHaveCount(1);
   });
 
@@ -185,8 +189,10 @@ test.describe('publishing', () => {
       const heading = page.getByRole('heading', { level: 1 });
       await expect(heading).toBeFocused();
       await expect(page.locator('main article dd')).toHaveText([...facts]);
-      // The author sees their response count, not the button.
-      await expect(page.getByText('Your opportunity · 0 interested')).toBeVisible();
+      // The organizer manages and edits it, rather than responding.
+      await expect(page.getByRole('link', { name: 'Manage' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Save/ })).toHaveCount(0);
       await expect(backLink(page)).toHaveText('Back to the feed');
 
       // The form's history entry was replaced: Back goes to the feed, where the new opportunity is first.
@@ -290,15 +296,15 @@ test.describe('publishing', () => {
 test.describe('when saving fails', () => {
   test.use({ baseURL: `http://localhost:${String(FAILING_PORT)}` });
 
-  test('a response rolls back and an error is announced', async ({ page }) => {
-    // o3 is by someone else (Lena can't respond to her own).
-    await page.goto('/opportunities/o3');
+  test('an application rolls back and an error is announced', async ({ page }) => {
+    // o7 is by someone else, and Lena hasn't applied.
+    await page.goto('/opportunities/o7');
     await waitForScreen(page);
-    const cta = page.getByRole('button', { name: 'Apply' });
-    await cta.click();
-    await expect(page.getByRole('status').filter({ hasText: 'Couldn’t save your response. Try again.' })).toBeVisible();
-    await expect(cta).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByText('1 interested')).toBeVisible();
+    await page.getByRole('button', { name: 'Apply to sub' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Send application' }).click();
+    await expect(page.getByText('Couldn’t save your response. Try again.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Apply to sub' })).toBeVisible();
+    await expect(page.getByText('Applied · Pending')).toHaveCount(0);
   });
 
   test('publishing fails with a message, and the form keeps everything', async ({ page }) => {
