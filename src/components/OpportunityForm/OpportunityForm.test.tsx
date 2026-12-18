@@ -44,10 +44,11 @@ async function fillGig(user: UserEvent) {
 }
 
 describe('OpportunityForm: choosing a type', () => {
-  it('shows four type cards with their descriptions, and no fields until one is chosen', () => {
+  it('shows five type cards with their descriptions, and no fields until one is chosen', () => {
     setup();
     const group = screen.getByRole('group', { name: /Choose a type/ });
-    expect(within(group).getAllByRole('radio')).toHaveLength(4);
+    expect(within(group).getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: /^Event/ })).toHaveAccessibleDescription('A show, workshop or open mic to attend');
     expect(screen.getByRole('radio', { name: /^Replacement/ })).toHaveAccessibleDescription('Find a sub for a booked gig');
     expect(queryField('Title')).not.toBeInTheDocument();
     expect(screen.getByText('Choose a type to see what to fill in.')).toBeInTheDocument();
@@ -231,12 +232,37 @@ describe('OpportunityForm: publishing', () => {
       eventDate: '2027-01-15',
       startTime: '20:00',
       timeZone: 'America/Chicago',
+      format: 'in_person',
       location: 'The Corner Bar, Austin',
+      waitlistEnabled: false,
       musiciansNeeded: 1,
       roles: ['drums', 'percussion'],
       compensation: { paid: false },
       contact: { method: 'message' },
     });
+  });
+
+  it('event: a kind, capacity or no limit, a waitlist and a price; no pay or roles', async () => {
+    const { user } = setup();
+    await chooseType(user, /^Event/);
+    expect(screen.getByRole('group', { name: 'What kind of event?' })).toBeInTheDocument();
+    expect(field('Capacity')).toBeInTheDocument();
+    expect(queryField('Instruments or roles')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Is it paid?' })).not.toBeInTheDocument();
+    expect(field(/^Ticket price/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'No limit' }));
+    expect(queryField('Capacity')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'When it’s full, keep a waitlist?' })).not.toBeInTheDocument();
+  });
+
+  it('online: no location, an optional link', async () => {
+    const { user } = setup();
+    await chooseType(user, /^Gig/);
+    expect(field('Location')).toBeInTheDocument();
+    expect(queryField(/^Online link/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Online' }));
+    expect(queryField('Location')).not.toBeInTheDocument();
+    expect(field(/^Online link/)).toBeInTheDocument();
   });
 
   it('shows "Publishing…" while saving, and ignores more submits', async () => {

@@ -47,7 +47,7 @@
 
 .list {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: var(--tabbar-height);
   padding: 0;
   list-style: none;
@@ -212,6 +212,32 @@
   .createButton .icon {
     width: 1.25rem;
     height: 1.25rem;
+  }
+}
+
+/* Tablet: five links and the button share the bar with the logo, so they sit closer. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .list {
+    gap: var(--space-1);
+  }
+
+  .link,
+  .createButton {
+    padding-inline: var(--space-3);
+  }
+
+  .createButtonItem {
+    margin-inline-start: var(--space-1);
+  }
+
+  /* "Create" on screen; the full name stays for screen readers. */
+  .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

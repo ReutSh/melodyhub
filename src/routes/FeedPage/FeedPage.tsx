@@ -4,26 +4,20 @@ import { OpportunityCard } from '../../components/OpportunityCard';
 import { PostCard } from '../../components/PostCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
-import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getFeed, setOpportunityInterest, setPostLiked, setPostShared } from '../../services';
+import { getFeed, opportunityActions, setPostLiked, setPostShared } from '../../services';
 import type { FeedItem } from '../../types';
 import styles from './FeedPage.module.css';
 
 /** One feed entry. The `never` check makes TypeScript flag a new kind that isn't rendered. */
-function FeedEntry({ item, currentUserId }: { item: FeedItem; currentUserId: string }) {
+function FeedEntry({ item }: { item: FeedItem }) {
   switch (item.kind) {
     case 'post':
       return <PostCard post={item.post} variant="compact" onLikeChange={setPostLiked} onShareChange={setPostShared} />;
     case 'opportunity':
       return (
-        <OpportunityCard
-          opportunity={item.opportunity}
-          variant="compact"
-          currentUserId={currentUserId}
-          onInterestChange={setOpportunityInterest}
-        />
+        <OpportunityCard opportunity={item.opportunity} variant="compact" actions={opportunityActions} />
       );
     default: {
       const unknownKind: never = item;
@@ -38,7 +32,6 @@ const itemKey = (item: FeedItem): string => (item.kind === 'post' ? `post-${item
 export function FeedPage() {
   useDocumentTitle('Feed');
   // getFeed is a stable module function, so it can be passed to useAsync without useCallback.
-  const currentUserId = useCurrentUserId();
   const feed = useAsync(getFeed);
   useScrollRestoreWhenReady(feed.status === 'success');
 
@@ -62,7 +55,7 @@ export function FeedPage() {
           <ol className={styles.list} role="list" aria-label="Posts and opportunities, newest first">
             {feed.data.map((item) => (
               <li key={itemKey(item)}>
-                <FeedEntry item={item} currentUserId={currentUserId} />
+                <FeedEntry item={item} />
               </li>
             ))}
           </ol>

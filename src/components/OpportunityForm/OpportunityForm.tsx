@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, SyntheticEvent } from 'react';
 import type { OpportunityInput, OpportunityType } from '../../types';
 import { cx } from '../../utils/cx';
-import { CURRENCIES, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES, PAYMENT_BASIS_LABELS } from '../../utils/opportunity';
-import { EMPTY_DRAFT, OpportunityValidationError, parseOpportunityDraft, parseTags } from '../../utils/opportunityValidation';
+import { CURRENCIES, EVENT_KIND_LABELS, EVENT_KINDS, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES, PAYMENT_BASIS_LABELS } from '../../utils/opportunity';
+import { EMPTY_DRAFT, OpportunityValidationError, parseOpportunityDraft, parseTags, SubmitCancelled } from '../../utils/opportunityValidation';
 import { isValidTimeZone, timeZoneOptions, todayIn, viewerTimeZone } from '../../utils/time';
 import type { OpportunityDraft, OpportunityErrors, OpportunityField } from '../../utils/opportunityValidation';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
@@ -21,7 +21,13 @@ export interface OpportunityFormProps {
    * errors, or with any other error for a general "couldn't publish" message.
    */
   onSubmit: (input: OpportunityInput) => Promise<void>;
+  /** Editing: the saved opportunity as a draft. The type can't change once published. */
+  initialDraft?: OpportunityDraft;
+  /** "Publish opportunity" by default; "Save changes" when editing. */
+  submitLabel?: string;
+  savingLabel?: string;
 }
+
 
 /** The order fields appear in, for the error summary. */
 const FIELD_ORDER: readonly OpportunityField[] = [
@@ -32,7 +38,15 @@ const FIELD_ORDER: readonly OpportunityField[] = [
   'startTime',
   'endTime',
   'timeZone',
+  'deadlineDate',
+  'deadlineTime',
+  'format',
   'location',
+  'onlineUrl',
+  'eventKind',
+  'capacityLimit',
+  'capacity',
+  'waitlist',
   'musiciansNeeded',
   'roles',
   'genres',
@@ -44,6 +58,8 @@ const FIELD_ORDER: readonly OpportunityField[] = [
   'basis',
   'feeAmount',
   'feeCurrency',
+  'priceAmount',
+  'priceCurrency',
   'contactMethod',
   'contactValue',
 ];
@@ -59,6 +75,7 @@ const LABELS: Readonly<Record<OpportunityType, { description: string; location: 
   },
   jam: { description: 'Description', location: 'Location', musicians: 'Participants needed', roles: 'Instruments welcome' },
   replacement: { description: 'Description', location: 'Venue', musicians: 'Replacements needed', roles: '' },
+  event: { description: 'Description', location: 'Venue and city', musicians: '', roles: '' },
 };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((currency) => ({ value: currency, label: currency }));
@@ -66,6 +83,20 @@ const BASIS_OPTIONS = PAYMENT_BASES.map((basis) => ({ value: basis, label: PAYME
 const PAID_OPTIONS = [
   { value: 'yes', label: 'Yes, it’s paid' },
   { value: 'no', label: 'No, unpaid' },
+] as const;
+const FORMAT_OPTIONS = [
+  { value: 'in_person', label: 'In person' },
+  { value: 'online', label: 'Online' },
+  { value: 'hybrid', label: 'Both' },
+] as const;
+const KIND_OPTIONS = EVENT_KINDS.map((kind) => ({ value: kind, label: EVENT_KIND_LABELS[kind] }));
+const CAPACITY_OPTIONS = [
+  { value: 'limited', label: 'Limited' },
+  { value: 'none', label: 'No limit' },
+] as const;
+const WAITLIST_OPTIONS = [
+  { value: 'no', label: 'No: it closes when it’s full' },
+  { value: 'yes', label: 'Yes: new people join a waitlist' },
 ] as const;
 const CONTACT_OPTIONS = [
   { value: 'message', label: 'Message me on MelodyHub' },
@@ -93,14 +124,26 @@ function TagPreview({ value }: { value: string }) {
  * fields. Errors show once a field is left, and all at once on submit, with a summary that takes focus.
  * Fields of other types are removed from the page but keep their values, so switching back restores them.
  */
-export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }: OpportunityFormProps) {
-  const [draft, setDraft] = useState<OpportunityDraft>({
-    ...EMPTY_DRAFT,
-    timeZone: viewerZone,
-    contactMethod: 'message',
-    currency: 'USD',
-    feeCurrency: 'USD',
-  });
+export function OpportunityForm({
+  now,
+  viewerZone = viewerTimeZone(),
+  onSubmit,
+  initialDraft,
+  submitLabel = 'Publish opportunity',
+  savingLabel = 'Publishing…',
+}: OpportunityFormProps) {
+  const editing = initialDraft !== undefined;
+  const [draft, setDraft] = useState<OpportunityDraft>(
+    () =>
+      initialDraft ?? {
+        ...EMPTY_DRAFT,
+        timeZone: viewerZone,
+        contactMethod: 'message',
+        currency: 'USD',
+        feeCurrency: 'USD',
+        priceCurrency: 'USD',
+      },
+  );
   const zoneGroups = useMemo(() => {
     const { common, others } = timeZoneOptions(viewerZone);
     const toOption = (zone: string) => ({ value: zone, label: zone.replace(/_/g, ' ') });
@@ -154,12 +197,14 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
     try {
       await onSubmit(parsed.input);
     } catch (error) {
-      if (error instanceof OpportunityValidationError) {
+      if (error instanceof SubmitCancelled) {
+        // Backed out of a confirmation: nothing to say.
+      } else if (error instanceof OpportunityValidationError) {
         setServerErrors(error.fieldErrors);
         setSubmitted(true);
         setSummaryFocus((count) => count + 1);
       } else {
-        setPublishError(PUBLISH_ERROR_MESSAGE);
+        setPublishError(error instanceof Error && error.name === 'OpportunityRuleError' ? error.message : PUBLISH_ERROR_MESSAGE);
       }
     } finally {
       // Harmless after a successful publish has navigated away: React ignores it once unmounted.
@@ -203,11 +248,12 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
       <fieldset className={styles.typeGroup}>
         <legend className={styles.legend}>
           <h2 className={styles.stepTitle}>
-            <span className={styles.step}>1</span> Choose a type
+            <span className={styles.step}>1</span> {editing ? 'Type' : 'Choose a type'}
           </h2>
         </legend>
+        {editing && <p className={styles.note}>The type can’t change once it’s published.</p>}
         <div className={styles.typeCards}>
-          {OPPORTUNITY_TYPES.map((option, index) => {
+          {(editing ? OPPORTUNITY_TYPES.filter((option) => option === type) : OPPORTUNITY_TYPES).map((option, index) => {
             const id = index === 0 ? fieldId('type') : `${fieldId('type')}-${option}`;
             const config = OPPORTUNITY_TYPE_CONFIG[option];
             return (
@@ -258,6 +304,9 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
             <h3 id="opportunity-about" className={styles.groupTitle}>
               About
             </h3>
+            {type === 'event' && (
+              <ChoiceGroup field="eventKind" legend="What kind of event?" value={draft.eventKind} options={KIND_OPTIONS} error={errorFor('eventKind')} onChange={change} onBlur={blur} />
+            )}
             <TextField {...common} field="title" label="Title" value={draft.title} error={errorFor('title')} hint="5 to 100 characters" />
             <TextField
               {...common}
@@ -308,30 +357,94 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
               options={[]}
               groups={zoneGroups}
             />
-            <TextField
-              {...common}
-              field="location"
-              label={LABELS[type].location}
-              value={draft.location}
-              error={errorFor('location')}
-              autoComplete="off"
-            />
+            <div className={styles.row}>
+              <TextField
+                {...common}
+                field="deadlineDate"
+                label={type === 'event' || type === 'jam' ? 'Sign-up deadline' : 'Application deadline'}
+                type="date"
+                min={minDate}
+                optional
+                value={draft.deadlineDate}
+                error={errorFor('deadlineDate')}
+                hint="When responses close"
+              />
+              <TextField
+                {...common}
+                field="deadlineTime"
+                label="Deadline time"
+                type="time"
+                optional
+                value={draft.deadlineTime}
+                error={errorFor('deadlineTime')}
+                hint="11:59 PM if left empty"
+              />
+            </div>
+            <ChoiceGroup field="format" legend="Where does it happen?" value={draft.format} options={FORMAT_OPTIONS} error={errorFor('format')} onChange={change} onBlur={blur} />
+            {draft.format !== 'online' && (
+              <TextField
+                {...common}
+                field="location"
+                label={LABELS[type].location}
+                value={draft.location}
+                error={errorFor('location')}
+                autoComplete="off"
+              />
+            )}
+            {draft.format !== 'in_person' && (
+              <TextField
+                {...common}
+                field="onlineUrl"
+                label="Online link"
+                hint="For example, the video call or stream. Participants see it on the page."
+                optional
+                value={draft.onlineUrl}
+                error={errorFor('onlineUrl')}
+              />
+            )}
           </section>
 
           <section className={styles.group} aria-labelledby="opportunity-who">
             <h3 id="opportunity-who" className={styles.groupTitle}>
-              Who you need
+              {type === 'event' ? 'Who can come' : 'Who you need'}
             </h3>
-            <TextField
-              {...common}
-              field="musiciansNeeded"
-              label={LABELS[type].musicians}
-              hint="A whole number from 1 to 50"
-              inputMode="numeric"
-              value={draft.musiciansNeeded}
-              error={errorFor('musiciansNeeded')}
-            />
-            {type === 'replacement' ? (
+            {type === 'event' ? (
+              <>
+                <ChoiceGroup
+                  field="capacityLimit"
+                  legend="How many people can come?"
+                  value={draft.capacityLimit}
+                  options={CAPACITY_OPTIONS}
+                  onChange={change}
+                  onBlur={blur}
+                />
+                {draft.capacityLimit === 'limited' && (
+                  <TextField
+                    {...common}
+                    field="capacity"
+                    label="Capacity"
+                    hint="A whole number from 1 to 10,000"
+                    inputMode="numeric"
+                    value={draft.capacity}
+                    error={errorFor('capacity')}
+                  />
+                )}
+              </>
+            ) : (
+              <TextField
+                {...common}
+                field="musiciansNeeded"
+                label={LABELS[type].musicians}
+                hint="A whole number from 1 to 50"
+                inputMode="numeric"
+                value={draft.musiciansNeeded}
+                error={errorFor('musiciansNeeded')}
+              />
+            )}
+            {(type !== 'event' || draft.capacityLimit === 'limited') && (
+              <ChoiceGroup field="waitlist" legend="When it’s full, keep a waitlist?" value={draft.waitlist} options={WAITLIST_OPTIONS} onChange={change} onBlur={blur} />
+            )}
+            {type === 'event' ? null : type === 'replacement' ? (
               <>
                 <TextField
                   {...common}
@@ -364,7 +477,7 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
                 <TagPreview value={draft.roles} />
               </TextField>
             )}
-            {(type === 'collaboration' || type === 'jam') && (
+            {(type === 'collaboration' || type === 'jam' || type === 'event') && (
               <TextField {...common} field="genres" label="Genres" hint="Separate with commas" value={draft.genres} error={errorFor('genres')}>
                 <TagPreview value={draft.genres} />
               </TextField>
@@ -373,8 +486,31 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
 
           <section className={styles.group} aria-labelledby="opportunity-pay">
             <h3 id="opportunity-pay" className={styles.groupTitle}>
-              {type === 'jam' ? 'Cost to join' : 'Pay'}
+              {type === 'jam' ? 'Cost to join' : type === 'event' ? 'Price' : 'Pay'}
             </h3>
+            {type === 'event' && (
+              <div className={styles.row}>
+                <TextField
+                  {...common}
+                  field="priceAmount"
+                  label="Ticket price"
+                  hint="Information only: there’s no ticketing. Leave empty if it’s free."
+                  optional
+                  inputMode="decimal"
+                  value={draft.priceAmount}
+                  error={errorFor('priceAmount')}
+                />
+                <SelectField
+                  {...common}
+                  field="priceCurrency"
+                  label="Currency"
+                  optional
+                  value={draft.priceCurrency}
+                  options={CURRENCY_OPTIONS}
+                  error={errorFor('priceCurrency')}
+                />
+              </div>
+            )}
             {(type === 'gig' || type === 'collaboration') && (
               <ChoiceGroup field="paid" legend="Is it paid?" value={draft.paid} options={PAID_OPTIONS} error={errorFor('paid')} onChange={change} onBlur={blur} />
             )}
@@ -471,7 +607,7 @@ export function OpportunityForm({ now, viewerZone = viewerTimeZone(), onSubmit }
 
       <div className={styles.actions}>
         <button type="submit" className={styles.submit} aria-disabled={saving || undefined}>
-          {saving ? 'Publishing…' : 'Publish opportunity'}
+          {saving ? savingLabel : submitLabel}
         </button>
         {/* Always rendered, so the message is announced reliably when it appears. */}
         <p className={styles.publishError} role="alert">

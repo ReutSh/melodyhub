@@ -1,19 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CallWithPeer } from '../../types';
 import { CallPanel } from './CallPanel';
 import type { CallPanelProps } from './CallPanel';
-
-// jsdom has no showModal: open the dialog the simple way.
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    this.removeAttribute('open');
-  };
-});
 
 const peer = { id: 'u2', name: 'Kofi Mensah', handle: '@kofi', instruments: [], genres: [], allowSharing: true, whoCanMessage: 'everyone', whoCanCall: 'connections', createdAt: '2024-01-01T00:00:00.000Z' } as const;
 const base: CallWithPeer = { id: 'c1', conversationId: 'cv', callerId: 'u1', calleeId: 'u2', type: 'video', status: 'ringing', createdAt: '2026-12-16T09:00:00.000Z', peer: { ...peer, instruments: [], genres: [] } };
