@@ -433,6 +433,7 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
 **Navigation:**
 - **Below 768px:** five bottom tabs: **Feed · Opportunities · Create (middle) · Messages · Profile**.
 - **From 768px:** the top bar has Feed, Opportunities, Messages and Profile, then the "Create an Opportunity" button.
+- Until branch 3 adds the hub, there are four tabs: Feed · Create · Messages · Profile.
 - **Messages** shows an unread badge: unread messages in accepted conversations plus one per pending request (product §12.1). It's visually a count; its accessible name is "Messages, 3 unread".
 - **My Calendar** is reached from the hub's header ("My calendar") and from your own profile.
 
@@ -489,6 +490,15 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
   - No answer within 30 s adds "Missed voice call", and the inbox shows it unread.
 - **Starting a call from a profile** opens (or creates) the conversation, then starts the call.
 - **Profile additions:** **Message**, **Call** (Voice / Video), and a menu with **Block** and **Report** on other people's profiles, disabled with the reason when privacy settings or a block don't allow them. Your own profile gets "My calendar" and "Privacy settings" links.
+
+**Implementation notes (branch 2, `feature/messaging-calls-mock`).** Decisions made while building, within the rules above:
+- **Which actions can fail** on the failing build (`VITE_SIMULATE_FAILURE_RATE=1`): sending, accepting, deleting, blocking, unblocking, reporting, a privacy change and starting a call are simulated writes, and roll back with a message. Marking a conversation read, and answering, declining or ending a call, are local and never fail, so no one is stuck in a call.
+- **Calls in an accepted conversation:** always allowed in a conversation the callee started (product §12.3, "conversations you started keep working both ways"); otherwise the callee's "Who can call me" applies. A pending request allows no calls.
+- **Blocking the sender of a pending request** also deletes the request. **Deleting** removes the conversation for both people (Stage 1 has no per-member hiding).
+- **A conversation opened but never written in** stays out of both inboxes.
+- **A call can't survive a refresh:** a call saved while ringing becomes missed, and a connected one ends, with its entry, when the app loads.
+- **"Message {name}" on an opportunity** is hidden once its date has passed; the method is still named.
+- **Seeded privacy settings:** Dmitri Volkov (`u4`) takes messages and calls from connections only; Maximiliana (`u8`) from nobody.
 
 ### 14.5 Opportunities hub and organizer side (Stage 1)
 
