@@ -40,6 +40,15 @@
   --color-danger: #a33a2f;
   --color-focus: #46614f;
 
+  /* Color: opportunity statuses in the calendars (each ≥ 4.5:1 on --color-surface and as text;
+   * always paired with the status in words) */
+  --status-open: #2e6b45; /* green */
+  --status-waitlist: #7d5f28; /* deep gold */
+  --status-full: #2f5a85; /* blue: sold out, filled, replacement found */
+  --status-postponed: #6b4a78; /* plum */
+  --status-cancelled: #a33a2f; /* brick */
+  --status-past: #626262; /* grey */
+
   /* Color: initials avatars (each ≥ 4.5:1 against --color-on-brand; checked in src/utils/avatar.test.ts) */
   --avatar-bg-1: #46614f; /* smoky green */
   --avatar-bg-2: #7d5f28; /* deep gold */
