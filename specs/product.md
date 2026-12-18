@@ -95,7 +95,7 @@ CSS is written mobile-first: the base styles target phones, and `min-width` medi
 
 Every screen, labeled with the stage it ships in. Arrows show the main navigation.
 
-**Main navigation** (from Stage 1, part 3): **Feed · Opportunities · Create · Messages · Profile**. On phones it's the bottom tab bar, with Create as the raised middle tab; from 768px it's the top bar, with "Create an Opportunity" as a button. The Messages tab shows the unread count. Search and Notifications join in Stage 2 (in the top bar, and as header icons on phones). The navigation is available from every screen, so it isn't drawn from each one. The call panel is an overlay over any screen, not a screen ([§12.2](#122-calls)).
+**Main navigation** (from Stage 1, part 3): **Feed · Opportunities · Calendar · Create · Messages · Profile**. Calendar opens the general calendar (§14); added at the owner's request on 2026-12-18. On phones it's the bottom tab bar, with Create as the raised tab and the Opportunities tab labelled "Explore" to fit six tabs (still named "Opportunities" for screen readers); from 768px it's the top bar, with "Create an Opportunity" as a button. The Messages tab shows the unread count. Search and Notifications join in Stage 2 (in the top bar, and as header icons on phones). The navigation is available from every screen, so it isn't drawn from each one. The call panel is an overlay over any screen, not a screen ([§12.2](#122-calls)).
 
 ```mermaid
 flowchart TD

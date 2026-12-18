@@ -431,7 +431,7 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
 - **A conversation you're not in** shows Not Found.
 
 **Navigation:**
-- **Below 768px:** five bottom tabs: **Feed · Opportunities · Create (middle) · Messages · Profile**.
+- **Below 768px:** six bottom tabs: **Feed · Explore · Calendar · Create · Messages · Profile**. "Explore" is the Opportunities tab, shortened to fit (its accessible name stays "Opportunities"). Calendar was added on 2026-12-18 at the owner's request; on the calendar it's the current tab, not Opportunities.
 - **From 768px:** the top bar has Feed, Opportunities, Messages and Profile, then the "Create an Opportunity" button.
 - Between 768 and 1023px the button reads "Create" on screen (its accessible name stays "Create an Opportunity"), so the bar fits.
 - **Messages** shows an unread badge: unread messages in accepted conversations plus one per pending request (product §12.1). It's visually a count; its accessible name is "Messages, 3 unread".
@@ -620,6 +620,8 @@ export interface CalendarProps {
   - `calendarService.exportIcs(…)` returns `{ filename, content }`, built with `ical-generator` and `@touch4it/ical-timezones` as product §14.1 describes.
   - A small util, `downloadFile(name, content, type)`, turns it into a download in the screen. The browser-only part stays out of the services (product §4).
   - Filenames: `melodyhub-{slug}.ics` and `melodyhub-my-calendar.ics`.
+
+**Status colours (`feature/calendar-tab-status-colors`, owner's request 2026-12-18).** Calendar items are coloured by status, not type; the type stays as the icon. Green: open. Gold: waitlist open. Blue: full, in each type's words ("Sold out" for events, "Replacement found" for replacements, "Filled" for gigs and collaborations, "Full" for jams). Plum: postponed. Brick: cancelled. Grey: past ("Date passed", or "Closed" for a deadline); cancelled and postponed keep their colour when past. The colours are tokens (`--status-*`, each at least 4.5:1 as text on its tint), a legend sits above every view, and the status is always also in words: a chip in the week and agenda, and in the link's name in month cells.
 
 **Implementation notes (branch 4, `feature/calendars`).** Decisions made while building, within the rules above:
 - **Weeks start on Sunday.** The month grid shows the weeks the month touches (four to six); days from the next and previous months are shown muted and can hold items.
