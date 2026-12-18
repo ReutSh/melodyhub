@@ -370,3 +370,26 @@ Recorded on 2026-12-18 for branch `feature/messaging-calls-mock`, on the same ma
 **Review:** the code-reviewer agent's 5 must-fix and 15 should-fix findings were fixed on this branch; see the PR.
 
 **Also fixed on this branch:** `e2e/profile.spec.ts` expected "Joined January 2025" while the seed is relative to today, so it started failing on 2026-12-18. The test now fixes the page clock.
+
+## Q. Part 3, branch 3: the Opportunities hub ([stage-1 §14.5](stage-1.md#145-opportunities-hub-and-organizer-side-stage-1), [§14.11](stage-1.md#1411-branch-plan-and-acceptance-criteria))
+
+Recorded on 2026-12-18 for branch `feature/opportunities-hub`, on the same machine. Checks: lint and typecheck clean; `npm test` **391 / 391** in 36 files; `npm run build` PASS, including its demo-tools check; `npm run test:e2e` **161 / 161**.
+
+| # | Check | Result | How verified |
+|---|---|---|---|
+| Q.1 | Scenario step 1: the Opportunities tab, Type: Event, the showcase, RSVP, "Going" | PASS | `e2e/hub.spec.ts › step 1…` (the phone's Filters dialog, the URL, the chip, focus on "Not going", Back returns to the filtered hub) |
+| Q.2 | Scenario step 2: save a workshop; it stays saved | PASS | `e2e/hub.spec.ts › step 2…`; `OpportunityCard.test.tsx › Save toggles…` |
+| Q.3 | Scenario step 5: as Marisol, Manage, "Cancel event" with a reason; the dialog says "2 people will be notified"; Lena sees the notice | PASS | `e2e/hub.spec.ts › step 5…` (with axe on the dialog); `opportunities.test.ts › counts the people a change notifies…` |
+| Q.4 | Scenario step 7, the hub part: Unregister | PASS | `e2e/hub.spec.ts › step 7 (the hub part)…` (survives a refresh). The My Calendar part needs branch 4 |
+| Q.5 | Scenario steps 3, 4 and 6 | NOT TESTED | They need the calendars (branch 4) |
+| Q.6 | Every status from product §13.3 looks and behaves as specified: open, full, waitlist, postponed (with and without a date), cancelled, date passed; my pending, confirmed, waitlisted, declined | PASS | `OpportunityCard.test.tsx › shows each status…`, `› an online collaboration…`; `opportunity.test.ts` (wording); `opportunities.test.ts` (43 tests, including `nextOpportunityState`: rules, promotion, idempotence, the organizer actions) |
+| Q.7 | Filters survive Back, Forward and refresh; a search and sort are in the URL; nothing found offers to clear | PASS | `e2e/hub.spec.ts › filters in the URL` (3 tests); `opportunityQuery.test.ts`; `OpportunityFilters.test.tsx` (4 tests) |
+| Q.8 | Organizer-only routes refuse other users | PASS | `e2e/hub.spec.ts › organizer-only routes` (Manage and Edit as Lena; no Manage or Edit links on others' opportunities); `opportunities.test.ts › refuses organizer actions to anyone else` |
+| Q.9 | The organizer approves, waitlists and declines; Approve fills a spot; a full one refuses more | PASS | `e2e/hub.spec.ts › the organizer approves…` (survives a refresh, axe); `opportunities.test.ts › lists participants oldest first, and approves…` |
+| Q.10 | Editing the date of an event with people asks first and saves as a postponement | PASS | `e2e/hub.spec.ts › editing the date…`; `opportunities.test.ts › records a new date as a postponement…` |
+| Q.11 | Rollback on the failing build: RSVP, unregister, save and apply roll back with a message | PASS | `e2e/hub.spec.ts › when saving fails`, `e2e/opportunities.spec.ts › an application rolls back…`. The Manage page's rollback is in its code (as the card's) but not run on the failing build, which has no demo tools to become the organizer |
+| Q.12 | The form: the event type (kind, capacity or no limit, waitlist, price), online or in person, a deadline | PASS | `OpportunityForm.test.tsx` (3 new tests); `opportunityValidation.test.ts` |
+| Q.13 | Seed rules (§14.8): at least 20 opportunities covering every type, event kind and status; Lena's and Marisol's participations | PASS | `mocks.test.ts › mock opportunities` |
+| Q.14 | axe and no horizontal scroll on the new screens at 320, 375, 768 and 1440px | PASS | `/opportunities`, `/opportunities?type=event`, `/opportunities/o14`, `/o15`, `/o19`, `/o20`, `/opportunities/o18/manage` and `/edit` added to `e2e/accessibility.spec.ts` and `e2e/layout.spec.ts`; the Manage page as the organizer in `e2e/hub.spec.ts` |
+| Q.15 | Screens checked by eye | PASS | Screenshots at 320, 375, 768 and 1440px of the hub, the Filters dialog, a cancelled and a postponed opportunity, Manage, the cancel and postpone dialogs and Edit. Found and fixed: the top bar was 15px too wide at 768px with the fifth link (the button reads "Create" there), the hub was 13px too wide at 320px, the format radios sat at the bottom of their cell, and a cancelled RSVP still offered "Not going" |
+| Q.16 | Announcements heard with a real screen reader | NOT TESTED | Asserted in the DOM only, as M.3 |
