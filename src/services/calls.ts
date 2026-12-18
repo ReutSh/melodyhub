@@ -1,3 +1,4 @@
+import { DEMO_CALL_VIDEO } from '../mocks/demoMedia';
 import type { Call, CallType, CallWithPeer } from '../types';
 import { delay, simulateWrite } from './delay';
 import { CALL_TIMING } from './demo/scripts';
@@ -30,6 +31,11 @@ import type { Unsubscribe } from './messaging';
 /** In-app calls in Stage 1; meeting links in the Stage 2 interim (product §12.4). */
 export function getCallCapabilities(): { inAppCalls: boolean; meetingLinks: boolean } {
   return { inAppCalls: true, meetingLinks: false };
+}
+
+/** Stage 1: the other person's "camera" in a video call is a looping sample clip. */
+export function getDemoCallVideoUrl(): string {
+  return DEMO_CALL_VIDEO;
 }
 
 const callEvents = createEmitter<Call>();

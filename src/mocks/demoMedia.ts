@@ -35,3 +35,6 @@ export const DEMO_AUDIO_URLS: readonly string[] = [
 export function demoAudio(index: number, durationSeconds: number): MessageAudio {
   return { url: DEMO_AUDIO_URLS[index % DEMO_AUDIO_URLS.length] ?? DEMO_AUDIO_URLS[0] ?? '', durationSeconds };
 }
+
+/** The other person's "camera" in a video call: a CC0 looping clip (MDN's sample, as the feed uses). */
+export const DEMO_CALL_VIDEO = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';

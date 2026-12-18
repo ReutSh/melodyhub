@@ -1,0 +1,88 @@
+/* Shared buttons for the messaging and calls screens. 44px touch targets, visible focus. */
+.primary,
+.secondary,
+.danger,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.primary {
+  color: var(--color-on-brand);
+  background-color: var(--color-brand);
+  border: 1px solid var(--color-brand);
+}
+
+.secondary {
+  color: var(--color-brand);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.danger {
+  color: var(--color-on-brand);
+  background-color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+}
+
+.ghost {
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid transparent;
+}
+
+/* Square icon-only button; it must have an aria-label. */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  color: var(--color-brand);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* Visible but not usable: aria-disabled keeps it focusable, so its reason can be read. */
+.primary[aria-disabled='true'],
+.secondary[aria-disabled='true'],
+.danger[aria-disabled='true'],
+.ghost[aria-disabled='true'],
+.icon[aria-disabled='true'],
+.primary:disabled,
+.secondary:disabled,
+.danger:disabled,
+.icon:disabled {
+  color: var(--color-text-disabled);
+  background-color: var(--color-bg);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .primary:not([aria-disabled='true'], :disabled):hover {
+    background-color: var(--color-brand-hover);
+  }
+
+  .secondary:not([aria-disabled='true'], :disabled):hover,
+  .ghost:not([aria-disabled='true']):hover,
+  .icon:not([aria-disabled='true'], :disabled):hover {
+    background-color: var(--color-brand-soft);
+  }
+}

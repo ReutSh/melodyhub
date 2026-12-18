@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router';
 import type { FromState } from '../../types';
-import { HomeIcon, LogoMark, PlusIcon, ProfileIcon } from './icons';
+import { UnreadBadge } from '../UnreadBadge';
+import { HomeIcon, LogoMark, MessagesIcon, PlusIcon, ProfileIcon } from './icons';
 import styles from './NavBar.module.css';
 
 export interface NavBarProps {
@@ -8,18 +9,21 @@ export interface NavBarProps {
   currentUserId: string;
   /** Router state for the Create link, so the form's Back link returns to the current screen. */
   createState?: FromState;
+  /** Unread messages plus pending requests, shown on the Messages tab. */
+  unreadCount?: number;
 }
 
 export const CREATE_OPPORTUNITY_PATH = '/opportunities/new';
 
 /**
- * Site header with the logo and main navigation.
- * Below 768px the links become a fixed bottom tab bar, with Create as the middle tab; from 768px
+ * Site header with the logo and main navigation (specs/stage-1.md §14.3).
+ * Below 768px the links become a fixed bottom tab bar (Feed · Create · Messages · Profile; the
+ * Opportunities tab joins with the hub); from 768px
  * they sit in the top bar, and Create becomes a highlighted button at the end.
  * The two Create links are shown one at a time with CSS (display: none hides the other from
  * assistive tech too), so the order is right in each layout.
  */
-export function NavBar({ currentUserId, createState }: NavBarProps) {
+export function NavBar({ currentUserId, createState, unreadCount = 0 }: NavBarProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -43,6 +47,18 @@ export function NavBar({ currentUserId, createState }: NavBarProps) {
                 </span>
                 <span>
                   Create<span className="visually-hidden"> an Opportunity</span>
+                </span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/messages" className={styles.link}>
+                <span className={styles.iconWrap}>
+                  <MessagesIcon className={styles.icon} />
+                  <UnreadBadge count={unreadCount} variant="dot" />
+                </span>
+                <span>
+                  Messages
+                  {unreadCount > 0 && <span className="visually-hidden">, {unreadCount} unread</span>}
                 </span>
               </NavLink>
             </li>

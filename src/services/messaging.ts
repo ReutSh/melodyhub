@@ -1,5 +1,7 @@
 import type {
   Call,
+  MessageAudio,
+  MessageImage,
   Conversation,
   ConversationSummary,
   ConversationWithDetails,
@@ -10,6 +12,7 @@ import type {
   ReportReason,
   User,
 } from '../types';
+import { DEMO_PHOTOS, demoAudio } from '../mocks/demoMedia';
 import { messagePreview } from '../utils/messaging';
 import { areConnected } from './connections';
 import { delay, simulateWrite } from './delay';
@@ -476,6 +479,19 @@ export function reportMessage(messageId: string, reason: ReportReason, note?: st
   const message = store.messages.find((m) => m.id === messageId);
   if (!message || !isMember(message.conversationId, getCurrentUserId())) throw new Error('Message not found');
   return addReport({ type: 'message', messageId }, reason, note);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Demo media (Stage 1 only: Stage 2 uploads real photos and recordings)
+
+/** The sample photos the composer offers. */
+export function getSamplePhotos(): MessageImage[] {
+  return structuredClone([...DEMO_PHOTOS]);
+}
+
+/** What a simulated recording sends: a sample clip, labelled with the "recorded" length. */
+export function sampleVoiceMessage(index: number, durationSeconds: number): MessageAudio {
+  return demoAudio(index, durationSeconds);
 }
 
 // ---------------------------------------------------------------------------------------------
