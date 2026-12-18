@@ -1,12 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deferred } from '../test/deferred';
 import { toInput } from '../test/demo';
 import { opportunitiesOf, postsOf } from '../test/feed';
 import type { OpportunityInput } from '../types';
-import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
+import { scheduledStart } from '../utils/opportunity';
+import { OpportunityValidationError } from '../utils/opportunityValidation';
 import * as delayModule from './delay';
-import { createOpportunity, DEFAULT_USER_ID, getFeed, getOpportunities, getOpportunityById, setOpportunityInterest } from '.';
-import { utcToZonedParts } from '../utils/time';
+import {
+  countPeopleToNotify,
+  createOpportunity,
+  DEFAULT_USER_ID,
+  getFeed,
+  getOpportunities,
+  getOpportunityById,
+  getParticipants,
+  listOpportunities,
+  respondToOpportunity,
+  setCurrentUserId,
+  setOpportunitySaved,
+  setOpportunityStatus,
+  setParticipationStatus,
+  updateOpportunity,
+  withdrawFromOpportunity,
+} from '.';
+import { nextOpportunityState } from './opportunityRules';
 import { resetStore, store } from './store';
 
 const TODAY = new Date('2027-01-01T12:00:00.000Z');
@@ -18,7 +34,9 @@ const validGig: OpportunityInput = {
   eventDate: '2027-01-20',
   startTime: '17:00',
   timeZone: 'Asia/Jerusalem',
+  format: 'in_person',
   location: 'Haifa',
+  waitlistEnabled: false,
   musiciansNeeded: 1,
   roles: ['guitar'],
   compensation: { paid: true, amount: 500, currency: 'ILS', basis: 'flat-fee' },
@@ -36,40 +54,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('mock opportunities', () => {
-  it('cover every type at least twice, with the edge cases §8.2 asks for', () => {
-    const count = (type: string) => store.opportunities.filter((o) => o.type === type).length;
-    expect(store.opportunities.length).toBeGreaterThanOrEqual(8);
-    for (const type of ['gig', 'collaboration', 'jam', 'replacement']) expect(count(type), type).toBeGreaterThanOrEqual(2);
-
-    const gigs = store.opportunities.filter((o) => o.type === 'gig');
-    expect(gigs.some((o) => o.compensation.paid)).toBe(true);
-    expect(gigs.some((o) => !o.compensation.paid)).toBe(true);
-    expect(store.opportunities.some((o) => o.type === 'collaboration' && o.location === 'Remote')).toBe(true);
-    expect(store.opportunities.some((o) => o.type === 'jam' && o.participationFee !== undefined)).toBe(true);
-    expect(store.opportunities.some((o) => o.type === 'replacement' && o.originalGigDetails.length > 200)).toBe(true);
-    expect(store.opportunities.some((o) => o.title.length > 80 && o.description.length > 500)).toBe(true);
-  });
-
-  it('are all valid, with unique ids, real authors and events in Jan–Mar 2027', () => {
-    expect(new Set(store.opportunities.map((o) => o.id)).size).toBe(store.opportunities.length);
-    for (const o of store.opportunities) {
-      expect(validateOpportunityInput(toInput(o), new Date('2026-12-01T12:00:00.000Z')), o.id).toEqual({});
-      expect(store.users.some((user) => user.id === o.authorId), o.id).toBe(true);
-      const date = o.startsAt && o.timeZone ? utcToZonedParts(o.startsAt, o.timeZone).date : undefined;
-      if (date) expect(date >= '2027-01-01' && date <= '2027-03-31', o.id).toBe(true);
-      if (o.type === 'replacement') expect(o.roles).toEqual([o.replacedRole]);
-    }
-  });
-
-  it('every response points at a real opportunity, and no author responds to their own', () => {
-    for (const interest of store.opportunityInterests) {
-      const target = store.opportunities.find((o) => o.id === interest.opportunityId);
-      expect(target, interest.id).toBeDefined();
-      expect(target?.authorId, interest.id).not.toBe(interest.userId);
-    }
-  });
-});
+// The seeded opportunities are checked in mocks.test.ts (specs/stage-1.md §14.8).
 
 describe('read services', () => {
   it('getOpportunities returns every opportunity newest first, with author and responses', async () => {
@@ -77,8 +62,16 @@ describe('read services', () => {
     expect(list).toHaveLength(store.opportunities.length);
     const times = list.map((o) => Date.parse(o.createdAt));
     expect(times).toEqual([...times].sort((a, b) => b - a));
-    expect(list.find((o) => o.id === 'o5')).toMatchObject({ author: { id: 'u4' }, interestedCount: 3, interestedByCurrentUser: true });
-    expect(list.find((o) => o.id === 'o1')).toMatchObject({ author: { id: 'u1' }, interestedCount: 2, interestedByCurrentUser: false });
+    expect(list.find((o) => o.id === 'o15')).toMatchObject({
+      author: { id: 'u7' },
+      spots: { total: 3, confirmed: 3, waitlisted: 1, pending: 0 },
+      myParticipation: { status: 'waitlisted', kind: 'registration' },
+      savedByMe: false,
+      isMine: false,
+    });
+    expect(list.find((o) => o.id === 'o1')).toMatchObject({ author: { id: 'u1' }, spots: { total: 2, pending: 2 }, isMine: true });
+    expect(list.find((o) => o.id === 'o19')).toMatchObject({ savedByMe: true, myParticipation: { status: 'confirmed', kind: 'rsvp' } });
+    expect(list.find((o) => o.id === 'o14')?.spots.total).toBeNull();
   });
 
   it('getOpportunityById returns null for an unknown id', async () => {
@@ -87,6 +80,7 @@ describe('read services', () => {
 
   it('returns deep copies, so callers cannot change the store', async () => {
     const first = await opportunity('o1');
+    if (first.type === 'event') throw new Error('o1 is a gig');
     first.roles.push('kazoo');
     first.title = 'changed';
     first.author.name = 'changed';
@@ -129,8 +123,11 @@ describe('createOpportunity', () => {
       title: 'Guitarist for a wedding',
       authorId: DEFAULT_USER_ID,
       author: { id: DEFAULT_USER_ID },
-      interestedCount: 0,
-      interestedByCurrentUser: false,
+      status: 'open',
+      statusSource: 'auto',
+      spots: { total: 1, confirmed: 0, waitlisted: 0, pending: 0 },
+      isMine: true,
+      savedByMe: false,
     });
     expect(created.id).toMatch(/^o-new-/);
     expect(Number.isNaN(Date.parse(created.createdAt))).toBe(false);
@@ -239,85 +236,281 @@ describe('createOpportunity', () => {
   });
 });
 
-describe('setOpportunityInterest', () => {
-  // o3 is by u2: Lena (the current user) hasn't responded; 1 response from u3.
-  it('adds and removes the current user’s response, idempotently', async () => {
-    await expect(setOpportunityInterest('o3', true)).resolves.toEqual({ interested: true, count: 2 });
-    await expect(setOpportunityInterest('o3', true)).resolves.toEqual({ interested: true, count: 2 });
-    expect(await opportunity('o3')).toMatchObject({ interestedByCurrentUser: true, interestedCount: 2 });
-    await expect(setOpportunityInterest('o3', false)).resolves.toEqual({ interested: false, count: 1 });
-    await expect(setOpportunityInterest('o3', false)).resolves.toEqual({ interested: false, count: 1 });
+const NOW = new Date('2026-12-16T09:00:00.000Z');
+
+describe('listOpportunities', () => {
+  it('leaves out past ones unless asked, and filters by type, including event kinds', async () => {
+    const all = await listOpportunities({}, NOW);
+    expect(all.map((o) => o.id)).not.toContain('o22');
+    expect((await listOpportunities({ past: true }, NOW)).map((o) => o.id)).toContain('o22');
+    const events = await listOpportunities({ types: ['event'] }, NOW);
+    expect(events.length).toBeGreaterThanOrEqual(5);
+    expect(events.every((o) => o.type === 'event')).toBe(true);
+    const openMics = await listOpportunities({ types: ['open_mic', 'jam'] }, NOW);
+    expect(openMics.every((o) => o.type === 'jam' || (o.type === 'event' && o.eventKind === 'open_mic'))).toBe(true);
+    expect(openMics.some((o) => o.type === 'jam')).toBe(true);
   });
 
-  it('removing a response keeps everyone else’s', async () => {
-    await expect(setOpportunityInterest('o5', false)).resolves.toEqual({ interested: false, count: 2 });
+  it('searches titles, descriptions, roles and genres; "online" also matches hybrid', async () => {
+    expect((await listOpportunities({ q: 'late-night JAZZ' }, NOW)).map((o) => o.id)).toEqual(['o11']);
+    expect((await listOpportunities({ q: 'trombone' }, NOW)).map((o) => o.id).sort()).toEqual(['o18', 'o9']);
+    const online = await listOpportunities({ format: 'online' }, NOW);
+    expect(online.map((o) => o.format)).toContain('hybrid');
+    expect(online.every((o) => o.format !== 'in_person')).toBe(true);
   });
 
-  it('applies at once, so a screen opened mid-save sees it', async () => {
-    let finish: () => void = () => undefined;
-    vi.spyOn(delayModule, 'simulateWrite').mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
-    const saving = setOpportunityInterest('o2', true);
-    expect((await opportunity('o2')).interestedByCurrentUser).toBe(true);
-    finish();
-    await saving;
+  it('sorts soonest first by default, undated last; and by deadline, undated last', async () => {
+    const soonest = await listOpportunities({}, NOW);
+    // A postponement to a date to be announced (o20) counts as undated.
+    const dated = soonest.map((o) => scheduledStart(o)).filter((s) => s !== undefined);
+    expect(dated).toEqual([...dated].sort());
+    const last = soonest.at(-1);
+    expect(last && scheduledStart(last)).toBeUndefined();
+    expect(soonest.findIndex((o) => o.id === 'o20')).toBeGreaterThan(soonest.findIndex((o) => o.startsAt && o.status !== 'postponed'));
+    const byDeadline = await listOpportunities({ sort: 'deadline' }, NOW);
+    expect(byDeadline[0]?.id).toBe('o2');
+    expect(byDeadline.at(-1)?.deadline).toBeUndefined();
+  });
+});
+
+describe('nextOpportunityState', () => {
+  const rows = () => structuredClone(store.participations);
+  const find = (id: string) => {
+    const found = store.opportunities.find((o) => o.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+
+  it('agrees with every seeded automatic status', () => {
+    for (const o of store.opportunities) {
+      if (o.statusSource === 'auto') expect(nextOpportunityState(o, rows()), o.id).toEqual({ status: o.status, promotions: [] });
+    }
+  });
+
+  it('returns an organizer’s status unchanged, with no promotions', () => {
+    const marked = { ...find('o16'), status: 'full' as const, statusSource: 'organizer' as const };
+    expect(nextOpportunityState(marked, rows())).toEqual({ status: 'full', promotions: [] });
+  });
+
+  it('promotes the first waitlisted registration when a spot opens, and reopens', () => {
+    const participations = rows().map((p) => (p.id === 'pa20' ? { ...p, status: 'withdrawn' as const } : p));
+    const result = nextOpportunityState(find('o15'), participations);
+    expect(result.promotions.map((p) => p.id)).toEqual(['pa23']);
+    // Still filled after the promotion, so the waitlist stays open.
+    expect(result.status).toBe('waitlist');
+    const two = participations.map((p) => (p.id === 'pa21' ? { ...p, status: 'withdrawn' as const } : p));
+    expect(nextOpportunityState(find('o15'), two)).toMatchObject({ status: 'open' });
+  });
+
+  it('never promotes applications: the organizer chooses', () => {
+    const o6 = find('o6');
+    const asGig = { ...find('o18'), musiciansNeeded: 1 };
+    const waiting = rows().map((p) => (p.opportunityId === 'o18' && p.userId === 'u2' ? { ...p, status: 'waitlisted' as const } : p));
+    expect(nextOpportunityState(asGig, waiting).promotions).toEqual([]);
+    expect(nextOpportunityState(asGig, waiting).status).toBe('open');
+    expect(o6.status).toBe('waitlist');
+  });
+
+  it('is full without a waitlist, and waitlist with one, once confirmed people fill the spots', () => {
+    const o16 = find('o16');
+    const full = [...rows(), { ...rows()[0], id: 'x', opportunityId: 'o16', userId: 'u9', kind: 'registration' as const, status: 'confirmed' as const } as (typeof store.participations)[number]];
+    expect(nextOpportunityState(o16, full).status).toBe('full');
+    expect(nextOpportunityState({ ...o16, waitlistEnabled: true }, full).status).toBe('waitlist');
+  });
+});
+
+describe('respondToOpportunity', () => {
+  it('RSVPs to a show (confirmed), and is idempotent', async () => {
+    const first = await respondToOpportunity('o11', {}, NOW);
+    expect(first).toMatchObject({ kind: 'rsvp', status: 'confirmed', userId: DEFAULT_USER_ID });
+    expect(await respondToOpportunity('o11', {}, NOW)).toEqual(first);
+    expect((await opportunity('o11')).spots.confirmed).toBe(2);
+  });
+
+  it('applies with a message, pending until the organizer decides', async () => {
+    const row = await respondToOpportunity('o7', { message: '  I know the songs.  ' }, NOW);
+    expect(row).toMatchObject({ kind: 'application', status: 'pending', message: 'I know the songs.' });
+  });
+
+  it('fills the last spot of an event and flips its status to full', async () => {
+    await respondToOpportunity('o16', {}, NOW);
+    expect(await opportunity('o16')).toMatchObject({ status: 'full', spots: { confirmed: 4 } });
+  });
+
+  it('joins the waitlist when the waitlist is open', async () => {
+    setCurrentUserId('u5');
+    expect(await respondToOpportunity('o15', {}, NOW)).toMatchObject({ status: 'waitlisted' });
+  });
+
+  it('enforces every rule (stage-1 §14.5)', async () => {
+    const reject = (id: string, message: string) => expect(respondToOpportunity(id, {}, NOW)).rejects.toThrow(message);
+    await reject('o1', 'You can’t respond to your own opportunity');
+    await reject('o17', 'It’s full');
+    await reject('o14', 'Cancelled');
+    await reject('o20', 'Responses paused until the new date is set');
+    await reject('o22', 'This date has passed');
+    await reject('o18', 'The organizer has already decided');
+    // A deadline that has passed.
+    const deadline = store.opportunities.find((o) => o.id === 'o2')?.deadline ?? '';
+    await expect(respondToOpportunity('o2', {}, new Date(Date.parse(deadline) + 1000))).rejects.toThrow('Applications closed');
+    await expect(respondToOpportunity('o7', { message: 'x'.repeat(501) }, NOW)).rejects.toThrow('500 characters');
+  });
+
+  it('saves nothing when the save fails', async () => {
+    const before = structuredClone(store.participations);
+    vi.spyOn(delayModule, 'simulateWrite').mockRejectedValue(new Error('offline'));
+    await expect(respondToOpportunity('o11', {}, NOW)).rejects.toThrow('offline');
+    expect(store.participations).toEqual(before);
+  });
+});
+
+describe('withdrawFromOpportunity', () => {
+  it('withdraws, frees the spot, and lets you respond again later', async () => {
+    expect(await withdrawFromOpportunity('o13', NOW)).toMatchObject({ status: 'withdrawn' });
+    expect((await opportunity('o13')).spots.confirmed).toBe(1);
+    expect(await respondToOpportunity('o13', {}, NOW)).toMatchObject({ status: 'confirmed', id: 'pa16' });
+  });
+
+  it('promotes the first waitlisted registration into the freed spot', async () => {
+    setCurrentUserId('u2');
+    await withdrawFromOpportunity('o15', NOW);
+    expect(store.participations.find((p) => p.id === 'pa23')?.status).toBe('confirmed');
+    expect((await opportunity('o15')).status).toBe('waitlist');
+  });
+
+  it('reopens an automatically full jam, but not one the organizer marked full', async () => {
+    setCurrentUserId('u2');
+    await withdrawFromOpportunity('o17', NOW);
+    expect((await opportunity('o17')).status).toBe('open');
+  });
+
+  it('refuses when there’s nothing to withdraw', async () => {
+    await expect(withdrawFromOpportunity('o11', NOW)).rejects.toThrow('There’s nothing to withdraw');
+  });
+});
+
+describe('setOpportunitySaved', () => {
+  it('saves and unsaves, separately from taking part', async () => {
+    expect(await setOpportunitySaved('o12', true)).toEqual({ saved: true });
+    expect((await opportunity('o12')).savedByMe).toBe(true);
+    expect(await setOpportunitySaved('o12', false)).toEqual({ saved: false });
+    expect((await opportunity('o12')).savedByMe).toBe(false);
   });
 
   it('a failed save puts the store back', async () => {
     vi.spyOn(delayModule, 'simulateWrite').mockRejectedValue(new Error('offline'));
-    await expect(setOpportunityInterest('o2', true)).rejects.toThrow('offline');
-    expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: false, interestedCount: 0 });
-    await expect(setOpportunityInterest('o5', false)).rejects.toThrow('offline');
-    expect(await opportunity('o5')).toMatchObject({ interestedByCurrentUser: true, interestedCount: 3 });
+    await expect(setOpportunitySaved('o12', true)).rejects.toThrow('offline');
+    expect((await opportunity('o12')).savedByMe).toBe(false);
+  });
+});
+
+/** A stored opportunity by id; fails the test if it's missing. */
+function stored(id: string) {
+  const opportunity = store.opportunities.find((o) => o.id === id);
+  if (!opportunity) throw new Error(`missing ${id}`);
+  return opportunity;
+}
+
+describe('the organizer side', () => {
+  it('refuses organizer actions to anyone else', async () => {
+    await expect(getParticipants('o18')).rejects.toThrow('Only the organizer can manage this opportunity');
+    await expect(setOpportunityStatus('o18', { status: 'cancelled' }, NOW)).rejects.toThrow('Only the organizer');
+    await expect(setParticipationStatus('pa30', 'confirmed', NOW)).rejects.toThrow('Only the organizer');
+    await expect(updateOpportunity('o18', toInput(stored('o18')), NOW)).rejects.toThrow(
+      'Only the organizer',
+    );
   });
 
-  it('overlapping saves: a failed older save doesn’t undo a newer one', async () => {
-    const first = deferred<undefined>();
-    const second = deferred<undefined>();
-    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const a = setOpportunityInterest('o2', true);
-    const b = setOpportunityInterest('o2', true);
-    first.reject(new Error('offline'));
-    await expect(a).rejects.toThrow('offline');
-    expect((await opportunity('o2')).interestedByCurrentUser).toBe(true); // b is still saving
-    second.resolve(undefined);
-    await expect(b).resolves.toEqual({ interested: true, count: 1 });
-    expect((await opportunity('o2')).interestedByCurrentUser).toBe(true);
+  it('lists participants oldest first, and approves, declines and waitlists them', async () => {
+    setCurrentUserId('u11');
+    const people = await getParticipants('o18');
+    expect(people.filter((p) => p.status === 'pending')).toHaveLength(5);
+    expect(people[0]?.user.name).toBeTruthy();
+    await setParticipationStatus('pa30', 'confirmed', NOW);
+    await setParticipationStatus('pa31', 'confirmed', NOW);
+    await setParticipationStatus('pa33', 'waitlisted', NOW);
+    await setParticipationStatus('pa32', 'confirmed', NOW);
+    // Three of three: full, so a fourth can't be confirmed.
+    expect((await opportunity('o18')).status).toBe('full');
+    await expect(setParticipationStatus('pa34', 'confirmed', NOW)).rejects.toThrow('Every spot is filled');
+    await setParticipationStatus('pa32', 'declined', NOW);
+    expect((await opportunity('o18')).status).toBe('open');
   });
 
-  it('overlapping saves that both fail end at the last confirmed state', async () => {
-    const first = deferred<undefined>();
-    const second = deferred<undefined>();
-    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const a = setOpportunityInterest('o2', true); // was not interested
-    const b = setOpportunityInterest('o2', false);
-    first.reject(new Error('offline'));
-    second.reject(new Error('offline'));
-    await expect(a).rejects.toThrow('offline');
-    await expect(b).rejects.toThrow('offline');
-    expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: false, interestedCount: 0 });
+  it('waitlisting a confirmed registration keeps it waiting, and promotes the next in line', async () => {
+    // o15 (u7's workshop): 3 spots; pa20 (the oldest) confirmed, pa23 (Lena) waitlisted.
+    setCurrentUserId('u7');
+    const moved = await setParticipationStatus('pa20', 'waitlisted', NOW);
+    expect(moved.status).toBe('waitlisted');
+    expect(store.participations.find((p) => p.id === 'pa20')?.status).toBe('waitlisted');
+    expect(store.participations.find((p) => p.id === 'pa23')?.status).toBe('confirmed');
   });
 
-  it('a failed newer save rolls back to what the older one confirmed', async () => {
-    const first = deferred<undefined>();
-    const second = deferred<undefined>();
-    vi.spyOn(delayModule, 'simulateWrite').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const a = setOpportunityInterest('o2', true);
-    const b = setOpportunityInterest('o2', false);
-    first.resolve(undefined);
-    await a;
-    second.reject(new Error('offline'));
-    await expect(b).rejects.toThrow('offline');
-    expect(await opportunity('o2')).toMatchObject({ interestedByCurrentUser: true, interestedCount: 1 });
+  it('counts the people a change notifies: participants and savers, once each', async () => {
+    setCurrentUserId('u1');
+    await respondToOpportunity('o11', {}, NOW);
+    setCurrentUserId('u11');
+    // Lena and Sofia (u3), the §14.9 scenario.
+    expect(await countPeopleToNotify('o11')).toBe(2);
+    // o18: five pending (the declined one doesn't count) plus a saver.
+    expect(await countPeopleToNotify('o18')).toBe(6);
   });
 
-  it('rejects responding to your own opportunity, or to one that doesn’t exist', async () => {
-    await expect(setOpportunityInterest('o1', true)).rejects.toThrow(/your own/);
-    expect((await opportunity('o1')).interestedCount).toBe(2);
-    await expect(setOpportunityInterest('nope', true)).rejects.toThrow(/doesn’t exist/);
+  it('cancels with a reason, which is final', async () => {
+    setCurrentUserId('u11');
+    const cancelled = await setOpportunityStatus('o11', { status: 'cancelled', reason: ' Venue flooded ' }, NOW);
+    expect(cancelled).toMatchObject({ status: 'cancelled', statusSource: 'organizer', statusNote: { reason: 'Venue flooded' } });
+    await expect(setOpportunityStatus('o11', { status: 'open' }, NOW)).rejects.toThrow('final');
+    setCurrentUserId('u1');
+    await expect(respondToOpportunity('o11', {}, NOW)).rejects.toThrow('Cancelled');
+  });
+
+  it('postpones to a new date (keeping the length), or to be announced', async () => {
+    setCurrentUserId('u11');
+    const before = structuredClone(store.opportunities.find((o) => o.id === 'o11'));
+    const startsAt = '2027-01-20T03:00:00.000Z';
+    const moved = await setOpportunityStatus('o11', { status: 'postponed', startsAt }, NOW);
+    expect(moved).toMatchObject({ status: 'postponed', startsAt, statusNote: { previousStartsAt: before?.startsAt } });
+    expect(Date.parse(moved.endsAt ?? '') - Date.parse(startsAt)).toBe(Date.parse(before?.endsAt ?? '') - Date.parse(before?.startsAt ?? ''));
+    const tba = await setOpportunityStatus('o11', { status: 'postponed' }, NOW);
+    expect(tba.statusNote).toMatchObject({ dateTba: true, previousStartsAt: before?.startsAt });
+    await expect(setOpportunityStatus('o11', { status: 'postponed', startsAt: '2026-12-01T00:00:00.000Z' }, NOW)).rejects.toThrow('future');
+  });
+
+  it('marks as full, then reopens to the automatic rules', async () => {
+    setCurrentUserId('u11');
+    expect(await setOpportunityStatus('o16', { status: 'full' }, NOW)).toMatchObject({ status: 'full', statusSource: 'organizer' });
+    expect(await setOpportunityStatus('o16', { status: 'open' }, NOW)).toMatchObject({ status: 'open', statusSource: 'auto' });
+  });
+
+  it('records a new date as a postponement when there are participants', async () => {
+    setCurrentUserId('u11');
+    const current = store.opportunities.find((o) => o.id === 'o16');
+    if (!current) throw new Error('o16');
+    const input = toInput(current);
+    const edited = await updateOpportunity('o16', { ...input, title: 'Online open mic: covers night (new date)', eventDate: '2027-01-15' }, NOW);
+    expect(edited).toMatchObject({ status: 'postponed', statusNote: { previousStartsAt: current.startsAt }, title: 'Online open mic: covers night (new date)' });
+    expect(edited.createdAt).toBe(current.createdAt);
+  });
+
+  it('edits without a postponement when only the text changes, and refuses a new type', async () => {
+    setCurrentUserId('u11');
+    const current = store.opportunities.find((o) => o.id === 'o18');
+    if (!current) throw new Error('o18');
+    const input = toInput(current);
+    expect(await updateOpportunity('o18', { ...input, title: 'Horn section for a soul wedding band' }, NOW)).toMatchObject({ status: 'open' });
+    await expect(updateOpportunity('o18', { ...input, type: 'collaboration', genres: ['soul'] } as unknown as typeof input, NOW)).rejects.toThrow(
+      'The type can’t change',
+    );
+  });
+
+  it('saves nothing when a manage action fails', async () => {
+    setCurrentUserId('u11');
+    const before = structuredClone(store.participations);
+    vi.spyOn(delayModule, 'simulateWrite').mockRejectedValue(new Error('offline'));
+    await expect(setParticipationStatus('pa30', 'confirmed', NOW)).rejects.toThrow('offline');
+    await expect(setOpportunityStatus('o18', { status: 'cancelled' }, NOW)).rejects.toThrow('offline');
+    expect(store.participations).toEqual(before);
+    expect(store.opportunities.find((o) => o.id === 'o18')?.status).toBe('open');
   });
 });

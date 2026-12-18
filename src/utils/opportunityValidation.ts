@@ -1,6 +1,6 @@
-import type { ContactMethod, Currency, OpportunityInput, OpportunityType, PaymentBasis } from '../types';
-import { CURRENCIES, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES } from './opportunity';
-import { isValidTimeZone, parseDateParts, parseTime, todayIn } from './time';
+import type { ContactMethod, Currency, EventKind, Opportunity, OpportunityFormat, OpportunityInput, OpportunityType, PaymentBasis } from '../types';
+import { CURRENCIES, EVENT_KINDS, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES } from './opportunity';
+import { isValidTimeZone, parseDateParts, parseTime, todayIn, utcToZonedParts, zonedToUtc } from './time';
 
 /**
  * Validation shared by the create form and the service, the way a server would share it
@@ -18,7 +18,19 @@ export interface OpportunityDraft {
   endTime: string;
   /** IANA zone the date and times are in. The form starts it at the viewer's zone. */
   timeZone: string;
+  format: OpportunityFormat | '';
   location: string;
+  onlineUrl: string;
+  deadlineDate: string;
+  deadlineTime: string;
+  /** 'yes' when new responses join a waitlist once it's full. */
+  waitlist: 'yes' | 'no';
+  eventKind: EventKind | '';
+  /** Events: 'limited' with a capacity, or 'none' for no limit. */
+  capacityLimit: 'limited' | 'none';
+  capacity: string;
+  priceAmount: string;
+  priceCurrency: Currency | '';
   musiciansNeeded: string;
   /** Comma-separated. */
   roles: string;
@@ -49,7 +61,17 @@ export const EMPTY_DRAFT: OpportunityDraft = {
   startTime: '',
   endTime: '',
   timeZone: '',
+  format: 'in_person',
   location: '',
+  onlineUrl: '',
+  deadlineDate: '',
+  deadlineTime: '',
+  waitlist: 'no',
+  eventKind: '',
+  capacityLimit: 'limited',
+  capacity: '',
+  priceAmount: '',
+  priceCurrency: '',
   musiciansNeeded: '',
   roles: '',
   genres: '',
@@ -76,6 +98,71 @@ export class OpportunityValidationError extends Error {
   }
 }
 
+/** Thrown by a form's onSubmit when the user backed out (e.g. of a confirmation): no error is shown. */
+export class SubmitCancelled extends Error {
+  constructor() {
+    super('Cancelled');
+    this.name = 'SubmitCancelled';
+  }
+}
+
+/** A saved opportunity as the form's draft, for editing: dates and times in its own zone. */
+export function opportunityToDraft(opportunity: Opportunity): OpportunityDraft {
+  const zone = opportunity.timeZone ?? '';
+  const start = opportunity.startsAt && zone ? utcToZonedParts(opportunity.startsAt, zone) : undefined;
+  const end = opportunity.endsAt && zone ? utcToZonedParts(opportunity.endsAt, zone) : undefined;
+  const due = opportunity.deadline && zone ? utcToZonedParts(opportunity.deadline, zone) : undefined;
+  const draft: OpportunityDraft = {
+    ...EMPTY_DRAFT,
+    type: opportunity.type,
+    title: opportunity.title,
+    description: opportunity.description,
+    eventDate: start?.date ?? '',
+    startTime: start?.time ?? '',
+    endTime: end?.time ?? '',
+    timeZone: zone,
+    format: opportunity.format,
+    location: opportunity.location,
+    onlineUrl: opportunity.onlineUrl ?? '',
+    deadlineDate: due?.date ?? '',
+    deadlineTime: due && due.time !== '23:59' ? due.time : '',
+    waitlist: opportunity.waitlistEnabled ? 'yes' : 'no',
+    contactMethod: opportunity.contact.method,
+    contactValue: opportunity.contact.method === 'message' ? '' : opportunity.contact.value,
+    currency: 'USD',
+    feeCurrency: 'USD',
+    priceCurrency: 'USD',
+  };
+  if (opportunity.type === 'event') {
+    return {
+      ...draft,
+      eventKind: opportunity.eventKind,
+      genres: opportunity.genres.join(', '),
+      capacityLimit: opportunity.capacity === null ? 'none' : 'limited',
+      capacity: opportunity.capacity === null ? '' : String(opportunity.capacity),
+      ...(opportunity.price ? { priceAmount: String(opportunity.price.amount), priceCurrency: opportunity.price.currency } : {}),
+    };
+  }
+  const musician = { ...draft, musiciansNeeded: String(opportunity.musiciansNeeded), roles: opportunity.roles.join(', ') };
+  const pay = opportunity.compensation.paid
+    ? { paid: 'yes' as const, amount: String(opportunity.compensation.amount), currency: opportunity.compensation.currency, basis: opportunity.compensation.basis }
+    : { paid: 'no' as const };
+  switch (opportunity.type) {
+    case 'gig':
+      return { ...musician, ...pay };
+    case 'collaboration':
+      return { ...musician, ...pay, genres: opportunity.genres.join(', ') };
+    case 'jam':
+      return {
+        ...musician,
+        genres: opportunity.genres.join(', '),
+        ...(opportunity.participationFee ? { feeAmount: String(opportunity.participationFee.amount), feeCurrency: opportunity.participationFee.currency } : {}),
+      };
+    case 'replacement':
+      return { ...musician, ...pay, roles: '', replacedRole: opportunity.replacedRole, originalGigDetails: opportunity.originalGigDetails };
+  }
+}
+
 const LIMITS = {
   title: { min: 5, max: 100 },
   description: { min: 20, max: 2000 },
@@ -85,6 +172,8 @@ const LIMITS = {
   tags: { max: 20 },
   replacedRole: { max: 40 },
   musicians: { min: 1, max: 50 },
+  capacity: { min: 1, max: 10_000 },
+  url: { max: 300 },
   amount: { max: 1_000_000 },
 } as const;
 
@@ -103,6 +192,16 @@ export function parseTags(value: string): string[] {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const FORMATS: readonly OpportunityFormat[] = ['in_person', 'online', 'hybrid'];
+
+function isWebUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 const PHONE_CHARS = /^[+\d\s()-]+$/;
 
 /** `name` is the field as a noun, e.g. "title": "Add a title.", "Make the title at least …". */
@@ -128,8 +227,17 @@ function checkTags(errors: OpportunityErrors, field: 'roles' | 'genres', tags: s
   else if (tags.some((tag) => tag.trim().length > LIMITS.tag.max)) errors[field] = `Keep each one to ${String(LIMITS.tag.max)} characters or fewer.`;
 }
 
+/**
+ * When editing, the saved date and deadline (local days where it happens). Unchanged, they may be in
+ * the past: fixing a typo after the deadline shouldn't mean moving it.
+ */
+export interface KeptDates {
+  eventDate?: string;
+  deadlineDate?: string;
+}
+
 /** Validates a complete input, the way the server will. Returns an empty object when it's valid. */
-export function validateOpportunityInput(input: OpportunityInput, now: Date): OpportunityErrors {
+export function validateOpportunityInput(input: OpportunityInput, now: Date, kept: KeptDates = {}): OpportunityErrors {
   const errors: OpportunityErrors = {};
   if (!OPPORTUNITY_TYPES.includes(input.type)) {
     return { type: 'Choose a type of opportunity.' };
@@ -144,7 +252,7 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date): Op
   if (input.eventDate) {
     if (!zone) errors.timeZone = 'Choose a time zone.';
     if (!parseDateParts(input.eventDate)) errors.eventDate = 'Enter a real date.';
-    else if (zone && input.eventDate < todayIn(zone, now)) errors.eventDate = 'Choose today or a later date.';
+    else if (zone && input.eventDate !== kept.eventDate && input.eventDate < todayIn(zone, now)) errors.eventDate = 'Choose today or a later date.';
   } else if (config.dateRequired) {
     errors.eventDate = 'Choose a date.';
   }
@@ -163,16 +271,53 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date): Op
     else if (start !== undefined && end <= start) errors.endTime = 'The end time must be after the start time.';
   }
 
-  // Where and who
-  const location = input.location.trim();
-  if (!location) errors.location = input.type === 'collaboration' ? 'Add a location, or write “Remote”.' : 'Add a location.';
-  else if (location.length > LIMITS.location.max) errors.location = `Keep the location to ${String(LIMITS.location.max)} characters or fewer.`;
+  // Deadline: a day (and time, 23:59 by default) where it happens, before it starts.
+  if (input.deadlineDate) {
+    const deadlineTime = input.deadlineTime ?? '23:59';
+    if (!parseDateParts(input.deadlineDate)) errors.deadlineDate = 'Enter a real date.';
+    else if (parseTime(deadlineTime) === undefined) errors.deadlineTime = 'Enter a valid time.';
+    else if (!zone) errors.timeZone = 'Choose a time zone.';
+    else if (input.deadlineDate !== kept.deadlineDate && input.deadlineDate < todayIn(zone, now)) errors.deadlineDate = 'Choose today or a later date.';
+    else if (input.eventDate && input.startTime && !errors.eventDate && !errors.startTime) {
+      const deadline = zonedToUtc(input.deadlineDate, deadlineTime, zone);
+      if (deadline >= zonedToUtc(input.eventDate, input.startTime, zone)) errors.deadlineDate = 'The deadline must be before it starts.';
+    }
+  } else if (input.deadlineTime) {
+    errors.deadlineDate = 'Add a date for the deadline, or clear its time.';
+  }
 
-  if (!Number.isInteger(input.musiciansNeeded) || input.musiciansNeeded < LIMITS.musicians.min || input.musiciansNeeded > LIMITS.musicians.max) {
+  // Where
+  if (!FORMATS.includes(input.format)) errors.format = 'Choose in person, online or both.';
+  const location = input.location.trim();
+  if (input.format !== 'online') {
+    if (!location) errors.location = 'Add a location.';
+    else if (location.length > LIMITS.location.max) errors.location = `Keep the location to ${String(LIMITS.location.max)} characters or fewer.`;
+  }
+  const onlineUrl = input.onlineUrl?.trim();
+  if (onlineUrl) {
+    if (input.format === 'in_person') errors.onlineUrl = 'Only online or hybrid ones have a link.';
+    else if (!isWebUrl(onlineUrl) || onlineUrl.length > LIMITS.url.max) errors.onlineUrl = 'Enter a link that starts with https://';
+  }
+
+  // Who
+  if (input.type === 'event') {
+    if (!EVENT_KINDS.includes(input.eventKind)) errors.eventKind = 'Choose a show, workshop or open mic.';
+    const { capacity } = input;
+    if (capacity !== null && (!Number.isInteger(capacity) || capacity < LIMITS.capacity.min || capacity > LIMITS.capacity.max)) {
+      errors.capacity = 'Enter a whole number from 1 to 10,000, or choose no limit.';
+    }
+    checkTags(errors, 'genres', input.genres, config.minGenres);
+    if (input.price) {
+      checkAmount(errors, 'priceAmount', input.price.amount, 'a price');
+      if (!CURRENCIES.includes(input.price.currency)) errors.priceCurrency = 'Choose a currency.';
+    }
+  } else if (!Number.isInteger(input.musiciansNeeded) || input.musiciansNeeded < LIMITS.musicians.min || input.musiciansNeeded > LIMITS.musicians.max) {
     errors.musiciansNeeded = 'Enter a whole number from 1 to 50.';
   }
 
-  if (input.type === 'replacement') {
+  if (input.type === 'event') {
+    // No roles or pay: an event's price is information only, checked above.
+  } else if (input.type === 'replacement') {
     const role = input.replacedRole.trim();
     if (!role) errors.replacedRole = 'Say which instrument or role needs a sub.';
     else if (role.length > LIMITS.replacedRole.max) errors.replacedRole = `Keep it to ${String(LIMITS.replacedRole.max)} characters or fewer.`;
@@ -189,7 +334,7 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date): Op
   }
 
   // Pay. The casts widen what the types already forbid: input may come from outside TypeScript, as on a server.
-  const { compensation } = input;
+  const compensation = input.type === 'event' ? { paid: false as const } : input.compensation;
   if (input.type === 'replacement' && !(compensation as { paid: boolean }).paid) {
     errors.amount = 'Replacements are always paid: add the amount.';
   } else if (input.type === 'jam' && (compensation as { paid: boolean }).paid) {
@@ -232,7 +377,7 @@ export type ParseResult = { ok: true; input: OpportunityInput } | { ok: false; e
  * Turns the form's strings into an OpportunityInput, checking everything the form can check.
  * Only the fields of the chosen type are read, so values kept from another type are ignored.
  */
-export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): ParseResult {
+export function parseOpportunityDraft(draft: OpportunityDraft, now: Date, kept: KeptDates = {}): ParseResult {
   if (draft.type === '') return { ok: false, errors: { type: 'Choose a type of opportunity.' } };
   const errors: OpportunityErrors = {};
   const type = draft.type;
@@ -241,7 +386,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
   // Digits only: Number() would also accept "1e1" or "0x1A".
   const musiciansText = draft.musiciansNeeded.trim();
   const musiciansNeeded = /^\d+$/.test(musiciansText) ? Number(musiciansText) : Number.NaN;
-  if (musiciansText === '') errors.musiciansNeeded = 'Enter how many musicians you need.';
+  if (musiciansText === '' && type !== 'event') errors.musiciansNeeded = 'Enter how many musicians you need.';
 
   let contact: ContactMethod = { method: 'message' };
   if (draft.contactMethod === 'email' || draft.contactMethod === 'phone') {
@@ -265,12 +410,18 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
   if (paid && draft.currency === '') errors.currency = 'Choose a currency.';
   if (paid && draft.basis === '') errors.basis = 'Choose how it’s paid.';
 
+  const format = draft.format === '' ? 'in_person' : draft.format;
+  if (draft.format === '') errors.format = 'Choose in person, online or both.';
   const common = {
     title: draft.title.trim(),
     description: draft.description.trim(),
-    location: draft.location.trim(),
-    musiciansNeeded,
+    format,
+    location: format === 'online' ? '' : draft.location.trim(),
+    ...(format !== 'in_person' && draft.onlineUrl.trim() ? { onlineUrl: draft.onlineUrl.trim() } : {}),
+    waitlistEnabled: draft.waitlist === 'yes',
     contact,
+    ...(draft.deadlineDate ? { deadlineDate: draft.deadlineDate } : {}),
+    ...(draft.deadlineTime ? { deadlineTime: draft.deadlineTime } : {}),
     ...(draft.eventDate ? { eventDate: draft.eventDate } : {}),
     ...(draft.startTime ? { startTime: draft.startTime } : {}),
     ...(draft.endTime ? { endTime: draft.endTime } : {}),
@@ -290,8 +441,40 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
       const compensation = paid ? paidCompensation : { paid: false as const };
       input =
         type === 'gig'
-          ? { ...common, type, eventDate: common.eventDate ?? '', startTime: common.startTime ?? '', roles: parseTags(draft.roles), compensation }
-          : { ...common, type, roles: parseTags(draft.roles), genres: parseTags(draft.genres), compensation };
+          ? {
+              ...common,
+              type,
+              musiciansNeeded,
+              eventDate: common.eventDate ?? '',
+              startTime: common.startTime ?? '',
+              roles: parseTags(draft.roles),
+              compensation,
+            }
+          : { ...common, type, musiciansNeeded, roles: parseTags(draft.roles), genres: parseTags(draft.genres), compensation };
+      break;
+    }
+    case 'event': {
+      const capacityText = draft.capacity.trim();
+      let capacity: number | null = null;
+      if (draft.capacityLimit === 'limited') {
+        capacity = /^\d+$/.test(capacityText) ? Number(capacityText) : Number.NaN;
+        if (capacityText === '') errors.capacity = 'Enter how many people can come, or choose no limit.';
+      }
+      const hasPrice = draft.priceAmount.trim() !== '';
+      const priceAmount = parseNumber(draft.priceAmount);
+      if (hasPrice && Number.isNaN(priceAmount)) errors.priceAmount = 'Enter the price as a number, like 15.';
+      if (hasPrice && draft.priceCurrency === '') errors.priceCurrency = 'Choose a currency.';
+      if (draft.eventKind === '') errors.eventKind = 'Choose a show, workshop or open mic.';
+      input = {
+        ...common,
+        type,
+        eventKind: draft.eventKind || 'show',
+        eventDate: common.eventDate ?? '',
+        startTime: common.startTime ?? '',
+        genres: parseTags(draft.genres),
+        capacity,
+        ...(hasPrice ? { price: { amount: priceAmount, currency: draft.priceCurrency || 'USD' } } : {}),
+      };
       break;
     }
     case 'jam': {
@@ -302,6 +485,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
       input = {
         ...common,
         type,
+        musiciansNeeded,
         eventDate: common.eventDate ?? '',
         startTime: common.startTime ?? '',
         roles: parseTags(draft.roles),
@@ -316,6 +500,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
       input = {
         ...common,
         type,
+        musiciansNeeded,
         eventDate: common.eventDate ?? '',
         startTime: common.startTime ?? '',
         replacedRole,
@@ -328,7 +513,7 @@ export function parseOpportunityDraft(draft: OpportunityDraft, now: Date): Parse
   }
 
   // The shared rules add anything not already reported for that field.
-  const shared = validateOpportunityInput(input, now);
+  const shared = validateOpportunityInput(input, now, kept);
   const all: OpportunityErrors = { ...shared, ...errors };
   return Object.keys(all).length === 0 ? { ok: true, input } : { ok: false, errors: all };
 }

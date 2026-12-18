@@ -126,6 +126,11 @@ function formatDay(date: LocalDate, currentYear: string): string {
   });
 }
 
+/** An instant's day in the viewer's zone: "Sat, Jan 9", with the year when it isn't this year. */
+export function formatDate(iso: string, viewerZone: string, now: Date = new Date()): string {
+  return formatDay(utcToZonedParts(iso, viewerZone).date, todayIn(viewerZone, now).slice(0, 4));
+}
+
 /** 'America/New_York' → "New York"; 'Europe/Berlin' → "Berlin". */
 export function zoneCity(timeZone: string): string {
   return (timeZone.split('/').pop() ?? timeZone).replace(/_/g, ' ');

@@ -26,7 +26,12 @@ export { expect };
 
 /** Waits until a screen has loaded its data (an article, a section heading, a form, a message list, or a not-found page). */
 export async function waitForScreen(page: Page): Promise<void> {
-  await page.locator('main article, main h2, main form, main ol[aria-label^="Messages with"], #not-found-title').first().waitFor();
+  // The hub's search form is there at once; its list comes with the data.
+  if (new URL(page.url()).pathname === '/opportunities') {
+    await page.locator('main ol[aria-label="Opportunities"]').or(page.getByText('No opportunities match these filters')).first().waitFor();
+    return;
+  }
+  await page.locator('main article, main h2, main form, main ol[aria-label^="Messages with"], #not-found-title, #organizer-only-title').first().waitFor();
 }
 
 /** WCAG 2.0–2.2 A/AA plus best practices. */

@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
+import { store } from '../services/store';
 import {
+  actionLabels,
   formatCompensation,
+  formatDeadline,
   formatEventWhen,
   formatMoney,
   formatParticipationFee,
+  formatPlace,
+  formatSpots,
+  formatStatusNotice,
   isPastOpportunity,
   OPPORTUNITY_TYPE_CONFIG,
   OPPORTUNITY_TYPES,
+  participationKindFor,
+  responseClosedReason,
+  STATUS_BADGES,
+  typeLabel,
 } from './opportunity';
 import { parseTime, zonedToUtc } from './time';
 
 describe('OPPORTUNITY_TYPE_CONFIG', () => {
   it('has the spec’s wording for every type', () => {
-    expect(OPPORTUNITY_TYPES).toEqual(['gig', 'collaboration', 'jam', 'replacement']);
+    expect(OPPORTUNITY_TYPES).toEqual(['gig', 'collaboration', 'jam', 'replacement', 'event']);
     expect(Object.fromEntries(OPPORTUNITY_TYPES.map((type) => [type, OPPORTUNITY_TYPE_CONFIG[type]]))).toMatchObject({
-      gig: { badge: 'Gig', description: 'Hire musicians for a show or event', cta: 'I’m interested', activeCta: 'Interested' },
-      collaboration: { badge: 'Collaboration', description: 'Find people to make music with', cta: 'Apply', activeCta: 'Applied' },
-      jam: { badge: 'Jam session', description: 'Invite players to jam', cta: 'Join the jam', activeCta: 'You’re in' },
-      replacement: { badge: 'Replacement', description: 'Find a sub for a booked gig', cta: 'Apply to sub', activeCta: 'Applied' },
+      gig: { badge: 'Gig', description: 'Hire musicians for a show or event' },
+      collaboration: { badge: 'Collaboration', description: 'Find people to make music with' },
+      jam: { badge: 'Jam session', description: 'Invite players to jam' },
+      replacement: { badge: 'Replacement', description: 'Find a sub for a booked gig' },
+      event: { badge: 'Event', description: 'A show, workshop or open mic to attend' },
     });
   });
 
@@ -67,7 +78,7 @@ describe('dates and times', () => {
     startsAt: zonedToUtc('2027-01-09', '20:00', NY),
     endsAt: zonedToUtc('2027-01-09', '23:00', NY),
     timeZone: NY,
-    location: 'Blue Lantern Room, Brooklyn, NY',
+    format: 'in_person' as const,
   };
   const jan1 = { now: new Date('2027-01-01T12:00:00.000Z'), viewerZone: NY };
 
@@ -77,9 +88,9 @@ describe('dates and times', () => {
     expect(formatEventWhen(show, { ...jan1, viewerZone: 'America/Chicago' })).toBe(
       'Sat, Jan 9 · 7:00–10:00 PM your time (8:00–11:00 PM in New York)',
     );
-    // Remote: no venue clock.
-    expect(formatEventWhen({ ...show, location: 'Remote' }, { ...jan1, viewerZone: 'America/Chicago' })).toBe('Sat, Jan 9 · 7:00–10:00 PM');
-    expect(formatEventWhen({ location: 'Remote' }, jan1)).toBe('Flexible dates');
+    // Online: no venue clock.
+    expect(formatEventWhen({ ...show, format: 'online' }, { ...jan1, viewerZone: 'America/Chicago' })).toBe('Sat, Jan 9 · 7:00–10:00 PM');
+    expect(formatEventWhen({ format: 'online' }, jan1)).toBe('Flexible dates');
   });
 
   it('isPastOpportunity: only dated events whose day, in the viewer’s zone, is before today', () => {
@@ -88,5 +99,52 @@ describe('dates and times', () => {
     // Later the same evening it's still "today", even after it ended.
     expect(isPastOpportunity(show, on('2027-01-10T04:30:00.000Z'))).toBe(false);
     expect(isPastOpportunity({}, on('2030-01-01T00:00:00.000Z'))).toBe(false);
+  });
+});
+
+describe('participation wording and rules (product §13.2–§13.3)', () => {
+  const byId = (id: string) => {
+    const found = store.opportunities.find((o) => o.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  const NOW = new Date('2026-12-16T09:00:00.000Z');
+  const where = { now: NOW, viewerZone: 'America/New_York' };
+
+  it('names the action by type and kind, and the button by my status', () => {
+    expect(actionLabels(byId('o1'))).toMatchObject({ respond: 'Apply', withdraw: 'Withdraw application', byStatus: { pending: 'Applied · Pending', confirmed: 'Accepted', declined: 'Not selected' } });
+    expect(actionLabels(byId('o7')).respond).toBe('Apply to sub');
+    expect(actionLabels(byId('o5'))).toMatchObject({ respond: 'Join the jam', withdraw: 'Unregister', byStatus: { confirmed: 'You’re in' } });
+    expect(actionLabels(byId('o11'))).toMatchObject({ respond: 'RSVP', withdraw: 'Not going', byStatus: { confirmed: 'Going' } });
+    expect(actionLabels(byId('o13'))).toMatchObject({ respond: 'Register', withdraw: 'Unregister', byStatus: { confirmed: 'Registered', waitlisted: 'Waitlisted' } });
+    expect(participationKindFor(byId('o12'))).toBe('registration');
+    expect(typeLabel(byId('o13'))).toBe('Open mic');
+    expect(typeLabel(byId('o5'))).toBe('Jam session');
+  });
+
+  it('formats spots, deadlines and notices', () => {
+    expect(formatSpots(byId('o16'), { total: 4, confirmed: 3, waitlisted: 0, pending: 0 })).toBe('3 of 4 spots filled');
+    expect(formatSpots(byId('o14'), { total: null, confirmed: 12, waitlisted: 0, pending: 0 })).toBe('12 going');
+    expect(formatDeadline(byId('o18'), where)).toMatch(/^Apply by (Mon|Tue|Wed|Thu|Fri|Sat|Sun), Dec 21$/);
+    expect(formatDeadline(byId('o12'), where)).toMatch(/^Register by /);
+    expect(formatDeadline(byId('o18'), { ...where, now: new Date('2027-01-01T00:00:00.000Z') })).toBe('Applications closed');
+    expect(formatDeadline(byId('o11'), where)).toBeUndefined();
+    expect(formatStatusNotice(byId('o14'), where)).toBe('Cancelled by the organizer on Sun, Dec 13: The rooftop permit fell through');
+    expect(formatStatusNotice(byId('o19'), where)).toBe('Moved from Sat, Dec 26 to Sun, Jan 10, 2027. The vinyl pressing is late');
+    expect(formatStatusNotice(byId('o20'), where)).toBe('Postponed: new date to be announced. Waiting for the park permit');
+    expect(formatStatusNotice(byId('o11'), where)).toBeUndefined();
+    expect(STATUS_BADGES).toEqual({ open: undefined, full: 'Full', waitlist: 'Waitlist open', postponed: 'Postponed', cancelled: 'Cancelled' });
+    expect(formatPlace(byId('o12'))).toBe('Online');
+    expect(formatPlace(byId('o4'))).toBe('Manchester, UK · and online');
+  });
+
+  it('says why new responses are closed', () => {
+    expect(responseClosedReason(byId('o11'), NOW)).toBeUndefined();
+    expect(responseClosedReason(byId('o15'), NOW)).toBeUndefined(); // waitlist: you can join it
+    expect(responseClosedReason(byId('o17'), NOW)).toBe('Full');
+    expect(responseClosedReason(byId('o14'), NOW)).toBe('Cancelled');
+    expect(responseClosedReason(byId('o20'), NOW)).toBe('Responses paused until the new date is set');
+    expect(responseClosedReason(byId('o22'), NOW)).toBe('This date has passed');
+    expect(responseClosedReason(byId('o2'), new Date('2026-12-18T00:00:00.000Z'))).toBe('Applications closed');
   });
 });

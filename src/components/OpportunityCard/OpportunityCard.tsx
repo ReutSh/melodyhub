@@ -2,34 +2,47 @@ import { useId, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 import { useFromState } from '../../hooks/useFromState';
-import type { ContactMethod, OpportunityType, OpportunityWithDetails } from '../../types';
+import type { ContactMethod, OpportunityType, OpportunityWithDetails, Participation, ParticipationStatus, Spots } from '../../types';
 import { cx } from '../../utils/cx';
 import { pluralize } from '../../utils/format';
 import {
   formatCompensation,
+  formatDeadline,
   formatEventWhen,
+  formatMoney,
   formatParticipationFee,
+  formatPlace,
+  formatSpots,
+  formatStatusNotice,
   isPastOpportunity,
-  OPPORTUNITY_TYPE_CONFIG,
+  participationKindFor,
+  STATUS_BADGES,
+  statusAfterMyChange,
+  typeLabel,
 } from '../../utils/opportunity';
 import { Avatar } from '../Avatar';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
 import type { IconName } from '../Icon';
-import { InterestButton } from '../InterestButton';
+import { ParticipationAction } from '../ParticipationAction';
+import { SaveButton } from '../SaveButton';
 import { Timestamp } from '../Timestamp';
 import styles from './OpportunityCard.module.css';
 
+/** The writes a card needs; the screen passes the service functions (components never import services). */
+export interface OpportunityActions {
+  respond: (opportunityId: string, options: { message?: string }) => Promise<Participation>;
+  withdraw: (opportunityId: string) => Promise<Participation>;
+  setSaved: (opportunityId: string, saved: boolean) => Promise<{ saved: boolean }>;
+}
+
 export interface OpportunityCardProps {
   opportunity: OpportunityWithDetails;
-  /** 'compact' (feed): the whole card opens the opportunity. 'full' (its page): contact and gig details too. */
+  /** 'compact' (feed, hub): the whole card opens the opportunity. 'full' (its page): contact and gig details too. */
   variant: 'compact' | 'full';
-  /** The signed-in user: authors see their own response count instead of the button. */
-  currentUserId: string;
-  /** Saves a response; the screen passes the service function (components never import services). */
-  onInterestChange: (opportunityId: string, interested: boolean) => Promise<{ interested: boolean; count: number }>;
+  actions: OpportunityActions;
   /** The full variant's title is the page's h1; the page moves focus to it after publishing. */
   headingRef?: Ref<HTMLHeadingElement>;
-  /** Decides whether the date has passed. Defaults to now. */
+  /** Decides whether the date and deadline have passed. Defaults to now. */
   now?: Date;
   /** The zone times are shown in. Defaults to the browser's. */
   viewerZone?: string;
@@ -40,8 +53,26 @@ export interface OpportunityCardProps {
   onMessageAuthor?: () => Promise<void>;
 }
 
+const counted = (status: ParticipationStatus | undefined) => ({
+  confirmed: status === 'confirmed' ? 1 : 0,
+  waitlisted: status === 'waitlisted' ? 1 : 0,
+  pending: status === 'pending' ? 1 : 0,
+});
+
+/** The loaded spots, adjusted for my own change since (the server's count catches up on the next load). */
+function adjustSpots(spots: Spots, loaded: ParticipationStatus | undefined, shown: ParticipationStatus | undefined): Spots {
+  const before = counted(loaded);
+  const after = counted(shown);
+  return {
+    total: spots.total,
+    confirmed: spots.confirmed - before.confirmed + after.confirmed,
+    waitlisted: spots.waitlisted - before.waitlisted + after.waitlisted,
+    pending: spots.pending - before.pending + after.pending,
+  };
+}
+
 /** What the people needed are called, per type: "2 musicians", "1 replacement". */
-const NEEDED_NOUN: Readonly<Record<OpportunityType, string>> = {
+const NEEDED_NOUN: Readonly<Record<Exclude<OpportunityType, 'event'>, string>> = {
   gig: 'musician',
   collaboration: 'collaborator',
   jam: 'participant',
@@ -149,47 +180,125 @@ function Contact({ contact, name, own, past, onMessage }: ContactProps) {
   }
 }
 
-/** A musician opportunity: a gig, collaboration, jam session or replacement (specs/stage-1-improvements.md §8.4). */
-export function OpportunityCard({ opportunity, variant, currentUserId, onInterestChange, headingRef, now, viewerZone, onMessageAuthor }: OpportunityCardProps) {
+/**
+ * An opportunity or event (specs/stage-1-improvements.md §8.4, specs/stage-1.md §14.5): type and status
+ * badges, the postponed or cancelled notice, when and where, spots, the deadline, then the action
+ * (product §13.2) and Save. The organizer sees Manage and Edit instead.
+ */
+export function OpportunityCard({ opportunity, variant, actions, headingRef, now: nowProp, viewerZone, onMessageAuthor }: OpportunityCardProps) {
   const titleId = useId();
   const fromState = useFromState();
+  const [now] = useState(() => nowProp ?? new Date());
+  const loaded = opportunity.myParticipation?.status;
+  const [myStatus, setMyStatus] = useState<ParticipationStatus | undefined>(loaded);
   const compact = variant === 'compact';
-  const config = OPPORTUNITY_TYPE_CONFIG[opportunity.type];
   const path = `/opportunities/${opportunity.id}`;
   const profilePath = `/users/${opportunity.author.id}`;
   const past = isPastOpportunity(opportunity, { now, viewerZone });
-  const own = opportunity.author.id === currentUserId;
+  const own = opportunity.isMine;
+  const cancelled = opportunity.status === 'cancelled';
   const Heading = compact ? 'h2' : 'h1';
+  const shownStatus = statusAfterMyChange(opportunity, loaded, myStatus);
+  const statusBadge = STATUS_BADGES[shownStatus];
+  const notice = formatStatusNotice(opportunity, { now, viewerZone });
+  const deadline = formatDeadline(opportunity, { now, viewerZone });
+  const spots = adjustSpots(opportunity.spots, loaded, myStatus);
 
-  const needed = pluralize(opportunity.musiciansNeeded, NEEDED_NOUN[opportunity.type]);
-  const pay =
-    opportunity.type === 'jam' ? (
+  let pay: ReactNode;
+  if (opportunity.type === 'jam') {
+    pay = (
       <Fact icon="money" label="Cost to join">
         <span className={cx(styles.payBadge, opportunity.participationFee ? styles.fee : styles.unpaid)}>
           {formatParticipationFee(opportunity.participationFee)}
         </span>
       </Fact>
-    ) : (
+    );
+  } else if (opportunity.type === 'event') {
+    pay = (
+      <Fact icon="money" label="Price">
+        <span className={cx(styles.payBadge, opportunity.price ? styles.fee : styles.unpaid)}>
+          {opportunity.price ? `Tickets · ${formatMoney(opportunity.price.amount, opportunity.price.currency)}` : 'Free'}
+        </span>
+      </Fact>
+    );
+  } else {
+    pay = (
       <Fact icon="money" label="Pay" emphasized={opportunity.type === 'replacement'}>
         <span className={cx(styles.payBadge, opportunity.compensation.paid ? styles.paid : styles.unpaid)}>
           {formatCompensation(opportunity.compensation)}
         </span>
       </Fact>
     );
+  }
+
+  let who: ReactNode;
+  if (opportunity.type === 'event') {
+    who = formatSpots(opportunity, spots);
+  } else {
+    const needed = pluralize(opportunity.musiciansNeeded, NEEDED_NOUN[opportunity.type]);
+    if (opportunity.type === 'replacement') who = `${needed} · ${capitalize(opportunity.replacedRole)}`;
+    else if (opportunity.roles.length === 0) who = `${needed} · All instruments welcome`;
+    else
+      who = (
+        <span className={styles.withTags}>
+          {needed}
+          <Tags items={opportunity.roles} label="Instruments and roles" />
+        </span>
+      );
+  }
+
+  const spotsLine = opportunity.type === 'event' ? undefined : formatSpots(opportunity, spots);
+  let action: ReactNode;
+  if (own) {
+    action = compact ? (
+      <p className={styles.closed}>
+        Your opportunity ·{' '}
+        {participationKindFor(opportunity) === 'application' ? pluralize(spots.pending, 'pending applicant') : formatSpots(opportunity, spots)}
+      </p>
+    ) : (
+      <div className={styles.ownerActions}>
+        <Link to={`${path}/manage`} state={fromState} className={styles.ownerLink}>
+          <Icon name="users" />
+          Manage{spots.pending > 0 ? ` (${String(spots.pending)} pending)` : ''}
+        </Link>
+        {!cancelled && (
+          <Link to={`${path}/edit`} state={fromState} className={styles.ownerLink}>
+            <Icon name="edit" />
+            Edit
+          </Link>
+        )}
+      </div>
+    );
+  } else if (past) {
+    action = <p className={styles.closed}>This date has passed</p>;
+  } else {
+    action = (
+      <ParticipationAction
+        opportunity={opportunity}
+        now={now}
+        onRespond={(message) => actions.respond(opportunity.id, message ? { message } : {})}
+        onWithdraw={() => actions.withdraw(opportunity.id)}
+        onStatusChange={setMyStatus}
+      />
+    );
+  }
 
   return (
-    <article className={cx(styles.card, compact && styles.compact)} aria-labelledby={titleId}>
+    <article className={cx(styles.card, compact && styles.compact, cancelled && styles.cancelled)} aria-labelledby={titleId}>
       <div className={styles.band}>
         <span className={styles.badge}>
           <Icon name={OPPORTUNITY_TYPE_ICONS[opportunity.type]} />
-          {config.badge}
+          {typeLabel(opportunity)}
         </span>
-        {past && <span className={styles.passedBadge}>Date passed</span>}
+        <span className={styles.badges}>
+          {statusBadge && <span className={cx(styles.statusBadge, styles[`status-${shownStatus}`])}>{statusBadge}</span>}
+          {past && <span className={styles.passedBadge}>Date passed</span>}
+        </span>
       </div>
 
       <div className={styles.body}>
         <Heading id={titleId} ref={headingRef} className={styles.title} tabIndex={compact ? undefined : -1}>
-          {opportunity.title}
+          {cancelled ? <s>{opportunity.title}</s> : opportunity.title}
         </Heading>
 
         {compact && (
@@ -199,33 +308,37 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
           </Link>
         )}
 
+        {notice && (
+          <p className={cx(styles.notice, cancelled && styles.noticeCancelled)}>
+            <Icon name="alert" />
+            {notice}
+          </p>
+        )}
+
         <dl className={styles.facts}>
           {opportunity.type === 'replacement' && pay}
           <Fact icon="calendar" label="When">
             {formatEventWhen(opportunity, { now, viewerZone })}
           </Fact>
           <Fact icon="pin" label="Where">
-            {opportunity.location}
+            {formatPlace(opportunity)}
           </Fact>
-          <Fact icon="users" label="Needed">
-            {opportunity.type === 'replacement' ? (
-              `${needed} · ${capitalize(opportunity.replacedRole)}`
-            ) : opportunity.roles.length === 0 ? (
-              `${needed} · All instruments welcome`
-            ) : (
-              <span className={styles.withTags}>
-                {needed}
-                <Tags items={opportunity.roles} label="Instruments and roles" />
-              </span>
-            )}
+          <Fact icon="users" label={opportunity.type === 'event' ? 'Spots' : 'Needed'}>
+            {who}
           </Fact>
           {opportunity.type !== 'replacement' && pay}
-          {(opportunity.type === 'collaboration' || opportunity.type === 'jam') && (
+          {(opportunity.type === 'collaboration' || opportunity.type === 'jam' || opportunity.type === 'event') && (
             <Fact icon="tag" label="Genres">
               <Tags items={opportunity.genres} label="Genres" />
             </Fact>
           )}
         </dl>
+
+        {(deadline ?? spotsLine) !== undefined && (
+          <p className={styles.meta}>
+            {[deadline, spotsLine].filter(Boolean).join(' · ')}
+          </p>
+        )}
 
         <p className={cx(styles.description, compact && styles.clamped)}>{opportunity.description}</p>
 
@@ -236,6 +349,15 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
             </h2>
             <p className={styles.description}>{opportunity.originalGigDetails}</p>
           </section>
+        )}
+
+        {!compact && opportunity.onlineUrl && !cancelled && (
+          <p className={styles.contactText}>
+            <Icon name="video" />
+            <a href={opportunity.onlineUrl} className={styles.contactLink} rel="noreferrer" target="_blank">
+              Online link
+            </a>
+          </p>
         )}
 
         <footer className={styles.footer}>
@@ -251,22 +373,10 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
             </span>
           </div>
 
-          {past ? (
-            <p className={styles.closed}>
-              This date has passed · {opportunity.interestedCount} interested
-            </p>
-          ) : own ? (
-            <p className={styles.closed}>
-              Your opportunity · {opportunity.interestedCount} interested
-            </p>
-          ) : (
-            <InterestButton
-              type={opportunity.type}
-              interested={opportunity.interestedByCurrentUser}
-              count={opportunity.interestedCount}
-              onChange={(interested) => onInterestChange(opportunity.id, interested)}
-            />
-          )}
+          <div className={styles.actions}>
+            {action}
+            {!own && <SaveButton saved={opportunity.savedByMe} label={opportunity.title} onChange={(saved) => actions.setSaved(opportunity.id, saved)} />}
+          </div>
         </footer>
 
         {!compact && (
@@ -274,7 +384,7 @@ export function OpportunityCard({ opportunity, variant, currentUserId, onInteres
             <h2 id={`${titleId}-contact`} className={styles.sectionTitle}>
               Contact
             </h2>
-            <Contact contact={opportunity.contact} name={opportunity.author.name} own={own} past={past} onMessage={onMessageAuthor} />
+            <Contact contact={opportunity.contact} name={opportunity.author.name} own={own} past={past || cancelled} onMessage={onMessageAuthor} />
           </section>
         )}
       </div>

@@ -41,7 +41,7 @@ export function CreateOpportunityPage() {
       <BackLink />
       <header className={styles.header}>
         <h1>Create an Opportunity</h1>
-        <p className={styles.subtitle}>Find musicians for a gig, a project, a jam session or a sub.</p>
+        <p className={styles.subtitle}>Find musicians for a gig, a project, a jam session or a sub, or post an event.</p>
       </header>
       <OpportunityForm now={now} onSubmit={publish} />
     </div>

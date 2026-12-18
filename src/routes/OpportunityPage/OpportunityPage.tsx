@@ -6,19 +6,22 @@ import { Icon } from '../../components/Icon';
 import { OpportunityCard } from '../../components/OpportunityCard';
 import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
-import { useCurrentUserId } from '../../hooks/useCurrentUserId';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getOpportunityById, setOpportunityInterest } from '../../services';
+import { getOpportunityById, opportunityActions } from '../../services';
 import { openDirectConversation } from '../../services/messaging';
 import { useFromState } from '../../hooks/useFromState';
 import { readFrom } from '../../utils/navigation';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './OpportunityPage.module.css';
 
-/** Router state the create form adds when it opens the new opportunity (specs/stage-1-improvements.md §8.5). */
-const isPublishedState = (state: unknown): boolean =>
-  typeof state === 'object' && state !== null && (state as { published?: unknown }).published === true;
+/** Router state the create and edit forms add when they open the opportunity: the message to show. */
+function noticeFromState(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null) return undefined;
+  if ((state as { published?: unknown }).published === true) return 'Your opportunity is published';
+  if ((state as { saved?: unknown }).saved === true) return 'Your changes are saved';
+  return undefined;
+}
 
 /**
  * /opportunities/:opportunityId: one opportunity with its contact and details (specs/stage-1-improvements.md §8.3).
@@ -31,7 +34,6 @@ export function OpportunityPage() {
 }
 
 function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
-  const currentUserId = useCurrentUserId();
   const location = useLocation();
   const navigate = useNavigate();
   const fromState = useFromState();
@@ -42,7 +44,8 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
   useScrollRestoreWhenReady(result.status === 'success');
 
   // Read once: the flag is cleared from history below, so a refresh doesn't show the message again.
-  const [published] = useState(() => isPublishedState(location.state));
+  const [notice] = useState(() => noticeFromState(location.state));
+  const published = notice !== undefined;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const loaded = Boolean(opportunity);
 
@@ -81,7 +84,7 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
           {published && loaded && (
             <p className={styles.published}>
               <Icon name="check" />
-              Your opportunity is published
+              {notice}
             </p>
           )}
         </div>
@@ -90,8 +93,7 @@ function OpportunityScreen({ opportunityId }: { opportunityId: string }) {
           <OpportunityCard
             opportunity={opportunity}
             variant="full"
-            currentUserId={currentUserId}
-            onInterestChange={setOpportunityInterest}
+            actions={opportunityActions}
             headingRef={headingRef}
             onMessageAuthor={async () => {
               const conversation = await openDirectConversation(opportunity.authorId);

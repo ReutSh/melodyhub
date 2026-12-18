@@ -9,9 +9,9 @@ test('shows a loading skeleton, then every post and opportunity newest first', a
   await waitForScreen(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Feed');
   const items = page.getByRole('list', { name: 'Posts and opportunities, newest first' }).locator(':scope > li > article');
-  // 18 posts and 10 opportunities.
-  await expect(items).toHaveCount(28);
-  await expect(items.filter({ has: page.getByRole('heading', { level: 2 }) })).toHaveCount(10);
+  // 18 posts and 24 opportunities.
+  await expect(items).toHaveCount(42);
+  await expect(items.filter({ has: page.getByRole('heading', { level: 2 }) })).toHaveCount(24);
   // A post's time is in its header; an opportunity's is in its footer.
   const dates = await items.evaluateAll((articles) =>
     articles.map((article) => (article.querySelector(':scope > header time') ?? article.querySelector('footer time'))?.getAttribute('datetime') ?? ''),

@@ -433,7 +433,7 @@ They follow the existing conventions: nested under `AppLayout`, with the same er
 **Navigation:**
 - **Below 768px:** five bottom tabs: **Feed · Opportunities · Create (middle) · Messages · Profile**.
 - **From 768px:** the top bar has Feed, Opportunities, Messages and Profile, then the "Create an Opportunity" button.
-- Until branch 3 adds the hub, there are four tabs: Feed · Create · Messages · Profile.
+- Between 768 and 1023px the button reads "Create" on screen (its accessible name stays "Create an Opportunity"), so the bar fits.
 - **Messages** shows an unread badge: unread messages in accepted conversations plus one per pending request (product §12.1). It's visually a count; its accessible name is "Messages, 3 unread".
 - **My Calendar** is reached from the hub's header ("My calendar") and from your own profile.
 
@@ -548,6 +548,23 @@ Built on the existing Opportunities code (stage-1-improvements §8), not replaci
   - Statuses the organizer set (`statusSource: 'organizer'`: a manual Full, postponed, cancelled) are returned unchanged.
   - The service applies it after every change.
 - **"Remove from My Calendar"** (on cancelled items) calls `withdrawFromOpportunity` and `setOpportunitySaved(id, false)`; there's no separate function.
+
+**Implementation notes (branch 3, `feature/opportunities-hub`).** Decisions made while building, within the rules above:
+- **Writes apply when the "server" accepts them** (after the simulated latency); the screens update at once and roll back on failure. A response's button is `aria-disabled` while it saves, and the Manage page's People section is `aria-busy`.
+- **Who may respond:** not the organizer, nothing cancelled, postponed without a date, past, after the deadline, or full without a waitlist. Applications are never promoted from the waitlist; registrations and RSVPs are, first come first served, when someone withdraws.
+- **Withdrawing and responding again** reuses the row with a new time, so it goes to the back of the queue.
+- **Editing locks the type.** A cancelled opportunity can't be edited. Changing the date of one with participants asks first, then saves it as a postponement that shows the old date.
+- **Postponing with a new date** keeps the length, and drops a deadline that would fall after the new start. "Date to be announced" pauses responses.
+- **Cancelling is final.** "N people will be notified" counts active participants and people who saved it, once each, without the organizer.
+- **"Mark as full"** is an organizer status; **Reopen** (offered only then) hands the status back to the spot count. A postponement isn't reopened: postponing again with a date resumes responses.
+- **Waitlisting a confirmed registration or RSVP** keeps that person waiting; the next in line takes the spot.
+- **"Date to be announced"** shows instead of the old date, sorts with the undated ones, and never counts as past.
+- **Editing after the deadline or date has passed:** the saved values may stay as they are; only new ones must be today or later. An undated collaboration postponed to a date takes the zone the date was chosen in.
+- **The hub's date filters** apply on leaving the field or Enter, like Location. The empty state offers "Clear filters" (the search stays, as with "Clear all"), or "Clear search" when only a search is active.
+- **Each Save button is named after its opportunity** for screen readers ("Save Late-night jazz showcase"), with the visible word first.
+- **Save** isn't shown on your own opportunities. Saves and participations are separate: a cancelled one you saved shows its notice.
+- **The feed** shows every opportunity, as before; the hub hides past ones unless "Show past" is on.
+- **Left for branch 4:** the calendar links ("Calendar", "My calendar"), Add to calendar (.ics) and removing an item from My Calendar.
 
 ### 14.6 Calendars (Stage 1)
 

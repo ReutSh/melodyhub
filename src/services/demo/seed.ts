@@ -3,7 +3,7 @@ import { buildConnections } from '../../mocks/connections';
 import { buildMessaging } from '../../mocks/conversations';
 import { buildLikes } from '../../mocks/likes';
 import { buildOpportunities } from '../../mocks/opportunities';
-import { buildOpportunityInterests } from '../../mocks/opportunityInterests';
+import { buildParticipations, buildSavedItems } from '../../mocks/participations';
 import { buildPosts } from '../../mocks/posts';
 import { buildShares } from '../../mocks/shares';
 import { buildUsers } from '../../mocks/users';
@@ -17,9 +17,10 @@ import type {
   Like,
   Message,
   Opportunity,
-  OpportunityInterest,
+  Participation,
   Post,
   Report,
+  SavedItem,
   Share,
   User,
 } from '../../types';
@@ -33,7 +34,8 @@ export interface DemoData {
   likes: Like[];
   shares: Share[];
   opportunities: Opportunity[];
-  opportunityInterests: OpportunityInterest[];
+  participations: Participation[];
+  savedItems: SavedItem[];
   connections: Connection[];
   conversations: Conversation[];
   conversationMembers: ConversationMember[];
@@ -51,7 +53,8 @@ export const DEMO_DATA_KEYS: readonly (keyof DemoData)[] = [
   'likes',
   'shares',
   'opportunities',
-  'opportunityInterests',
+  'participations',
+  'savedItems',
   'connections',
   'conversations',
   'conversationMembers',
@@ -74,7 +77,8 @@ export function seedDemoData(now: Date): DemoData {
     likes,
     shares,
     opportunities: buildOpportunities(t),
-    opportunityInterests: buildOpportunityInterests(t),
+    participations: buildParticipations(t),
+    savedItems: buildSavedItems(t),
     connections: buildConnections(t),
     ...buildMessaging(t),
     blocks: [],

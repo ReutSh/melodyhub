@@ -7,4 +7,5 @@ export const OPPORTUNITY_TYPE_ICONS: Readonly<Record<OpportunityType, IconName>>
   collaboration: 'collaborate',
   jam: 'music',
   replacement: 'swap',
+  event: 'ticket',
 };
