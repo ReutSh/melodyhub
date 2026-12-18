@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { SyntheticEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { BackLabelProvider } from '../../components/BackLabelProvider';
 import buttons from '../../components/Button/Button.module.css';
 import { Dialog } from '../../components/Dialog';
@@ -30,6 +30,8 @@ export function OpportunitiesPage() {
   const search = params.toString();
   const query = parseOpportunityQuery(params);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The calendar keeps the filters (not "Show past" or the sort: it moves through dates instead).
+  const calendarSearch = toSearchParams({ ...query, past: undefined, sort: undefined }).toString();
 
   // Each change is a history entry, so Back steps through the filters.
   const apply = useCallback(
@@ -67,8 +69,20 @@ export function OpportunitiesPage() {
     <BackLabelProvider label="Opportunities">
       <section className={styles.page} aria-labelledby="opportunities-title">
         <header className={styles.header}>
-          <h1 id="opportunities-title">Opportunities</h1>
-          <p className={styles.subtitle}>Gigs, collaborations, jam sessions, subs and events.</p>
+          <div>
+            <h1 id="opportunities-title">Opportunities</h1>
+            <p className={styles.subtitle}>Gigs, collaborations, jam sessions, subs and events.</p>
+          </div>
+          <nav className={styles.headerLinks} aria-label="Opportunities views">
+            <Link to={`/opportunities/calendar${calendarSearch ? `?${calendarSearch}` : ''}`} className={buttons.secondary}>
+              <Icon name="calendar" />
+              Calendar
+            </Link>
+            <Link to="/me/calendar" className={buttons.secondary}>
+              <Icon name="calendar" />
+              My calendar
+            </Link>
+          </nav>
         </header>
 
         <form role="search" className={styles.search} onSubmit={submitSearch}>

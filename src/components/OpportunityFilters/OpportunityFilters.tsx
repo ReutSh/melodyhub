@@ -10,6 +10,8 @@ export interface OpportunityFiltersProps {
   genres: readonly string[];
   /** A new query, applied at once (the hub puts it in the URL). */
   onChange: (query: OpportunityQuery) => void;
+  /** Leaves out "Show past" (the calendar moves back through dates instead). */
+  hidePast?: boolean;
 }
 
 const FORMATS = [
@@ -25,7 +27,7 @@ const EVENT_KIND_FILTERS: readonly TypeFilter[] = ['show', 'workshop', 'open_mic
  * a date range and "show past". Every change applies at once. Ids are unique per instance, since the
  * hub renders it inline from 768px and in a dialog on phones.
  */
-export function OpportunityFilters({ query, genres, onChange }: OpportunityFiltersProps) {
+export function OpportunityFilters({ query, genres, onChange, hidePast = false }: OpportunityFiltersProps) {
   const id = useId();
   const [location, setLocation] = useState(query.location ?? '');
   // Follow the URL (Back, a removed chip) while the field isn't being edited.
@@ -161,16 +163,18 @@ export function OpportunityFilters({ query, genres, onChange }: OpportunityFilte
             />
           </label>
         </div>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={query.past ?? false}
-            onChange={(event) => {
-              onChange({ ...query, past: event.target.checked || undefined });
-            }}
-          />
-          Show past
-        </label>
+        {!hidePast && (
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={query.past ?? false}
+              onChange={(event) => {
+                onChange({ ...query, past: event.target.checked || undefined });
+              }}
+            />
+            Show past
+          </label>
+        )}
       </fieldset>
     </div>
     </div>

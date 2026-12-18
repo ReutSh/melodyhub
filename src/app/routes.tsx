@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router';
 import type { RouteObject } from 'react-router';
+import { CalendarPage } from '../routes/CalendarPage';
 import { ConversationPage } from '../routes/ConversationPage';
 import { CreateOpportunityPage } from '../routes/CreateOpportunityPage';
 import { EditOpportunityPage } from '../routes/EditOpportunityPage';
@@ -7,6 +8,7 @@ import { ManageOpportunityPage } from '../routes/ManageOpportunityPage';
 import { FeedPage } from '../routes/FeedPage';
 import { MeRedirect } from '../routes/MeRedirect';
 import { MessagesPage } from '../routes/MessagesPage';
+import { MyCalendarPage } from '../routes/MyCalendarPage';
 import { NotFoundPage } from '../routes/NotFoundPage';
 import { OpportunitiesPage } from '../routes/OpportunitiesPage';
 import { OpportunityPage } from '../routes/OpportunityPage';
@@ -37,10 +39,12 @@ export const routes: RouteObject[] = [
           { path: 'users/:userId', element: <ProfilePage /> },
           { path: 'opportunities', element: <OpportunitiesPage /> },
           { path: 'opportunities/new', element: <CreateOpportunityPage /> },
+          { path: 'opportunities/calendar', element: <CalendarPage /> },
           { path: 'opportunities/:opportunityId', element: <OpportunityPage /> },
           { path: 'opportunities/:opportunityId/edit', element: <EditOpportunityPage /> },
           { path: 'opportunities/:opportunityId/manage', element: <ManageOpportunityPage /> },
           { path: 'me', element: <MeRedirect /> },
+          { path: 'me/calendar', element: <MyCalendarPage /> },
           { path: 'messages', element: <MessagesPage /> },
           { path: 'messages/:conversationId', element: <ConversationPage /> },
           { path: 'settings/privacy', element: <PrivacySettingsPage /> },

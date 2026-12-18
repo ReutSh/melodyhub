@@ -421,3 +421,44 @@
     background-color: var(--color-brand-soft);
   }
 }
+
+.calendarButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.calendarButton[aria-disabled='true'] {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .calendarButton:hover {
+    background-color: var(--color-brand-soft);
+  }
+}
+
+.calendarStatus,
+.calendarError {
+  flex-basis: 100%;
+  font-size: var(--font-size-sm);
+}
+
+.calendarError {
+  color: var(--color-danger);
+}
+
+.calendarStatus:empty,
+.calendarError:empty {
+  display: none;
+}
