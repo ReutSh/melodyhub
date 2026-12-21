@@ -24,8 +24,10 @@ export interface PostCommentsProps {
   compact: boolean;
   currentUserId: string;
   actions: CommentActions;
-  /** The new total after a comment is posted or deleted, for the card's "N comments". */
-  onCountChange?: (count: number) => void;
+  /** Whose post: names the field ("Write a comment on Kofi Mensah’s post"), so feed cards' fields differ. */
+  postAuthorName: string;
+  /** +1 when a comment is posted, −1 when one is deleted, for the card's "N comments". */
+  onCountChange?: (delta: number) => void;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface PostCommentsProps {
  * field under them; Edit on your own; Delete on your own and on any comment on your post, after a
  * confirmation. Each change shows once saved, and is announced.
  */
-export function PostComments({ postId, postAuthorId, comments, totalCount, compact, currentUserId, actions, onCountChange }: PostCommentsProps) {
+export function PostComments({ postId, postAuthorId, postAuthorName, comments, totalCount, compact, currentUserId, actions, onCountChange }: PostCommentsProps) {
   // The list follows new data from the screen, plus the changes made here.
   const [list, setList] = useState(comments);
   const [total, setTotal] = useState(totalCount);
@@ -48,6 +50,13 @@ export function PostComments({ postId, postAuthorId, comments, totalCount, compa
   const [deleteError, setDeleteError] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  // Cleared first, so the same message twice in a row is announced twice.
+  const announce = (message: string) => {
+    setAnnouncement('');
+    requestAnimationFrame(() => {
+      setAnnouncement(message);
+    });
+  };
 
   const confirmDelete = () => {
     if (!toDelete || deleting) return;
@@ -55,18 +64,19 @@ export function PostComments({ postId, postAuthorId, comments, totalCount, compa
     setDeleteError('');
     actions.remove(toDelete.id).then(
       () => {
+        // Changes, not totals: a post and a delete can be saving at the same time.
         setList((current) => current.filter((c) => c.id !== toDelete.id));
-        setTotal(total - 1);
-        onCountChange?.(total - 1);
+        setTotal((count) => count - 1);
+        onCountChange?.(-1);
         setDeleting(false);
         setToDelete(undefined);
-        setAnnouncement('Comment deleted');
+        announce('Comment deleted');
         // The comment and its buttons are gone: focus goes to the field below.
         requestAnimationFrame(() => composerRef.current?.focus());
       },
-      () => {
+      (reason: unknown) => {
         setDeleting(false);
-        setDeleteError('Couldn’t delete the comment. Try again.');
+        setDeleteError(reason instanceof Error && reason.message ? reason.message : 'Couldn’t delete the comment. Try again.');
       },
     );
   };
@@ -87,7 +97,7 @@ export function PostComments({ postId, postAuthorId, comments, totalCount, compa
                     onEdit: async (text: string) => {
                       const saved = await actions.edit(comment.id, text);
                       setList((current) => current.map((c) => (c.id === saved.id ? saved : c)));
-                      setAnnouncement('Comment saved');
+                      announce('Comment saved');
                     },
                   }
                 : {}),
@@ -105,16 +115,17 @@ export function PostComments({ postId, postAuthorId, comments, totalCount, compa
       )}
 
       <CommentComposer
-        label="Write a comment"
+        label={`Write a comment on ${postAuthorName}’s post`}
         submitLabel="Post"
+        submitHiddenSuffix={` a comment on ${postAuthorName}’s post`}
         busyLabel="Posting…"
         textareaRef={composerRef}
         onSubmit={async (text) => {
           const added = await actions.add(postId, text);
           setList((current) => [...current, added]);
-          setTotal(total + 1);
-          onCountChange?.(total + 1);
-          setAnnouncement('Comment posted');
+          setTotal((count) => count + 1);
+          onCountChange?.(1);
+          announce('Comment posted');
         }}
       />
 
@@ -135,11 +146,9 @@ export function PostComments({ postId, postAuthorId, comments, totalCount, compa
               ? 'It will be removed for everyone. This can’t be undone.'
               : `${toDelete.author.name}’s comment will be removed from your post. This can’t be undone.`}
           </p>
-          {deleteError && (
-            <p className={styles.error} role="alert">
-              {deleteError}
-            </p>
-          )}
+          <p className={styles.error} role="alert">
+            {deleteError}
+          </p>
           <div className={styles.dialogActions}>
             <button
               type="button"

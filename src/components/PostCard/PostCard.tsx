@@ -51,12 +51,15 @@ export function PostCard({ post, variant, onLikeChange, onShareChange, commentAc
       <PostComments
         postId={post.id}
         postAuthorId={post.authorId}
+        postAuthorName={post.author.name}
         comments={post.comments}
         totalCount={post.commentCount}
         compact={compact}
         currentUserId={currentUserId}
         actions={commentActions}
-        onCountChange={setCommentCount}
+        onCountChange={(delta) => {
+          setCommentCount((count) => count + delta);
+        }}
       />
     ) : null;
 

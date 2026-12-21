@@ -63,4 +63,11 @@ describe('comments', () => {
     const added = await addComment('p2', 'Saved?');
     expect(store.comments.find((c) => c.id === added.id)?.text).toBe('Saved?');
   });
+
+  it('an edit that lands after the comment was deleted fails, and changes nothing', async () => {
+    const editing = editComment('c4', 'Too late');
+    store.comments = store.comments.filter((c) => c.id !== 'c4'); // deleted meanwhile
+    await expect(editing).rejects.toThrow('This comment no longer exists');
+    expect(store.comments.some((c) => c.id === 'c4')).toBe(false);
+  });
 });

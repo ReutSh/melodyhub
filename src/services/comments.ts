@@ -56,18 +56,24 @@ export async function addComment(postId: string, text: string): Promise<CommentW
   const me = getCurrentUserId();
   return write(() => {
     const comment: Comment = { id: newId('c'), postId, authorId: me, text: checked.text, createdAt: new Date().toISOString() };
+    const result = withAuthor(comment); // before storing it, so a failure here saves nothing
     store.comments.push(comment);
-    return withAuthor(comment);
+    return result;
   });
 }
 
 export async function editComment(commentId: string, text: string): Promise<CommentWithAuthor> {
   const checked = checkText(text);
   if ('error' in checked) return refuse(checked.error);
-  const comment = store.comments.find((c) => c.id === commentId);
-  if (!comment) return refuse('This comment no longer exists');
-  if (comment.authorId !== getCurrentUserId()) return refuse('You can only edit your own comments');
+  const me = getCurrentUserId();
+  const found = store.comments.find((c) => c.id === commentId);
+  if (!found) return refuse('This comment no longer exists');
+  if (found.authorId !== me) return refuse('You can only edit your own comments');
   return write(() => {
+    // Looked up again once the "server" has it: it may have been deleted during the wait.
+    const comment = store.comments.find((c) => c.id === commentId);
+    if (!comment) throw new CommentRuleError('This comment no longer exists');
+    if (comment.authorId !== me) throw new CommentRuleError('You can only edit your own comments');
     if (comment.text !== checked.text) {
       comment.text = checked.text;
       comment.editedAt = new Date().toISOString();

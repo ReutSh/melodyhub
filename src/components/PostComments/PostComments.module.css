@@ -13,6 +13,10 @@
   border-left: 3px solid var(--color-border);
 }
 
+.error:empty {
+  display: none;
+}
+
 .error {
   margin-top: var(--space-2);
   font-size: var(--font-size-sm);

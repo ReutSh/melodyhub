@@ -12,6 +12,8 @@ export interface CommentComposerProps {
   label: string;
   initialText?: string;
   submitLabel: string;
+  /** Read after the button's word, e.g. " a comment on Kofi Mensah’s post". */
+  submitHiddenSuffix?: string;
   busyLabel: string;
   /** Edit mode: a Cancel button (Escape too). */
   onCancel?: () => void;
@@ -26,7 +28,7 @@ const COUNTER_FROM = COMMENT_MAX - 100;
  * Cmd + Enter submits; Enter makes a new line. While saving the text stays and the button says so;
  * on failure the text stays with the reason.
  */
-export function CommentComposer({ onSubmit, label, initialText = '', submitLabel, busyLabel, onCancel, textareaRef }: CommentComposerProps) {
+export function CommentComposer({ onSubmit, label, initialText = '', submitLabel, submitHiddenSuffix, busyLabel, onCancel, textareaRef }: CommentComposerProps) {
   const id = useId();
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,7 @@ export function CommentComposer({ onSubmit, label, initialText = '', submitLabel
         placeholder={onCancel ? undefined : 'Write a comment…'}
         value={text}
         aria-invalid={error ? true : undefined}
-        aria-describedby={`${id}-help`}
+        aria-describedby={`${id}-help ${id}-error`}
         onChange={(event) => {
           setText(event.target.value);
           if (error) setError('');
@@ -97,18 +99,32 @@ export function CommentComposer({ onSubmit, label, initialText = '', submitLabel
         onKeyDown={onKeyDown}
       />
       <div className={styles.row}>
-        <p id={`${id}-help`} className={cx(styles.help, error && styles.error)} role={error ? 'alert' : undefined}>
-          {error ||
-            (trimmed.length >= COUNTER_FROM ? `${String(trimmed.length)} of ${String(COMMENT_MAX)} characters` : '')}
-        </p>
+        <div className={styles.messages}>
+          {/* Always in the page, so the error is announced when it appears. */}
+          <p id={`${id}-error`} className={cx(styles.help, styles.error)} role="alert">
+            {error}
+          </p>
+          <p id={`${id}-help`} className={styles.help}>
+            {!error && trimmed.length >= COUNTER_FROM ? `${String(trimmed.length)} of ${String(COMMENT_MAX)} characters` : ''}
+          </p>
+        </div>
         <div className={styles.buttons}>
           {onCancel && (
-            <button type="button" className={buttons.ghost} onClick={onCancel} aria-disabled={busy || undefined}>
+            <button
+              type="button"
+              className={buttons.ghost}
+              aria-disabled={busy || undefined}
+              onClick={() => {
+                // Not while saving: the comment would look editable again before the edit lands.
+                if (!busy) onCancel();
+              }}
+            >
               Cancel
             </button>
           )}
           <button type="submit" className={buttons.primary} aria-disabled={busy || empty || undefined}>
             {busy ? busyLabel : submitLabel}
+            {!busy && submitHiddenSuffix && <span className="visually-hidden">{submitHiddenSuffix}</span>}
           </button>
         </div>
       </div>

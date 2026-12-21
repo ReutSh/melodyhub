@@ -30,6 +30,14 @@
   gap: var(--space-2);
 }
 
+.messages {
+  min-width: 0;
+}
+
+.help:empty {
+  display: none;
+}
+
 .help {
   min-width: 0;
   font-size: var(--font-size-xs);

@@ -20,7 +20,10 @@ const comment = (id: string, author: User, text: string): CommentWithAuthor => (
 const MINE = comment('c-mine', LENA, 'My first take');
 const THEIRS = comment('c-theirs', KOFI, 'Great tone');
 
+const onCountChange = vi.fn();
+
 function setup({ postAuthorId = 'u3', actions = {} }: { postAuthorId?: string; actions?: Partial<CommentActions> } = {}) {
+  onCountChange.mockClear();
   const all: CommentActions = {
     add: vi.fn((_postId: string, text: string) => Promise.resolve(comment('c-new', LENA, text))),
     edit: vi.fn((id: string, text: string) => Promise.resolve({ ...MINE, id, text, editedAt: '2026-12-16T09:00:00.000Z' })),
@@ -28,7 +31,17 @@ function setup({ postAuthorId = 'u3', actions = {} }: { postAuthorId?: string; a
     ...actions,
   };
   const rendered = renderWithRouter(
-    <PostComments postId="p1" postAuthorId={postAuthorId} comments={[THEIRS, MINE]} totalCount={2} compact={false} currentUserId="u1" actions={all} />,
+    <PostComments
+      postId="p1"
+      postAuthorId={postAuthorId}
+      postAuthorName="Marcus Lee"
+      comments={[THEIRS, MINE]}
+      totalCount={2}
+      compact={false}
+      currentUserId="u1"
+      actions={all}
+      onCountChange={onCountChange}
+    />,
   );
   return { ...rendered, actions: all };
 }
@@ -36,23 +49,25 @@ function setup({ postAuthorId = 'u3', actions = {} }: { postAuthorId?: string; a
 describe('PostComments', () => {
   it('posts a comment: it shows last, the field clears, and it’s announced', async () => {
     const { user: u, actions } = setup();
-    const field = screen.getByRole('textbox', { name: 'Write a comment' });
+    const field = screen.getByRole('textbox', { name: 'Write a comment on Marcus Lee’s post' });
     await u.type(field, '  Lovely mix  ');
-    await u.click(screen.getByRole('button', { name: 'Post' }));
+    await u.click(screen.getByRole('button', { name: /^Post\s*a comment on Marcus Lee’s post$/ }));
     expect(actions.add).toHaveBeenCalledWith('p1', 'Lovely mix');
     await waitFor(() => {
       expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('Lovely mix');
     });
     expect(field).toHaveValue('');
-    expect(screen.getByRole('status')).toHaveTextContent('Comment posted');
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Comment posted');
+    });
   });
 
   it('won’t post an empty comment, and keeps the text with the reason when saving fails', async () => {
     const { user: u, actions } = setup({ actions: { add: vi.fn(() => Promise.reject(new Error('Simulated network error'))) } });
-    await u.click(screen.getByRole('button', { name: 'Post' }));
+    await u.click(screen.getByRole('button', { name: /^Post\s*a comment on Marcus Lee’s post$/ }));
     expect(screen.getByRole('alert')).toHaveTextContent('Write something first');
     expect(actions.add).not.toHaveBeenCalled();
-    const field = screen.getByRole('textbox', { name: 'Write a comment' });
+    const field = screen.getByRole('textbox', { name: 'Write a comment on Marcus Lee’s post' });
     await u.type(field, 'Hello{Control>}{Enter}{/Control}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Simulated network error');
     expect(field).toHaveValue('Hello');
@@ -110,9 +125,57 @@ describe('PostComments', () => {
     await waitFor(() => {
       expect(screen.queryByText('My first take')).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Comment deleted');
     await waitFor(() => {
-      expect(screen.getByRole('textbox', { name: 'Write a comment' })).toHaveFocus();
+      expect(screen.getByRole('status')).toHaveTextContent('Comment deleted');
     });
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Write a comment on Marcus Lee’s post' })).toHaveFocus();
+    });
+  });
+
+  it('a post and a delete saving at once leave the right count (changes, not totals)', async () => {
+    let finishAdd: (c: CommentWithAuthor) => void = () => undefined;
+    const { user: u } = setup({
+      actions: {
+        add: vi.fn(
+          () =>
+            new Promise<CommentWithAuthor>((resolve) => {
+              finishAdd = resolve;
+            }),
+        ),
+      },
+    });
+    await u.type(screen.getByRole('textbox', { name: 'Write a comment on Marcus Lee’s post' }), 'Slow one');
+    await u.click(screen.getByRole('button', { name: /^Post/ }));
+    await u.click(screen.getByRole('button', { name: /^Delete/ }));
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(onCountChange).toHaveBeenCalledWith(-1);
+    });
+    finishAdd(comment('c-slow', LENA, 'Slow one'));
+    await waitFor(() => {
+      expect(onCountChange).toHaveBeenCalledWith(1);
+    });
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Great tone') as unknown,
+      expect.stringContaining('Slow one') as unknown,
+    ]);
+  });
+
+  it('Cancel does nothing while an edit is saving', async () => {
+    const { user: u } = setup({ actions: { edit: vi.fn(() => new Promise<CommentWithAuthor>(() => undefined)) } });
+    await u.click(screen.getByRole('button', { name: /^Edit/ }));
+    await u.click(screen.getByRole('button', { name: 'Save' }));
+    await u.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Edit your comment' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeInTheDocument();
+  });
+
+  it('a failed delete says why, and keeps the comment', async () => {
+    const { user: u } = setup({ actions: { remove: vi.fn(() => Promise.reject(new Error('This comment no longer exists'))) } });
+    await u.click(screen.getByRole('button', { name: /^Delete/ }));
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('This comment no longer exists');
+    expect(screen.getAllByRole('listitem').at(-1)).toHaveTextContent('My first take');
   });
 });
