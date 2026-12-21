@@ -13,9 +13,9 @@ import type {
 } from '../types';
 import { participationKindFor, responseClosedReason, spotsTotal } from '../utils/opportunity';
 import { applyOpportunityQuery } from '../utils/opportunityQuery';
-import { OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
+import { endsNextDay, OpportunityValidationError, validateOpportunityInput } from '../utils/opportunityValidation';
 import type { KeptDates } from '../utils/opportunityValidation';
-import { utcToZonedParts, zonedToUtc } from '../utils/time';
+import { addDaysToDate, utcToZonedParts, zonedToUtc } from '../utils/time';
 import { delay, simulateWrite } from './delay';
 import { setMembership } from './membership';
 import { nextOpportunityState } from './opportunityRules';
@@ -260,7 +260,8 @@ function prepare(
   const times: StoredTimes = {};
   if (timeZone && eventDate && startTime) {
     times.startsAt = zonedToUtc(eventDate, startTime, timeZone);
-    if (endTime) times.endsAt = zonedToUtc(eventDate, endTime, timeZone);
+    // An end time earlier than the start is the next day (an overnight gig).
+    if (endTime) times.endsAt = zonedToUtc(endsNextDay(startTime, endTime) ? addDaysToDate(eventDate, 1) : eventDate, endTime, timeZone);
     times.timeZone = timeZone;
   }
   if (timeZone && deadlineDate) {

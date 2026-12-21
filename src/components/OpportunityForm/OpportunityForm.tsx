@@ -3,7 +3,7 @@ import type { MouseEvent, SyntheticEvent } from 'react';
 import type { OpportunityInput, OpportunityType } from '../../types';
 import { cx } from '../../utils/cx';
 import { CURRENCIES, EVENT_KIND_LABELS, EVENT_KINDS, OPPORTUNITY_TYPE_CONFIG, OPPORTUNITY_TYPES, PAYMENT_BASES, PAYMENT_BASIS_LABELS } from '../../utils/opportunity';
-import { EMPTY_DRAFT, OpportunityValidationError, parseOpportunityDraft, parseTags, SubmitCancelled } from '../../utils/opportunityValidation';
+import { EMPTY_DRAFT, endsNextDay, OpportunityValidationError, parseOpportunityDraft, parseTags, SubmitCancelled } from '../../utils/opportunityValidation';
 import { isValidTimeZone, timeZoneOptions, todayIn, viewerTimeZone } from '../../utils/time';
 import type { OpportunityDraft, OpportunityErrors, OpportunityField } from '../../utils/opportunityValidation';
 import { Icon, OPPORTUNITY_TYPE_ICONS } from '../Icon';
@@ -170,6 +170,7 @@ export function OpportunityForm({
     [draft, now, keptEventDate, keptDeadline],
   );
   const errors: OpportunityErrors = parsed.ok ? {} : parsed.errors;
+  const overnight = endsNextDay(draft.startTime, draft.endTime);
   const errorFor = (field: OpportunityField): string | undefined =>
     serverErrors[field] ?? (submitted || touched.has(field) ? errors[field] : undefined);
   const summary = submitted ? FIELD_ORDER.flatMap((field) => (errorFor(field) ? [{ field, message: errorFor(field) ?? '' }] : [])) : [];
@@ -350,7 +351,23 @@ export function OpportunityForm({
                 value={draft.startTime}
                 error={errorFor('startTime')}
               />
-              <TextField {...common} field="endTime" label="End time" type="time" optional value={draft.endTime} error={errorFor('endTime')} />
+              <TextField
+                {...common}
+                field="endTime"
+                label="End time"
+                type="time"
+                optional
+                value={draft.endTime}
+                error={errorFor('endTime')}
+                extraDescription={overnight ? 'opportunity-endTime-overnight' : undefined}
+              >
+                {/* Below the box, so the time boxes stay level; an earlier end time is the next day. */}
+                {overnight && (
+                  <p id="opportunity-endTime-overnight" className={styles.hint}>
+                    Ends the next day
+                  </p>
+                )}
+              </TextField>
             </div>
             <SelectField
               {...common}

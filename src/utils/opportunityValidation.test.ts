@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OpportunityInput } from '../types';
-import { EMPTY_DRAFT, parseOpportunityDraft, parseTags, validateOpportunityInput } from './opportunityValidation';
+import { EMPTY_DRAFT, endsNextDay, parseOpportunityDraft, parseTags, validateOpportunityInput } from './opportunityValidation';
 import type { OpportunityDraft } from './opportunityValidation';
 
 const TODAY = new Date('2027-01-01T18:00:00.000Z');
@@ -163,12 +163,19 @@ describe('validation rules', () => {
     expect(field({ ...drafts.gig, timeZone: 'Mars/Olympus' }, 'timeZone')).toBe('Choose a time zone.');
   });
 
-  it('times: valid HH:mm, required where needed, end after start', () => {
+  it('times: valid HH:mm, required where needed; an earlier end time is the next day, the same time isn’t allowed', () => {
     expect(field({ ...drafts.jam, startTime: '' }, 'startTime')).toBe('Choose a start time.');
     expect(field({ ...drafts.jam, startTime: '25:00' }, 'startTime')).toBe('Enter a valid start time.');
-    expect(field({ ...drafts.jam, endTime: '19:00' }, 'endTime')).toBe('The end time must be after the start time.');
-    expect(field({ ...drafts.jam, endTime: '20:00' }, 'endTime')).toBe('The end time must be after the start time.');
+    expect(field({ ...drafts.jam, endTime: '20:00' }, 'endTime')).toBe('The end time can’t be the same as the start time.');
+    expect(field({ ...drafts.jam, endTime: '19:00' }, 'endTime')).toBeUndefined(); // overnight
     expect(field({ ...drafts.jam, endTime: '22:00' }, 'endTime')).toBeUndefined();
+  });
+
+  it('endsNextDay: only when the end time is earlier than the start', () => {
+    expect(endsNextDay('22:00', '01:00')).toBe(true);
+    expect(endsNextDay('20:00', '23:00')).toBe(false);
+    expect(endsNextDay('20:00', '20:00')).toBe(false);
+    expect(endsNextDay('20:00', '')).toBe(false);
   });
 
   it('musicians needed: a whole number from 1 to 50', () => {

@@ -3,7 +3,7 @@ import { toInput } from '../test/demo';
 import { opportunitiesOf, postsOf } from '../test/feed';
 import type { OpportunityInput } from '../types';
 import { scheduledStart } from '../utils/opportunity';
-import { OpportunityValidationError } from '../utils/opportunityValidation';
+import { OpportunityValidationError, opportunityToDraft } from '../utils/opportunityValidation';
 import * as delayModule from './delay';
 import {
   countPeopleToNotify,
@@ -140,6 +140,19 @@ describe('createOpportunity', () => {
     expect(created).toMatchObject({ startsAt: '2027-01-20T15:00:00.000Z', endsAt: '2027-01-20T18:00:00.000Z', timeZone: 'Asia/Jerusalem' });
     expect(created).not.toHaveProperty('eventDate');
     expect(created).not.toHaveProperty('endTime');
+  });
+
+  it('an end time earlier than the start ends the next day (an overnight gig), even across a clock change', async () => {
+    const overnight = await createOpportunity({ ...validGig, startTime: '22:00', endTime: '01:30' }, TODAY);
+    expect(overnight).toMatchObject({ startsAt: '2027-01-20T20:00:00.000Z', endsAt: '2027-01-20T23:30:00.000Z' });
+    // New York springs forward at 2 AM on 2027-03-14: 10 PM to 3 AM is four hours.
+    const dst = await createOpportunity({ ...validGig, eventDate: '2027-03-13', startTime: '22:00', endTime: '03:00', timeZone: 'America/New_York' }, TODAY);
+    expect(dst).toMatchObject({ startsAt: '2027-03-14T03:00:00.000Z', endsAt: '2027-03-14T07:00:00.000Z' });
+    // Opened for editing, it shows 1:30 and saves back unchanged.
+    expect(opportunityToDraft(overnight)).toMatchObject({ eventDate: validGig.eventDate, startTime: '22:00', endTime: '01:30' });
+    await expect(createOpportunity({ ...validGig, endTime: '17:00' }, TODAY)).rejects.toMatchObject({
+      fieldErrors: { endTime: 'The end time can’t be the same as the start time.' },
+    });
   });
 
   it('checks "today" where it happens, not where the organizer is', async () => {

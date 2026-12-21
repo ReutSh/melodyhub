@@ -1,7 +1,7 @@
 import type { CalendarItem, CalendarLabel, CalendarPeriod, OpportunityType } from '../types';
 import { dayOf } from './calendarGrid';
 import type { LocalDate } from './time';
-import { formatTimeRange, utcToZonedParts } from './time';
+import { addDaysToDate, formatTimeRange, utcToZonedParts } from './time';
 
 /** My Calendar's labels, in the order of the filter chips, with what they read as (product §14). */
 export const CALENDAR_LABELS: readonly { value: CalendarLabel; name: string }[] = [
@@ -22,8 +22,8 @@ export const isCalendarLabel = (value: string): value is CalendarLabel => CALEND
 export const itemDay = (item: CalendarItem, timeZone: string): LocalDate | null => (item.startsAt ? dayOf(item.startsAt, timeZone) : null);
 
 /**
- * "8:00–11:00 PM", "8:00 PM", or "Due 11:59 PM" for a deadline, in the viewer's zone. An end on a
- * later day (an overnight show), or `startOnly` (a month cell), shows only the start.
+ * "8:00–11:00 PM", "10:00 PM–1:00 AM" (overnight), "8:00 PM", or "Due 11:59 PM" for a deadline, in the
+ * viewer's zone. An end two or more days later, or `startOnly` (a month cell), shows only the start.
  */
 export function itemTime(item: CalendarItem, timeZone: string, startOnly = false): string {
   if (!item.startsAt) return 'Date to be announced';
@@ -31,7 +31,8 @@ export function itemTime(item: CalendarItem, timeZone: string, startOnly = false
   if (item.kind === 'deadline') return `Due ${formatTimeRange(start.time)}`;
   if (startOnly) return formatTimeRange(start.time);
   const end = item.endsAt ? utcToZonedParts(item.endsAt, timeZone) : undefined;
-  return formatTimeRange(start.time, end?.date === start.date ? end.time : undefined);
+  const showEnd = end !== undefined && (end.date === start.date || end.date === addDaysToDate(start.date, 1));
+  return formatTimeRange(start.time, showEnd ? end.time : undefined);
 }
 
 export interface DayGroup {

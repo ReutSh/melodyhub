@@ -146,8 +146,8 @@ describe('Calendar: week and agenda', () => {
     setup({ initialView: 'agenda' });
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual(['Mon, Jan 11', 'Today', 'Tomorrow', 'Wed, Jan 20', 'Fri, Jan 22', 'Date to be announced']);
-    // 03:00–05:00Z is 10 PM to midnight in New York: the end is on the next day, so only the start shows.
-    expect(screen.getByRole('link', { name: /Late-night jazz showcase/ })).toHaveTextContent(/^10:00 PM Late-night/);
+    // 03:00–05:00Z is 10 PM to midnight in New York: an end the next day still shows (an overnight show).
+    expect(screen.getByRole('link', { name: /Late-night jazz showcase/ })).toHaveTextContent(/^10:00 PM–12:00 AM Late-night/);
   });
 
   it('a cancelled item is crossed out, and says so in its name, with its notice', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarItem } from '../types';
-import { itemStatus } from './calendarItems';
+import { itemStatus, itemTime } from './calendarItems';
 
 const ZONE = 'America/New_York';
 const TODAY = '2027-01-13';
@@ -53,5 +53,11 @@ describe('itemStatus', () => {
 
   it('"to be announced" is never past', () => {
     expect(status({ startsAt: null, status: 'open' }).key).toBe('open');
+  });
+
+  it('itemTime: an overnight show shows its end, the next morning; one ending days later shows only the start', () => {
+    expect(itemTime(item({ startsAt: '2027-01-21T03:00:00.000Z', endsAt: '2027-01-21T06:00:00.000Z' }), ZONE)).toBe('10:00 PM–1:00 AM');
+    expect(itemTime(item({ startsAt: '2027-01-20T23:00:00.000Z', endsAt: '2027-01-23T02:00:00.000Z' }), ZONE)).toBe('6:00 PM');
+    expect(itemTime(item({ startsAt: '2027-01-21T03:00:00.000Z', endsAt: '2027-01-21T06:00:00.000Z' }), ZONE, true)).toBe('10:00 PM');
   });
 });
