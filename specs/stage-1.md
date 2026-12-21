@@ -35,7 +35,7 @@ No other runtime dependencies without the project owner's approval. In particula
 | Route | Screen | Content |
 |---|---|---|
 | `/` | → redirect to `/feed` | `<Navigate to="/feed" replace />` |
-| `/feed` | **Feed** | A list of posts, newest first. Each shows the author (avatar and name, linking to their profile), text, media, timestamp, a few comments (the first 2), and like and share counts. Clicking a post opens it (the card links to `/posts/:postId`). Media controls, the author link and buttons don't trigger that navigation. |
+| `/feed` | **Feed** | A list of posts, newest first. Each shows the author (avatar and name, linking to their profile), text, media, timestamp, a few comments (the first 2) with a "Write a comment" field (since 2026-12-18), and like and share counts. Clicking a post opens it (the card links to `/posts/:postId`). Media controls, the author link and buttons don't trigger that navigation. |
 | `/posts/:postId` | **Post** | The full post: all media, all comments, and like and share counts. A Share button that respects `canShare`. A back link: context-aware since [stage-1-improvements §5](stage-1-improvements.md#5-context-aware-back-link). |
 | `/users/:userId` | **Profile** | Name, avatar, cover image, bio, instruments, genres and location. A **media gallery** of all media from the user's posts, and the user's posts (newest first). |
 | `*` | **Not Found** | A friendly message and a link back to `/feed`. |
@@ -188,14 +188,16 @@ One folder per component: `ComponentName/ComponentName.tsx`, `ComponentName.modu
 |---|---|---|
 | `AppLayout` | none (renders a skip link, `NavBar`, `<main>` + `<Outlet />`, and `ScrollRestoration`). **Lives in `src/app/AppLayout/`**, not `src/components/`, because it's app-specific and reads `CURRENT_USER_ID` from services | Router (all screens) |
 | `NavBar` | `currentUserId: string` | `AppLayout` |
-| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`. Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles placed after the post's other media, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
+| `PostCard` | `post: PostWithDetails`, `variant: 'compact' \| 'full'`, and since 2026-12-18 `commentActions?` and `currentUserId?` (with both, comments can be written through `PostComments`). Compact: a stretched link opens the post, several photos show as a 2-column grid of square tiles placed after the post's other media, and the first 2 comments plus "View all N comments". Full: photos at full size, and a "Comments" section with every comment | Feed (compact), Profile (compact), Post (full) |
 | `PostHeader` | `author: User`, `createdAt: string`, `nameId?: string` (the id of the author's name, which labels the post's `<article>`) | `PostCard` |
 | `MediaAttachment` | `media: MediaAttachment` (picks a player by `type`) | `PostCard` |
 | `AudioPlayer` | `src: string`, `title?: string`, `posterUrl?: string`, `durationSeconds: number`, `alt: string` | `MediaAttachment` |
 | `VideoPlayer` | `src: string`, `posterUrl?: string`, `width: number`, `height: number`, `alt: string`, `title?: string` (shown as a caption) | `MediaAttachment` |
 | `ImageViewer` | `src: string`, `alt: string`, `width: number`, `height: number`, `fit?: 'contain' \| 'cover'` | `MediaAttachment`, `Gallery`, `PostCard` (photo grid) |
-| `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated) | `PostCard` |
-| `CommentItem` | `comment: CommentWithAuthor` | `CommentList` |
+| `CommentList` | `comments: CommentWithAuthor[]`, `totalCount: number`, `postId?: string` (shows a "View all N comments" link when truncated), `actionsFor?` (Edit and Delete per comment) | `PostCard`, `PostComments` |
+| `PostComments` | `postId`, `postAuthorId`, `postAuthorName`, `comments`, `totalCount`, `compact`, `currentUserId`, `actions` (add, edit, remove), `onCountChange?` (±1). The comments with writing: the field, Edit, Delete with a confirmation (since 2026-12-18) | `PostCard` |
+| `CommentComposer` | `onSubmit`, `label`, `submitLabel`, `busyLabel`, `initialText?`, `onCancel?` (edit mode), `textareaRef?`. Writing or editing one comment | `PostComments`, `CommentItem` |
+| `CommentItem` | `comment: CommentWithAuthor`, `onEdit?`, `onDelete?` (since 2026-12-18) | `CommentList` |
 | `LikeButton` | `count: number`, `initiallyLiked?: boolean` (toggles locally only). **Changed by [stage-1-improvements §7](stage-1-improvements.md#7-optimistic-ui)** | `PostCard` |
 | `ShareButton` | `count: number`, `canShare: boolean`. Also exports `SHARING_DISABLED_MESSAGE`. **Changed by [stage-1-improvements §7](stage-1-improvements.md#7-optimistic-ui)** | `PostCard` |
 | `Avatar` | `src: string`, `alt: string`, `size: 'sm' \| 'md' \| 'lg'`, `to?: string`. With `alt=""` and `to`, the link is hidden from assistive tech and the Tab order, because the name link next to it does the same job. **Changed by [stage-1-improvements §4](stage-1-improvements.md#4-fallback-avatars-and-covers)** | `PostHeader`, `CommentItem`, Profile |
@@ -274,7 +276,7 @@ Each branch follows the work cycle in [`CLAUDE.md`](../CLAUDE.md). Every branch 
 - ✅ `/` redirects to `/feed`. Unknown URLs show Not Found. Deep links, refresh, and back/forward work. There's a bottom tab bar at 375px and a top nav at 768px and 1440px.
 
 ### 5. `feature/shared-components`
-- `Avatar`, `Timestamp`, `MediaAttachment`, `AudioPlayer`, `VideoPlayer`, `ImageViewer`, `LikeButton`, `ShareButton`, `CommentItem`, `CommentList`, `PostHeader`, `PostCard`, `Gallery`, `Skeleton` and `EmptyState`. Each in its own folder with a CSS module.
+- `Avatar`, `Timestamp`, `MediaAttachment`, `AudioPlayer`, `VideoPlayer`, `ImageViewer`, `LikeButton`, `ShareButton`, `CommentItem`, `CommentList`, `PostHeader`, `PostCard`, `Gallery`, `Skeleton` and `EmptyState` (and, since 2026-12-18, `PostComments` and `CommentComposer`). Each in its own folder with a CSS module.
 - ✅ Components are props-only (no service or mock imports). `ShareButton` disabled state has a keyboard-reachable tooltip. Media is responsive.
 
 ### 6. `feature/feed`

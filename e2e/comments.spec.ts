@@ -81,9 +81,10 @@ test.describe('comments', () => {
     await expect(card.getByRole('listitem').filter({ hasText: 'Nice one' })).toBeVisible();
     await expect(card.getByRole('link', { name: `${String(before + 1)} comments`, exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/feed$/); // typing and posting didn't open the post
+    const href = await countLink.getAttribute('href');
     await page.reload();
     await waitForScreen(page);
-    await expect(page.getByRole('article').filter({ has: page.getByRole('link', { name: `${String(before + 1)} comments`, exact: true }) }).first()).toBeVisible();
+    await expect(page.locator(`main article a[href="${href ?? ''}"]`).filter({ hasText: /^\d+ comments?$/ })).toHaveText(`${String(before + 1)} comments`);
   });
 
   for (const width of [320, 768, 1440]) {

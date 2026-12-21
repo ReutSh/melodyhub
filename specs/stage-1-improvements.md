@@ -23,7 +23,7 @@ Still frontend-only. "Saving" means the in-memory mock store in `src/services/`:
 |---|---|---|
 | "Side navigation menu" | The app has no sidebar. Its navigation is the `NavBar`: a top bar from 768px, and a bottom tab bar below that. "Create an Opportunity" goes in both: a highlighted button in the top bar, and a middle **Create** tab in the tab bar (accessible name "Create an Opportunity") | Reuse the existing responsive navigation instead of adding a second one |
 | Persistence | In-memory store inside `src/services/`. Likes, shares, interest and new opportunities last until reload | No backend in Stage 1. The UI doesn't know the difference |
-| Comments | "Comment interaction feedback" means hover and press feedback on comment links and counts. Writing comments stays out of scope ([stage-1 §13](stage-1.md#13-out-of-scope-stage-1)) | Keeps this pass focused |
+| Comments | "Comment interaction feedback" means hover and press feedback on comment links and counts. Writing comments stayed out of scope in this pass ([stage-1 §13](stage-1.md#13-out-of-scope-stage-1)); it was added later, at the owner's request on 2026-12-18 (stage-1.md, "Writing comments") | Keeps this pass focused |
 | Share | Share becomes a toggle (§7) for posts where `canShare` is true. Captions stay in Stage 2 | A real, reversible action for the optimistic pattern |
 | Collaboration dates | Date and time are **optional** for collaborations and required for the other three types | A collaboration rarely has a single event date |
 | Opportunity vs Event | Opportunity (this file) is a *request for musicians*. The Stage 3 **Event** entity is a *public happening with RSVPs*. A gig opportunity may later link to an Event | They overlap on gigs and jams but answer different questions |

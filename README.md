@@ -28,7 +28,7 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 
 On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
 
-Likes, shares, comments, responses and saves, new and edited opportunities, calendar removals, organizer decisions, messages, calls, blocks and privacy settings update instantly and are saved in your browser (there's no backend yet), so they survive a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
+Likes, shares, responses and saves, new and edited opportunities, calendar removals, organizer decisions, messages, calls, blocks and privacy settings update instantly; comments show once they're saved (a moment later). All of it is saved in your browser (there's no backend yet), so it survives a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
 
 **Demo tools** (in `npm run dev`, or a build made with `VITE_DEMO_TOOLS=true npm run build`): the **Demo** button (top right on phones, bottom left from 768px) lets you view the app as another user (Lena Park, a musician, or Marisol Vega, an organizer), **simulate an incoming call** (voice or video, from anyone), and **reset the demo data** to a fresh copy dated from today. A normal production build leaves them out, and `npm run build` checks that. The saved copy isn't refreshed when the mock files change: after editing `src/mocks/` (or switching branches), use **Reset demo data**.
 
