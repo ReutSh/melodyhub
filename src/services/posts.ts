@@ -28,12 +28,14 @@ function toPostWithDetails(post: Post, commentLimit?: number): PostWithDetails {
     .map((comment) => ({ ...comment, author: findUser(comment.authorId) }));
 
   const me = getCurrentUserId();
+  const commentCount = store.comments.filter((comment) => comment.postId === post.id).length;
   const postLikes = store.likes.filter((like) => like.postId === post.id);
   const postShares = store.shares.filter((share) => share.postId === post.id);
   return structuredClone({
     ...post,
     // Counts come from the store, so they include the current user's changes.
     likeCount: postLikes.length,
+    commentCount,
     shareCount: postShares.length,
     likedByCurrentUser: postLikes.some((like) => like.userId === me),
     sharedByCurrentUser: postShares.some((share) => share.userId === me),

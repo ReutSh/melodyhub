@@ -7,12 +7,14 @@ import { Skeleton } from '../../components/Skeleton';
 import { useAsync } from '../../hooks/useAsync';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useScrollRestoreWhenReady } from '../../hooks/useScrollRestoreWhenReady';
-import { getPostById, setPostLiked, setPostShared } from '../../services';
+import { useCurrentUserId } from '../../hooks/useCurrentUserId';
+import { commentActions, getPostById, setPostLiked, setPostShared } from '../../services';
 import { NotFoundPage } from '../NotFoundPage';
 import styles from './PostPage.module.css';
 
 /** /posts/:postId: one post with all its media and comments (specs/stage-1.md §3, §12.7). */
 export function PostPage() {
+  const currentUserId = useCurrentUserId();
   const { postId = '' } = useParams();
   const loadPost = useCallback(() => getPostById(postId), [postId]);
   const result = useAsync(loadPost);
@@ -43,7 +45,14 @@ export function PostPage() {
         <h1 className="visually-hidden">{title}</h1>
 
         {post ? (
-          <PostCard post={post} variant="full" onLikeChange={setPostLiked} onShareChange={setPostShared} />
+          <PostCard
+            post={post}
+            variant="full"
+            onLikeChange={setPostLiked}
+            onShareChange={setPostShared}
+            commentActions={commentActions}
+            currentUserId={currentUserId}
+          />
         ) : (
           <Skeleton variant="post" count={1} label="Loading the post…" />
         )}

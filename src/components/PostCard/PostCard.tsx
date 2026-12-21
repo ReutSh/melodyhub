@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useFromState } from '../../hooks/useFromState';
 import type { PostWithDetails } from '../../types';
@@ -9,6 +9,8 @@ import { ImageViewer } from '../ImageViewer';
 import { Icon } from '../Icon';
 import { LikeButton } from '../LikeButton';
 import { MediaAttachment } from '../MediaAttachment';
+import { PostComments } from '../PostComments';
+import type { CommentActions } from '../PostComments';
 import { PostHeader } from '../PostHeader';
 import { ShareButton } from '../ShareButton';
 import styles from './PostCard.module.css';
@@ -21,18 +23,45 @@ export interface PostCardProps {
   onLikeChange: (postId: string, liked: boolean) => Promise<{ liked: boolean; count: number }>;
   /** Saves a share. */
   onShareChange: (postId: string, shared: boolean) => Promise<{ shared: boolean; count: number }>;
+  /** With these, comments can be written, edited and deleted; without, they're read-only. */
+  commentActions?: CommentActions;
+  currentUserId?: string;
 }
 
-export function PostCard({ post, variant, onLikeChange, onShareChange }: PostCardProps) {
+export function PostCard({ post, variant, onLikeChange, onShareChange, commentActions, currentUserId }: PostCardProps) {
   const nameId = useId();
   // Tells the post page where its Back link should return to.
   const fromState = useFromState();
   const compact = variant === 'compact';
   const postPath = `/posts/${post.id}`;
-  const commentsLabel = pluralize(post.commentCount, 'comment');
+  // Follows the post, and the comments posted or deleted on this card.
+  const [commentCount, setCommentCount] = useState(post.commentCount);
+  const [syncedCount, setSyncedCount] = useState(post.commentCount);
+  if (syncedCount !== post.commentCount) {
+    setSyncedCount(post.commentCount);
+    setCommentCount(post.commentCount);
+  }
+  const commentsLabel = pluralize(commentCount, 'comment');
   // Compact cards show several photos as a grid of square tiles; the post page shows them full size.
   const images = post.media.filter((media) => media.type === 'image');
   const useImageGrid = compact && images.length > 1;
+  // With the actions and the viewer, comments can be written; without, they're read-only.
+  const writableComments =
+    commentActions && currentUserId !== undefined ? (
+      <PostComments
+        postId={post.id}
+        postAuthorId={post.authorId}
+        postAuthorName={post.author.name}
+        comments={post.comments}
+        totalCount={post.commentCount}
+        compact={compact}
+        currentUserId={currentUserId}
+        actions={commentActions}
+        onCountChange={(delta) => {
+          setCommentCount((count) => count + delta);
+        }}
+      />
+    ) : null;
 
   return (
     <article className={cx(styles.card, compact && styles.compact)} aria-labelledby={nameId}>
@@ -91,15 +120,14 @@ export function PostCard({ post, variant, onLikeChange, onShareChange }: PostCar
       </div>
 
       {compact ? (
-        post.commentCount > 0 && (
-          <CommentList comments={post.comments} totalCount={post.commentCount} postId={post.id} />
-        )
+        (writableComments ??
+        (post.commentCount > 0 && <CommentList comments={post.comments} totalCount={post.commentCount} postId={post.id} />))
       ) : (
         <section className={styles.comments} aria-labelledby={`${nameId}-comments`}>
           <h2 id={`${nameId}-comments`} className={styles.commentsTitle}>
             Comments
           </h2>
-          <CommentList comments={post.comments} totalCount={post.commentCount} />
+          {writableComments ?? <CommentList comments={post.comments} totalCount={post.commentCount} />}
         </section>
       )}
     </article>

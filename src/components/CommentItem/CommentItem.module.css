@@ -53,3 +53,38 @@
 .text {
   font-size: var(--font-size-sm);
 }
+
+.edited {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  /* The 44px targets overlap the space around them, so the row looks no taller than its text. */
+  margin-block: calc(var(--space-2) * -1);
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+
+/* Small text buttons, with a full-size touch target. */
+.action {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    color: var(--color-text);
+    background-color: var(--color-bg);
+  }
+}

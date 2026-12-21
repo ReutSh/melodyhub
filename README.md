@@ -13,7 +13,7 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 | Screen | URL | Try |
 |---|---|---|
 | Feed | `/feed` (`/` redirects here) | Posts and musician opportunities, newest first. Click a card to open it. Play audio or video, like a post or respond to an opportunity without leaving the feed |
-| Post | `/posts/:postId` | `/posts/p1` for all comments, two of them timestamped, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
+| Post | `/posts/:postId` | Write a comment under any post (also from the feed); **Edit** and **Delete** your own, and on your own posts delete anyone's. `/posts/p1` (your post) for all comments, two of them timestamped, `/posts/p2` for a post whose author has sharing off (hover or focus the Share button), `/posts/p5` for a post that allows sharing anyway |
 | Profile | `/users/:userId` | `/users/u1` (or `/me`) for your own profile, `/users/u5` for a profile with sharing off and a 4-item gallery. Other profiles have **Message**, **Call** and a menu with **Block** and **Report**: `/users/u8` accepts no new messages or calls, `/users/u4` only from connections |
 | Opportunities | `/opportunities` | The **Opportunities** tab: search, filters (type, genre, location, online or in person, dates, past ones) and sort, all kept in the URL. On phones the filters open from **Filters**. Try `/opportunities?type=event` |
 | Opportunity | `/opportunities/:opportunityId` | `/opportunities/o11` to RSVP to a show, `/opportunities/o7` to apply (with a message) to a replacement, `/opportunities/o13` to unregister from an open mic, `/opportunities/o14` (cancelled), `/opportunities/o19` (postponed), `/opportunities/o17` (full). **Save** bookmarks any of them |
@@ -28,7 +28,7 @@ Run `npm run dev` and open http://localhost:5173. You're browsing as the mock us
 
 On phones (below 768px) the navigation is a bottom tab bar. From 768px it's a top bar.
 
-Likes, shares, responses and saves, new and edited opportunities, calendar removals, organizer decisions, messages, calls, blocks and privacy settings update instantly and are saved in your browser (there's no backend yet), so they survive a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
+Likes, shares, responses and saves, new and edited opportunities, calendar removals, organizer decisions, messages, calls, blocks and privacy settings update instantly; comments show once they're saved (a moment later). All of it is saved in your browser (there's no backend yet), so it survives a reload. The mock data's dates are relative to the day it was generated: on your first visit, events fall in the coming weeks.
 
 **Demo tools** (in `npm run dev`, or a build made with `VITE_DEMO_TOOLS=true npm run build`): the **Demo** button (top right on phones, bottom left from 768px) lets you view the app as another user (Lena Park, a musician, or Marisol Vega, an organizer), **simulate an incoming call** (voice or video, from anyone), and **reset the demo data** to a fresh copy dated from today. A normal production build leaves them out, and `npm run build` checks that. The saved copy isn't refreshed when the mock files change: after editing `src/mocks/` (or switching branches), use **Reset demo data**.
 

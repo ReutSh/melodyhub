@@ -32,7 +32,7 @@ MelodyHub is where musicians **share their work, get better, and find each other
 | **User / Profile** | A musician or listener. Name, avatar, cover image, bio, instruments, genres, location, a media gallery and privacy settings. | 1 (read-only) |
 | **Post** | Text plus zero or more media attachments. Belongs to an author, and optionally to a channel. | 1 (read-only) |
 | **Media attachment** | `audio`, `video` or `image`. Audio and video have a duration and an optional cover or poster image. | 1 |
-| **Comment** | Text on a post. Optionally anchored to a timestamp in the audio or video (`atSeconds`). | 1 (read-only) |
+| **Comment** | Text on a post. Optionally anchored to a timestamp in the audio or video (`atSeconds`). Anyone can comment; you edit and delete your own, and a post's author can also delete others' comments on it. | 1 (written in the demo since 2026-12-18; on the server in Stage 2) |
 | **Like** | A user likes a post. | 1 (display only) |
 | **Share** | A user re-shares a post to their own feed, with an optional caption. Only allowed if the author allows sharing (see [§8](#8-sharing-is-opt-in)). | 1 (display only) |
 | **Connection** | Follow (one-way) or connect (mutual, accepted). | 2 |
@@ -275,7 +275,7 @@ Types are TypeScript-style. `id` is a string, and timestamps are ISO-8601 string
 | width, height | number? | Images and video |
 | alt | string | Required for images; a description for audio and video |
 
-**Comment**: `id`, `postId`, `authorId`, `text`, `atSeconds?` (timestamped feedback), `parentId?` (replies, Stage 2), `createdAt`.
+**Comment**: `id`, `postId`, `authorId`, `text` (up to 1,000 characters), `atSeconds?` (timestamped feedback), `parentId?` (replies, Stage 2), `createdAt`, `editedAt?` (shown as "(edited)").
 
 **Like**: `id`, `postId`, `userId`, `createdAt`. Unique on (`postId`, `userId`).
 
