@@ -361,12 +361,10 @@ export function OpportunityForm({
                 error={errorFor('endTime')}
                 extraDescription={overnight ? 'opportunity-endTime-overnight' : undefined}
               >
-                {/* Below the box, so the time boxes stay level; an earlier end time is the next day. */}
-                {overnight && (
-                  <p id="opportunity-endTime-overnight" className={styles.hint}>
-                    Ends the next day
-                  </p>
-                )}
+                {/* Below the box, so the time boxes stay level. Always present, so it's announced when it appears. */}
+                <p id="opportunity-endTime-overnight" className={styles.hint} role="status">
+                  {overnight ? 'Ends the next day' : ''}
+                </p>
               </TextField>
             </div>
             <SelectField

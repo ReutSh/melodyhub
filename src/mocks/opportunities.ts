@@ -203,7 +203,7 @@ export function buildOpportunities(t: DemoClock): Opportunity[] {
       title: 'Late-night jazz showcase',
       description:
         'Three short sets from players in our community, then an open floor for whoever is still standing. Small room, good piano, no cover before 11 PM.',
-      ...t.schedule(9, '22:00', '23:59', 'America/New_York'),
+      ...t.schedule(9, '22:00', '01:00', 'America/New_York'),
       location: 'Smalls Annex, New York, NY',
       genres: ['jazz'],
       capacity: 40,

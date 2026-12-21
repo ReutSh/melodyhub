@@ -102,13 +102,16 @@ function formatClock(minutes: number, withPeriod: boolean): string {
   return withPeriod ? `${time} ${hours24 < 12 ? 'AM' : 'PM'}` : time;
 }
 
-/** "8:00–11:00 PM", "11:00 AM–2:00 PM" or "8:00 PM", from 'HH:mm' values. */
+/**
+ * "8:00–11:00 PM", "11:00 AM–2:00 PM" or "8:00 PM", from 'HH:mm' values. An end at or before the
+ * start (overnight) always shows both periods: "11:00 PM–10:00 PM", never "11:00–10:00 PM".
+ */
 export function formatTimeRange(startTime: LocalTime, endTime?: LocalTime): string {
   const start = parseTime(startTime);
   if (start === undefined) return '';
   const end = endTime === undefined ? undefined : parseTime(endTime);
   if (end === undefined) return formatClock(start, true);
-  const samePeriod = start < 720 === end < 720;
+  const samePeriod = end > start && start < 720 === end < 720;
   return `${formatClock(start, !samePeriod)}–${formatClock(end, true)}`;
 }
 

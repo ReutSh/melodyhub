@@ -262,6 +262,10 @@ function prepare(
     times.startsAt = zonedToUtc(eventDate, startTime, timeZone);
     // An end time earlier than the start is the next day (an overnight gig).
     if (endTime) times.endsAt = zonedToUtc(endsNextDay(startTime, endTime) ? addDaysToDate(eventDate, 1) : eventDate, endTime, timeZone);
+    // Clock times can pass while instants don't, on the night the clocks spring forward (02:30 doesn't exist).
+    if (times.endsAt && times.endsAt <= times.startsAt) {
+      throw new OpportunityValidationError({ endTime: 'That end time comes before the start once the clocks change. Choose a later one.' });
+    }
     times.timeZone = timeZone;
   }
   if (timeZone && deadlineDate) {

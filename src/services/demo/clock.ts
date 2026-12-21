@@ -36,7 +36,8 @@ export function createDemoClock(now: Date): DemoClock {
     zonedToUtc(addDaysToDate(todayIn(timeZone, now), days), time, timeZone);
   const schedule: DemoClock['schedule'] = (days, start, end, timeZone) => ({
     startsAt: daysFromNow(days, start, timeZone),
-    ...(end ? { endsAt: daysFromNow(days, end, timeZone) } : {}),
+    // An end time earlier than the start is the next day, as the form saves it (an overnight show).
+    ...(end ? { endsAt: daysFromNow(end < start ? days + 1 : days, end, timeZone) } : {}),
     timeZone,
   });
   return {

@@ -150,6 +150,10 @@ describe('createOpportunity', () => {
     expect(dst).toMatchObject({ startsAt: '2027-03-14T03:00:00.000Z', endsAt: '2027-03-14T07:00:00.000Z' });
     // Opened for editing, it shows 1:30 and saves back unchanged.
     expect(opportunityToDraft(overnight)).toMatchObject({ eventDate: validGig.eventDate, startTime: '22:00', endTime: '01:30' });
+    // 02:30 doesn't exist that night (it becomes 03:30), so an end at 03:00 would come before the start.
+    await expect(
+      createOpportunity({ ...validGig, eventDate: '2027-03-14', startTime: '02:30', endTime: '03:00', timeZone: 'America/New_York' }, TODAY),
+    ).rejects.toMatchObject({ fieldErrors: { endTime: 'That end time comes before the start once the clocks change. Choose a later one.' } });
     await expect(createOpportunity({ ...validGig, endTime: '17:00' }, TODAY)).rejects.toMatchObject({
       fieldErrors: { endTime: 'The end time can’t be the same as the start time.' },
     });
