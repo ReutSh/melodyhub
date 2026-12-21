@@ -321,7 +321,7 @@ The rest of this branch's accessibility and responsive criteria are in [J](#j-ac
 
 | # | Question | Current behavior |
 |---|---|---|
-| N.1 | Should overnight events (for example 22:00–01:00) be allowed, with an earlier end time meaning the next day? | The end time must be after the start time, as improvements §8.5 says. An overnight gig can be entered without an end time |
+| N.1 | Should overnight events (for example 22:00–01:00) be allowed, with an earlier end time meaning the next day? | The end time must be after the start time, as improvements §8.5 says. An overnight gig can be entered without an end time. **Owner, 2026-12-21: yes, an earlier end time means the next day; built in section U.** |
 | N.2 | Stage 2 sign-up: does "a password above 9 characters" mean at least 9 or at least 10? | Not built yet (Stage 2) |
 
 ## O. Part 3, branch 1: demo foundation ([stage-1 §14.2](stage-1.md#142-demo-foundation), [§14.11](stage-1.md#1411-branch-plan-and-acceptance-criteria))
