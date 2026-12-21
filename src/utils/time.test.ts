@@ -109,6 +109,10 @@ describe('formatWhen', () => {
   it('formats time ranges across noon', () => {
     expect(formatTimeRange('11:00', '14:00')).toBe('11:00 AM–2:00 PM');
     expect(formatTimeRange('20:00', '23:00')).toBe('8:00–11:00 PM');
+    // Overnight: both periods, so the range never reads backwards.
+    expect(formatTimeRange('23:00', '22:00')).toBe('11:00 PM–10:00 PM');
+    expect(formatTimeRange('01:00', '00:30')).toBe('1:00 AM–12:30 AM');
+    expect(formatTimeRange('22:00', '01:00')).toBe('10:00 PM–1:00 AM');
     expect(formatTimeRange('nope')).toBe('');
   });
 });

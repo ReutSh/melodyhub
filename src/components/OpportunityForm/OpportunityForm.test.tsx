@@ -300,4 +300,18 @@ describe('OpportunityForm: publishing', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(PUBLISH_ERROR_MESSAGE);
     expect(publish()).not.toHaveAttribute('aria-disabled');
   });
+
+  it('an end time earlier than the start says "Ends the next day", announced and tied to the field', async () => {
+    const { user } = setup();
+    await chooseType(user, /^Gig/);
+    await user.type(screen.getByLabelText('Start time'), '22:00');
+    const end = screen.getByLabelText(/^End time/);
+    await user.type(end, '23:00');
+    expect(screen.queryByText('Ends the next day')).not.toBeInTheDocument();
+    await user.clear(end);
+    await user.type(end, '01:00');
+    const note = screen.getByRole('status');
+    expect(note).toHaveTextContent('Ends the next day');
+    expect(end.getAttribute('aria-describedby')?.split(' ')).toContain(note.id);
+  });
 });

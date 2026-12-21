@@ -219,6 +219,10 @@
   color: var(--color-text-muted);
 }
 
+.hint:empty {
+  display: none;
+}
+
 .hint {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);

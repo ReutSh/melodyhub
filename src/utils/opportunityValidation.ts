@@ -98,6 +98,13 @@ export class OpportunityValidationError extends Error {
   }
 }
 
+/** True when the end time is earlier than the start: the event ends the next day. */
+export function endsNextDay(startTime: string, endTime: string): boolean {
+  const start = parseTime(startTime);
+  const end = parseTime(endTime);
+  return start !== undefined && end !== undefined && end < start;
+}
+
 /** Thrown by a form's onSubmit when the user backed out (e.g. of a confirmation): no error is shown. */
 export class SubmitCancelled extends Error {
   constructor() {
@@ -268,7 +275,8 @@ export function validateOpportunityInput(input: OpportunityInput, now: Date, kep
     const start = input.startTime ? parseTime(input.startTime) : undefined;
     if (end === undefined) errors.endTime = 'Enter a valid end time.';
     else if (!input.startTime) errors.endTime = 'Add a start time first.';
-    else if (start !== undefined && end <= start) errors.endTime = 'The end time must be after the start time.';
+    // An earlier end time means the next day: an overnight gig (the owner's decision, 2026-12-21).
+    else if (start !== undefined && end === start) errors.endTime = 'The end time can’t be the same as the start time.';
   }
 
   // Deadline: a day (and time, 23:59 by default) where it happens, before it starts.

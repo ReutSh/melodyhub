@@ -178,7 +178,7 @@ interface OpportunityBase {
   description: string;           // 20–2000 characters
   eventDate?: string;            // local calendar date, 'YYYY-MM-DD'
   startTime?: string;            // 'HH:mm', 24-hour
-  endTime?: string;              // 'HH:mm', optional; after startTime
+  endTime?: string;              // 'HH:mm', optional; earlier than startTime means the next day (overnight)
   location: string;              // venue and city, or "Remote"
   musiciansNeeded: number;       // whole number, 1–50
   roles: string[];               // instruments or roles; minimum depends on type (below)
@@ -335,7 +335,7 @@ One page with two steps on the same screen:
 
 - Required fields are present, and text is trimmed.
 - Title 5–100 characters. Description 20–2000. Original gig details 10–1000. Location up to 120 characters. Up to 20 instruments or roles and 20 genres, each up to 40 characters (the replaced role too).
-- The date is a real calendar date and not before today (local time). Times are valid `HH:mm`. The end time, if given, is after the start time.
+- The date is a real calendar date and not before today (local time). Times are valid `HH:mm`. The end time, if given, differs from the start time; an earlier one is the next day, an overnight gig (the owner's decision, 2026-12-21: the form says "Ends the next day" under the field).
 - Musicians needed is a whole number from 1 to 50.
 - Amounts are positive numbers up to 1,000,000 with at most 2 decimals.
 - Email contacts look like `name@domain.tld`. Phone contacts have 7–15 digits (spaces, `+`, `-` and parentheses allowed).

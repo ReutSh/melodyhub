@@ -397,7 +397,7 @@ Still true: no backend, no real camera, microphone or network. Screens use servi
 - **Opportunity migration:**
   - `eventDate`, `startTime` and `endTime` become `startsAt`, `endsAt` and `timeZone`.
   - The create and edit form keeps native date and time inputs, plus a **time zone** select. It defaults to the viewer's zone and lists the common zones first, then all of `Intl.supportedValuesOf('timeZone')`.
-  - Validation checks "not in the past" in the chosen zone, and the end after the start; an end time earlier than the start is rejected, as now.
+  - Validation checks "not in the past" in the chosen zone. An end time earlier than the start means the next day: an overnight gig (the owner's decision on 2026-12-21, check N.1; before that it was rejected). The same time as the start is rejected.
   - **A date now needs a start time** ("Choose a start time."), also for collaborations, because a stored time is an instant. A collaboration can still have no date at all.
   - The form sends the local date and times plus the zone (`LocalSchedule`); `createOpportunity` converts them to UTC.
   - `formatEventWhen` becomes a wrapper over `formatWhen`.

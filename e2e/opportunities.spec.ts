@@ -151,13 +151,16 @@ const TYPES = [
   {
     type: 'Jam session',
     fill: async (page: Page) => {
-      await fillCommon(page, { title: 'Sunday blues jam', location: 'The Back Room, Chicago', musicians: '10' });
+      await fillCommon(page, { title: 'Late-night blues jam', location: 'The Back Room, Chicago', musicians: '10' });
       await page.getByLabel('Date').fill('2027-01-31');
-      await page.getByLabel('Start time').fill('16:00');
+      await page.getByLabel('Start time').fill('22:00');
+      // An earlier end time is the next day: an overnight jam (the owner's decision, 2026-12-21).
+      await page.getByLabel('End time').fill('01:00');
+      await expect(page.getByText('Ends the next day')).toBeVisible();
       await page.getByRole('textbox', { name: 'Genres' }).fill('blues');
       await page.getByRole('textbox', { name: /^Participation fee/ }).fill('5');
     },
-    facts: ['Sun, Jan 31 · 4:00 PM', 'The Back Room, Chicago', '10 participants · All instruments welcome', 'Fee · $5', 'blues'],
+    facts: ['Sun, Jan 31 · 10:00 PM–1:00 AM', 'The Back Room, Chicago', '10 participants · All instruments welcome', 'Fee · $5', 'blues'],
   },
   {
     type: 'Replacement',
